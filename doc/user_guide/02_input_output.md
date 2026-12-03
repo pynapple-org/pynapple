@@ -357,21 +357,29 @@ To load  a NPZ to pynapple, it must contain particular set of keys.
 print(np.load("my_tsd.npz"))
 ```
 
-When the pynapple object have metadata, they are added to the NPZ file.
+When a Pynapple object contains metadata, the metadata are stored under the _metadata key in the NPZ file. Metadata are serialized as JSON text, so loading does not require Python pickle.
 
 ```{code-cell} ipython3
 tsgroup = nap.TsGroup({
-    0:nap.Ts(t=[0,1,2]),
-    1:nap.Ts(t=[0,1,2])
-    }, metadata={"my_label":["a", "b"]})
+    0: nap.Ts(t=[0, 1, 2]),
+    1: nap.Ts(t=[0, 1, 2])
+}, metadata={"my_label": ["a", "b"]})
 tsgroup.save("group")
 
-print(np.load("group.npz", allow_pickle=True))
+with np.load("group.npz", allow_pickle=False) as file:
+    print(file.files)
+    print(file["_metadata"].item())
 ```
-By default, they are added within the `_metadata` key:
+
+To restore the Pynapple object, including its metadata, use `nap.load_file`:
 
 ```{code-cell} ipython3
-print(dict(np.load("group.npz", allow_pickle=True))["_metadata"])
+restored = nap.load_file("group.npz")
+print(restored.get_info("my_label"))
+```
+
+```{warning}
+Older NPZ files containing Python object arrays, including metadata previously stored using pickle, cannot be loaded with the default safe NPZ reader. These files must be converted in a trusted environment before they can be used with the new format.
 ```
 
 ## Memory map
@@ -530,8 +538,8 @@ print(project["sub-A2929"]["A2929-200711"]["pynapplenwb"]["A2929-200711"])
 ```
 ### JSON sidecar file
 
-A good practice for sharing datasets is to write as many 
-metainformation as possible. Following 
+A good practice for sharing datasets is to write as many
+metainformation as possible. Following
 [BIDS](https://bids.neuroimaging.io/getting_started/index.html)
 specifications, any data files should be accompanied by a JSON sidecar file.
 

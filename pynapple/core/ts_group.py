@@ -54,7 +54,9 @@ from .time_series import (
 )
 from .utils import (
     _convert_iter_to_str,
+    _deserialize_metadata,
     _get_terminal_size,
+    _serialize_metadata,
     check_filename,
     convert_to_numpy_array,
     is_lazy_array,
@@ -3046,7 +3048,9 @@ class TsGroup(_MetadataMixin):
 
         dicttosave = {"type": np.array(["TsGroup"], dtype=np.str_)}
         # don't save rate in metadata since it will be re-added when loading
-        dicttosave["_metadata"] = dict(self._metadata.copy().drop("rate"))
+        dicttosave["_metadata"] = _serialize_metadata(
+            dict(self._metadata.copy().drop("rate"))
+        )
 
         # The merged arrays already are the flattened layout saved on disk.
         dicttosave["t"] = self._times
@@ -3107,12 +3111,9 @@ class TsGroup(_MetadataMixin):
             time_support,
         )
 
-        if "_metadata" in file:  # load metadata if it exists
-            if file["_metadata"]:  # check that metadata is not empty
-                metainfo = file["_metadata"].item()
-                # check if first field is a dictionary, meaning it was saved from a pandas.DataFrame
-                if isinstance(next(iter(metainfo.values())), dict):
-                    metainfo = pd.DataFrame.from_dict(metainfo)
+        if "_metadata" in file:
+            metainfo = _deserialize_metadata(file["_metadata"].item())
+            if metainfo:
                 tsgroup.set_info(metainfo)
 
         metainfo = {}
