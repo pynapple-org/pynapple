@@ -23,8 +23,10 @@ from .metadata_class import _MetadataMixin, add_meta_docstring, add_or_convert_m
 from .time_index import TsIndex
 from .utils import (
     _convert_iter_to_str,
+    _deserialize_metadata,
     _get_terminal_size,
     _IntervalSetSliceHelper,
+    _serialize_metadata,
     check_filename,
     convert_to_numpy_array,
     is_array_like,
@@ -621,12 +623,9 @@ class IntervalSet(NDArrayOperatorsMixin, _MetadataMixin):
             The IntervalSet object
         """
         ep = cls(start=file["start"], end=file["end"])
-        if "_metadata" in file:  # load metadata if it exists
-            if file["_metadata"]:  # check that metadata is not empty
-                metadata = file["_metadata"].item()
-                # check if first field is a dictionary, meaning it was saved from a pandas.DataFrame
-                if isinstance(next(iter(metadata.values())), dict):
-                    metadata = pd.DataFrame.from_dict(metadata)
+        if "_metadata" in file:
+            metadata = _deserialize_metadata(file["_metadata"].item())
+            if metadata:
                 ep.set_info(metadata)
         return ep
 
@@ -954,7 +953,7 @@ class IntervalSet(NDArrayOperatorsMixin, _MetadataMixin):
             start=self.values[:, 0],
             end=self.values[:, 1],
             type=np.array(["IntervalSet"], dtype=np.str_),
-            _metadata=dict(self._metadata),  # save metadata as dictionary
+            _metadata=_serialize_metadata(self._metadata),
         )
 
         return
