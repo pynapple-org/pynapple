@@ -292,7 +292,182 @@ def compute_perievent(
     *,
     sample_period: float | None = None,
 ) -> nap.TsTrials | nap.TsdTrials:
-    """Return event-aligned trials."""
+    """
+    Align timestamps or sampled data to events, returning one trial per event.
+
+    Parameters
+    ----------
+    data : Ts, TsGroup, Tsd, TsdFrame, or TsdTensor
+        Data to align. A ``Ts`` is treated as a single unit with identifier
+        ``0``. A ``TsGroup`` must contain only ``Ts`` objects.
+        Continuous data requires passing ``sample_period``.
+    events : Ts, Tsd, TsdFrame, or TsdTensor
+        Reference events. Only timestamps are used, values are ignored.
+        Each event retained within ``epochs`` defines a separate trial.
+    window : float or tuple of float
+        Time before and after each event. A scalar gives a symmetric
+        window. A pair gives the pre-event and post-event durations,
+        using their absolute values.
+    time_unit : {"s", "ms", "us"}, optional
+        Units of ``window``. Default is ``"s"``.
+    epochs : IntervalSet, optional
+        Intervals used to select event timestamps. If None, uses
+        ``data.time_support``. Restricts events, not source data or
+        trial boundaries.
+    sample_period : float, optional
+        Sampling interval in seconds for continuous data.
+        Required for ``Tsd``, ``TsdFrame``, and ``TsdTensor`` inputs,
+        ignored for ``Ts`` and ``TsGroup`` inputs.
+
+    Returns
+    -------
+    TsTrials or TsdTrials
+        Event-aligned trials with time zero at each reference event.
+        Timestamp inputs return ``TsTrials`` with shape
+        ``(n_trials, n_units)``.
+        Continuous data return ``TsdTrials`` with shape
+        ``(n_trials, n_samples, *data.shape[1:])``.
+
+        Selected event timestamps are stored in the ``"events"`` trial
+        metadata column, and the alignment reference is ``"events"``.
+
+    Raises
+    ------
+    TypeError
+        If ``data`` or ``events`` have unsupported types, or a
+        ``TsGroup`` contains entries other than ``Ts``.
+    ValueError
+        If ``time_unit`` is invalid, ``window`` is not a finite scalar
+        or pair, or the window has zero duration.
+        Also raised if continuous data lack ``sample_period``, the
+        sampling interval is not finite and positive, or the source
+        has fewer than two samples or invalid timestamps.
+
+    Notes
+    -----
+    Continuous data are resampled by ``TsdTrials``, with antialias
+    filtering when downsampling uniformly sampled source intervals.
+    Samples outside source coverage are invalid and contain NaN.
+    Resampling does not bridge gaps in the source time support.
+
+    Explicit ``epochs`` can select events outside the source time
+    support. Their trials are retained, even when they contain no
+    source data. If no events are selected, timestamp trials have
+    shape ``(0, n_units)`` and continuous trials have shape
+    ``(0, 0, *data.shape[1:])``.
+
+    Examples
+    --------
+    Align a single spike train to two events.
+    Each event defines a trial, and the spike train becomes unit ``0``:
+
+    >>> import numpy as np
+    >>> import pynapple as nap
+    >>> support = nap.IntervalSet(0.0, 6.0)
+    >>> spikes = nap.Ts(
+    ...     t=[1.5, 2.0, 2.5, 4.0, 4.5],
+    ...     time_support=support,
+    ... )
+    >>> events = nap.Ts(t=[2.0, 4.0])
+    >>> trials = nap.compute_perievent(spikes, events, window=0.5)
+    >>> trials
+              ┌─ 1 ─────────────────────────────┐
+    trial ↗ ┌─ 0 ─────────────────────────────┐ │
+            │ unit ↓  n  time →               │ │
+            │ 0       3  -0.500  0.000  0.500 │─┘
+            └─────────────────────────────────┘
+    <BLANKLINE>
+    align: 'events', duration: 1 sec
+    unbinned, shape: (trial: 2, unit: 1), 5 timestamps, size: 120B
+
+    Align multiple units using an asymmetric window in milliseconds:
+
+    >>> population = nap.TsGroup(
+    ...     {
+    ...         10: spikes,
+    ...         20: nap.Ts(t=[1.75, 4.25], time_support=support),
+    ...     },
+    ...     time_support=support,
+    ... )
+    >>> trials = nap.compute_perievent(
+    ...     population, events, window=(-500, 1000), time_unit="ms"
+    ... )
+    >>> trials
+              ┌─ 1 ─────────────────────────────┐
+    trial ↗ ┌─ 0 ─────────────────────────────┐ │
+            │ unit ↓  n  time →               │ │
+            │ 10      3  -0.500  0.000  0.500 │ │
+            │ 20      1  -0.250               │─┘
+            └─────────────────────────────────┘
+    <BLANKLINE>
+    align: 'events', duration: 1.5 sec
+    unbinned, shape: (trial: 2, unit: 2), 7 timestamps, size: 168B
+
+    Align a continuous signal with an explicit sampling interval:
+
+    >>> time = np.arange(13) / 2
+    >>> source = nap.Tsd(t=time, d=time)
+    >>> trials = nap.compute_perievent(
+    ...     source, events, window=1.0, sample_period=0.5
+    ... )
+    >>> trials
+              ┌─ 1 ──────────────┐
+    trial ↗ ┌─ 0 ──────────────┐ │
+            │ feature →  value │ │
+            │ time ↓           │ │
+            │ -1         1     │ │
+            │ -0.5       1.5   │ │
+            │ 0          2     │ │
+            │ 0.5        2.5   │ │
+            │ 1          3     │─┘
+            └──────────────────┘
+    <BLANKLINE>
+    align: 'events', duration: 2 sec, sampling interval: 0.5 sec
+    dtype: float64, shape: (trial: 2, time: 5), size: 80B
+
+    Frame inputs retain their feature axis and column names:
+
+    >>> features = nap.TsdFrame(
+    ...     t=time,
+    ...     d=np.column_stack([time, -time]),
+    ...     columns=["x", "y"],
+    ... )
+    >>> trials = nap.compute_perievent(
+    ...     features, events, window=1.0, sample_period=0.5
+    ... )
+    >>> trials
+              ┌─ 1 ──────────────────┐
+    trial ↗ ┌─ 0 ──────────────────┐ │
+            │ feature →  x    y    │ │
+            │ time ↓               │ │
+            │ -1         1    -1   │ │
+            │ -0.5       1.5  -1.5 │ │
+            │ 0          2    -2   │ │
+            │ 0.5        2.5  -2.5 │ │
+            │ 1          3    -3   │─┘
+            └──────────────────────┘
+    <BLANKLINE>
+    align: 'events', duration: 2 sec, sampling interval: 0.5 sec
+    dtype: float64, shape: (trial: 2, time: 5, feature: 2), size: 160B
+
+    Use ``epochs`` to select reference events without clipping their
+    trial windows. The spike at 1.5 seconds remains in the trial even
+    though it lies outside ``epochs``:
+
+    >>> epochs = nap.IntervalSet(2.0, 3.0)
+    >>> trials = nap.compute_perievent(
+    ...     spikes, events, window=0.5, epochs=epochs
+    ... )
+    >>> trials
+    trial ↗ ┌─ 0 ─────────────────────────────┐
+            │ unit ↓  n  time →               │
+            │ 0       3  -0.500  0.000  0.500 │
+            └─────────────────────────────────┘
+    <BLANKLINE>
+    align: 'events', duration: 1 sec
+    unbinned, shape: (trial: 1, unit: 1), 3 timestamps, size: 72B
+    """
+
     if not isinstance(
         data, (nap.Ts, nap.TsGroup, nap.Tsd, nap.TsdFrame, nap.TsdTensor)
     ):
