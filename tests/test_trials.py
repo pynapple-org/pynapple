@@ -10,7 +10,11 @@ import pytest
 from scipy import signal
 
 import pynapple as nap
-from pynapple.core.trials import _count_timestamps, _format_axes
+from pynapple.core.trials import (
+    _count_timestamps,
+    _format_axes,
+    _TrialTable,
+)
 
 REDUCTIONS = [
     np.mean,
@@ -76,9 +80,10 @@ def assert_same_axes(
     assert actual.data_kind == expected.data_kind
     assert actual._windowed == expected._windowed
 
+    np.testing.assert_array_equal(actual.trials.values, expected.trials.values)
     np.testing.assert_array_equal(
-        actual.trials.values,
-        expected.trials.values,
+        actual.trials.metadata_columns,
+        expected.trials.metadata_columns,
     )
     for column in expected.trials.metadata_columns:
         np.testing.assert_array_equal(
@@ -132,6 +137,21 @@ def intervals() -> nap.IntervalSet:
     )
 
 
+@pytest.fixture(params=["interval_set", "array"])
+def trial_bounds(
+    request: pytest.FixtureRequest,
+    intervals: nap.IntervalSet,
+) -> nap.IntervalSet | _TrialTable:
+    if request.param == "interval_set":
+        return intervals
+
+    table = _TrialTable(intervals.values)
+    table.set_info(
+        {column: np.asarray(intervals[column]) for column in intervals.metadata_columns}
+    )
+    return table
+
+
 @pytest.fixture
 def spike_source() -> nap.TsGroup:
     support = nap.IntervalSet(0.0, 14.0)
@@ -167,9 +187,9 @@ def spike_source() -> nap.TsGroup:
 @pytest.fixture
 def ts_trials(
     spike_source: nap.TsGroup,
-    intervals: nap.IntervalSet,
+    trial_bounds: nap.IntervalSet | _TrialTable,
 ) -> nap.TsTrials:
-    return nap.TsTrials(spike_source, intervals)
+    return nap.TsTrials(spike_source, trial_bounds)
 
 
 @pytest.fixture(params=["scalar", "frame", "matrix", "tensor"])
@@ -198,11 +218,11 @@ def sampled_source(
 @pytest.fixture
 def tsd_trials(
     sampled_source: nap.Tsd | nap.TsdFrame | nap.TsdTensor,
-    intervals: nap.IntervalSet,
+    trial_bounds: nap.IntervalSet | _TrialTable,
 ) -> nap.TsdTrials:
     return nap.TsdTrials(
         sampled_source,
-        intervals,
+        trial_bounds,
         sample_period=0.25,
     )
 
@@ -218,6 +238,170 @@ def trial_data(
     if request.param == "sampled":
         return tsd_trials
     return ts_trials.count(0.5)
+
+
+# Trial bounds and metadata
+
+
+class TestTrialTable:
+    def test_sorting_and_metadata(self) -> None:
+        bounds = np.array([[2.0, 4.0], [0.0, 3.0], [0.0, 1.0]])
+        original = bounds.copy()
+        table = _TrialTable(bounds)
+
+        np.testing.assert_array_equal(table.index, [1, 2, 0])
+        np.testing.assert_array_equal(table.values, bounds[[1, 2, 0]])
+        np.testing.assert_array_equal(table.start, [0.0, 0.0, 2.0])
+        np.testing.assert_array_equal(table.end, [3.0, 1.0, 4.0])
+        np.testing.assert_array_equal(bounds, original)
+        assert table.shape == (3, 2)
+        assert len(table) == 3
+        assert table.metadata_columns == []
+
+        table.set_info(
+            pd.DataFrame(
+                {"condition": ["a", "b", "a"]},
+                index=[100, 200, 300],
+            )
+        )
+        table["cue"] = [0.5, 0.25, 2.5]
+
+        np.testing.assert_array_equal(table["condition"], ["a", "b", "a"])
+        np.testing.assert_array_equal(table["cue"], [0.5, 0.25, 2.5])
+
+        subset = table[[1, 2]]
+        np.testing.assert_array_equal(subset.index, [2, 0])
+        np.testing.assert_array_equal(subset["condition"], ["b", "a"])
+        np.testing.assert_array_equal(subset["cue"], [0.25, 2.5])
+
+        groups = subset.groupby("condition")
+        np.testing.assert_array_equal(groups["a"], [1])
+        np.testing.assert_array_equal(groups["b"], [0])
+
+        assert "condition" in repr(table)
+        assert "cue" in repr(table)
+
+    def test_metadata_copying_and_overwriting(self) -> None:
+        table = _TrialTable([[0.0, 2.0], [1.0, 3.0]])
+        values = np.array([0.5, 1.5])
+        table.set_info(cue=values)
+        values[0] = 99.0
+
+        np.testing.assert_array_equal(table["cue"], [0.5, 1.5])
+
+        series = table.get_info("cue")
+        series.iloc[0] = 99.0
+        assert table["cue"][0] == 0.5
+
+        frame = table.get_info(["cue"])
+        frame.iloc[0, 0] = 99.0
+        assert table["cue"][0] == 0.5
+
+        table.set_info(cue=[0.75, 1.75])
+        np.testing.assert_array_equal(table["cue"], [0.75, 1.75])
+
+        subset = table[:1]
+        subset.set_info(cue=[1.0])
+        assert table["cue"][0] == 0.75
+
+    @pytest.mark.parametrize(
+        "key, positions",
+        [
+            (0, [0]),
+            (-1, [2]),
+            (slice(1, None), [1, 2]),
+            ([2, 0], [2, 0]),
+            (np.array([False, True, True]), [1, 2]),
+            (slice(0, 0), []),
+        ],
+    )
+    def test_positional_selection(
+        self,
+        key: Any,
+        positions: list[int],
+    ) -> None:
+        table = _TrialTable([[2.0, 4.0], [0.0, 3.0], [0.0, 1.0]])
+        table.set_info(condition=["a", "b", "c"])
+
+        result = table[key]
+
+        assert isinstance(result, _TrialTable)
+        assert result.shape == (len(positions), 2)
+        np.testing.assert_array_equal(result.values, table.values[positions])
+        np.testing.assert_array_equal(result.index, table.index[positions])
+        np.testing.assert_array_equal(
+            result["condition"],
+            table["condition"][positions],
+        )
+
+    @pytest.mark.parametrize(
+        "bounds",
+        [
+            [],
+            [0.0, 1.0],
+            [[0.0, 1.0, 2.0]],
+            [[1.0, 1.0]],
+            [[2.0, 1.0]],
+            [[np.nan, 1.0]],
+            [[0.0, np.inf]],
+            [[-np.inf, 1.0]],
+        ],
+    )
+    def test_invalid_bounds(self, bounds: Any) -> None:
+        with pytest.raises(ValueError):
+            _TrialTable(bounds)
+
+    @pytest.mark.parametrize(
+        "metadata",
+        [
+            {"start": [0.0, 1.0]},
+            {"end": [1.0, 2.0]},
+            {1: ["a", "b"]},
+            {"condition": ["a"]},
+            {"condition": [["a"], ["b"]]},
+            {"condition": "a"},
+        ],
+    )
+    def test_invalid_metadata(self, metadata: dict[Any, Any]) -> None:
+        table = _TrialTable([[0.0, 2.0], [1.0, 3.0]])
+
+        with pytest.raises(ValueError):
+            table.set_info(metadata)
+
+        assert table.metadata_columns == []
+
+    def test_metadata_validation_is_atomic(self) -> None:
+        table = _TrialTable([[0.0, 2.0], [1.0, 3.0]])
+        table.set_info(condition=["a", "b"])
+
+        with pytest.raises(ValueError):
+            table.set_info(condition=["c", "d"], cue=[0.5])
+
+        np.testing.assert_array_equal(table["condition"], ["a", "b"])
+        assert table.metadata_columns == ["condition"]
+
+    def test_missing_metadata(self) -> None:
+        table = _TrialTable([[0.0, 2.0]])
+
+        with pytest.raises(KeyError):
+            table["missing"]
+
+        with pytest.raises(KeyError):
+            table.get_info("missing")
+
+        with pytest.raises(KeyError):
+            table.groupby("missing")
+
+    def test_empty(self) -> None:
+        table = _TrialTable(np.empty((0, 2)))
+        table.set_info(condition=np.array([], dtype=str))
+
+        assert len(table) == 0
+        assert table.shape == (0, 2)
+        assert table.index.size == 0
+        assert table.groupby("condition") == {}
+        assert table[:].shape == (0, 2)
+        repr(table)
 
 
 # Timestamp trials
@@ -336,10 +520,7 @@ class TestTsTrials:
         selected = (ts_trials.trial_index == trial) & (ts_trials.unit_index == unit)
 
         assert isinstance(result, nap.Ts)
-        np.testing.assert_allclose(
-            result.t,
-            np.sort(ts_trials.timestamps[selected]),
-        )
+        np.testing.assert_allclose(result.t, np.sort(ts_trials.timestamps[selected]))
         np.testing.assert_allclose(
             result.time_support.start,
             [ts_trials.window_starts[position]],
@@ -411,10 +592,7 @@ class TestTsTrials:
 
         assert result.shape == (3, 1)
         np.testing.assert_array_equal(result.unit_keys, [20])
-        np.testing.assert_array_equal(
-            result.unit_metadata["region"],
-            ["ca3"],
-        )
+        np.testing.assert_array_equal(result.unit_metadata["region"], ["ca3"])
         np.testing.assert_array_equal(
             result.unit_index,
             np.full(len(result.timestamps), 20),
@@ -480,23 +658,18 @@ class TestTsTrials:
         np.testing.assert_allclose(restored.t, original.t)
         np.testing.assert_array_equal(restored.d, original.d)
         np.testing.assert_array_equal(restored.trial_ids, original.trial_ids)
-        np.testing.assert_allclose(
-            restored.window_starts,
-            original.window_starts,
-        )
-        np.testing.assert_allclose(
-            restored.window_ends,
-            original.window_ends,
-        )
+        np.testing.assert_allclose(restored.window_starts, original.window_starts)
+        np.testing.assert_allclose(restored.window_ends, original.window_ends)
         np.testing.assert_array_equal(restored.durations, original.durations)
 
     @pytest.mark.parametrize(
         "values, error, message",
         [
-            (["a", "b", "c"], TypeError, "must be numeric"),
-            ([True, False, True], TypeError, "must be numeric"),
-            ([np.nan, 5.5, 11.0], ValueError, "non-finite"),
-            ([np.inf, 5.5, 11.0], ValueError, "non-finite"),
+            (["a", "b", "c"], TypeError, "real numeric timestamps"),
+            ([True, False, True], TypeError, "real numeric timestamps"),
+            ([1j, 5.5, 11.0], TypeError, "real numeric timestamps"),
+            ([np.nan, 5.5, 11.0], ValueError, "finite timestamps"),
+            ([np.inf, 5.5, 11.0], ValueError, "finite timestamps"),
             ([-1.0, 5.5, 11.0], ValueError, "within their trials"),
             ([3.0, 5.5, 11.0], ValueError, "within their trials"),
         ],
@@ -504,16 +677,13 @@ class TestTsTrials:
     def test_invalid_alignment(
         self,
         spike_source: nap.TsGroup,
+        trial_bounds: nap.IntervalSet | _TrialTable,
         values: list[Any],
         error: type[Exception],
         message: str,
     ) -> None:
-        intervals = nap.IntervalSet(
-            start=[0.0, 5.0, 10.0],
-            end=[2.0, 6.5, 13.0],
-            metadata={"event": values},
-        )
-        trials = nap.TsTrials(spike_source, intervals)
+        trial_bounds.set_info(event=values)
+        trials = nap.TsTrials(spike_source, trial_bounds)
 
         with pytest.raises(error, match=message):
             trials.realign_to("event")
@@ -574,14 +744,8 @@ class TestTsTrials:
         assert isinstance(result, nap.TsdFrame)
         assert list(result.columns) == ["trial", "unit"]
         np.testing.assert_allclose(result.t, ts_trials.timestamps[order])
-        np.testing.assert_array_equal(
-            result.d[:, 0],
-            ts_trials.trial_index[order],
-        )
-        np.testing.assert_array_equal(
-            result.d[:, 1],
-            ts_trials.unit_index[order],
-        )
+        np.testing.assert_array_equal(result.d[:, 0], ts_trials.trial_index[order])
+        np.testing.assert_array_equal(result.d[:, 1], ts_trials.unit_index[order])
 
     def test_event_array_properties(self, ts_trials: nap.TsTrials) -> None:
         subset = ts_trials[[2, 0], [20]]
@@ -589,10 +753,7 @@ class TestTsTrials:
         assert subset.t is subset.timestamps
         assert subset.d.shape == (len(subset.t), 2)
         np.testing.assert_array_equal(subset.trial_ids, [0, 2])
-        np.testing.assert_array_equal(
-            np.unique(subset.trial_index),
-            [0, 2],
-        )
+        np.testing.assert_array_equal(np.unique(subset.trial_index), [0, 2])
         np.testing.assert_array_equal(
             subset.unit_index,
             np.full(len(subset.t), 20),
@@ -605,10 +766,7 @@ class TestTsTrials:
         np.testing.assert_array_equal(converted.t, subset.t[order])
         np.testing.assert_array_equal(converted.d, subset.d[order])
 
-    def test_ids_survive_event_operations(
-        self,
-        ts_trials: nap.TsTrials,
-    ) -> None:
+    def test_ids_survive_event_operations(self, ts_trials: nap.TsTrials) -> None:
         subset = ts_trials[[2, 0], [20]]
         aligned = subset.realign_to("cue")
         windowed = aligned.get(-0.25, 0.75)
@@ -658,6 +816,463 @@ class TestTsTrials:
 
         with pytest.raises(ValueError, match="Repeated unit labels"):
             ts_trials[:, [10, 10]]
+
+
+# Array input and overlapping trials
+
+
+@pytest.mark.parametrize("as_list", [False, True])
+def test_array_input_matches_interval_set(
+    spike_source: nap.TsGroup,
+    sampled_source: nap.Tsd | nap.TsdFrame | nap.TsdTensor,
+    intervals: nap.IntervalSet,
+    as_list: bool,
+) -> None:
+    bounds = intervals.values.tolist() if as_list else intervals.values.copy()
+    timestamps = nap.TsTrials(spike_source, bounds)
+    sampled = nap.TsdTrials(sampled_source, bounds, sample_period=0.25)
+
+    expected_timestamps = nap.TsTrials(spike_source, intervals)
+    expected_sampled = nap.TsdTrials(
+        sampled_source,
+        intervals,
+        sample_period=0.25,
+    )
+
+    for result in (timestamps, sampled):
+        assert isinstance(result.trials, _TrialTable)
+        assert result.trials.metadata_columns == []
+        np.testing.assert_array_equal(result.trials.values, intervals.values)
+        np.testing.assert_array_equal(result.trial_ids, intervals.index)
+        result.trials.set_info(
+            {
+                column: np.asarray(intervals[column])
+                for column in intervals.metadata_columns
+            }
+        )
+
+    np.testing.assert_array_equal(timestamps.t, expected_timestamps.t)
+    np.testing.assert_array_equal(timestamps.d, expected_timestamps.d)
+    np.testing.assert_array_equal(sampled.d, expected_sampled.d)
+    assert_same_axes(sampled, expected_sampled)
+
+    assert expected_timestamps.trials is intervals
+    assert expected_sampled.trials is intervals
+
+
+@pytest.mark.parametrize(
+    "bounds",
+    [
+        pytest.param([[0.0, 2.0], [1.0, 3.0]], id="overlap"),
+        pytest.param([[0.0, 3.0], [0.5, 1.0]], id="nested"),
+        pytest.param([[0.0, 2.0], [0.0, 2.0]], id="identical"),
+        pytest.param([[0.0, 1.0], [1.0, 2.0]], id="touching"),
+        pytest.param([[1.0, 3.0], [0.0, 2.0]], id="unsorted"),
+    ],
+)
+def test_overlapping_timestamp_trials(bounds: list[list[float]]) -> None:
+    support = nap.IntervalSet(0.0, 3.0)
+    times = np.arange(7) / 2
+    source = nap.TsGroup(
+        {10: nap.Ts(t=times, time_support=support)},
+        time_support=support,
+    )
+    values = np.asarray(bounds)
+    result = nap.TsTrials(source, bounds)
+
+    assert isinstance(result.trials, _TrialTable)
+    assert result.trials.metadata_columns == []
+    np.testing.assert_array_equal(
+        result.trial_ids,
+        np.argsort(values[:, 0], kind="stable"),
+    )
+
+    memberships = 0
+    counts = result.count(0.5)
+
+    for position, trial_id in enumerate(result.trial_ids):
+        start, end = values[trial_id]
+        expected = times[(times >= start) & (times <= end)] - start
+        memberships += len(expected)
+
+        np.testing.assert_allclose(result[trial_id, 10].t, expected)
+
+        for index, center in enumerate(counts.t):
+            if counts.valid[position, index]:
+                expected_count = np.count_nonzero(
+                    (expected >= center - 0.25) & (expected < center + 0.25)
+                )
+                assert counts.d[position, index, 0] == expected_count
+            else:
+                assert np.isnan(counts.d[position, index, 0])
+
+    assert len(result.t) == memberships
+
+    subset = result[[0]]
+    np.testing.assert_array_equal(subset.trial_ids, [0])
+    np.testing.assert_allclose(subset[0, 10].t, result[0, 10].t)
+
+
+@pytest.mark.parametrize("trailing_shape", [(), (2,), (2, 3)])
+def test_overlapping_sampled_trials(
+    trailing_shape: tuple[int, ...],
+) -> None:
+    time = np.arange(9) / 2
+    offsets = np.arange(int(np.prod(trailing_shape))).reshape(trailing_shape)
+    values = time.reshape((-1,) + (1,) * len(trailing_shape)) + offsets
+    source = make_source(time, values)
+    bounds = np.array(
+        [
+            [1.0, 3.0],
+            [0.0, 4.0],
+            [1.0, 2.0],
+            [1.0, 3.0],
+        ]
+    )
+
+    result = nap.TsdTrials(source, bounds, sample_period=0.5)
+
+    np.testing.assert_array_equal(result.trial_ids, [1, 0, 2, 3])
+    np.testing.assert_array_equal(result.trials.values, bounds[[1, 0, 2, 3]])
+    np.testing.assert_allclose(result.t, np.arange(9) / 2)
+
+    for position, trial_id in enumerate(result.trial_ids):
+        start, end = bounds[trial_id]
+        valid = result.t <= end - start
+        np.testing.assert_array_equal(result.valid[position], valid)
+
+        query = start + result.t[valid]
+        expected = query.reshape((-1,) + (1,) * len(trailing_shape)) + offsets
+        np.testing.assert_allclose(result.d[position, valid], expected)
+        assert_time_series(result[trial_id], result.t[valid], expected)
+
+    assert np.isnan(result.d[~result.valid]).all()
+
+    subset = result[[3, 0]]
+    np.testing.assert_array_equal(subset.trial_ids, [0, 3])
+    np.testing.assert_array_equal(subset.trials.values, bounds[[0, 3]])
+    np.testing.assert_array_equal(subset.d, result.d[[1, 3]])
+
+
+@pytest.mark.parametrize("kind", ["timestamps", "sampled", "counts"])
+def test_array_metadata_grouping_after_selection(
+    spike_source: nap.TsGroup,
+    kind: str,
+) -> None:
+    bounds = [[1.0, 3.0], [0.0, 2.0], [0.5, 1.5]]
+
+    if kind == "sampled":
+        time = np.arange(7) / 2
+        data = nap.TsdTrials(
+            nap.Tsd(t=time, d=time),
+            bounds,
+            sample_period=0.5,
+        )
+    else:
+        data = nap.TsTrials(spike_source, bounds)
+        if kind == "counts":
+            data = data.count(0.5)
+
+    np.testing.assert_array_equal(data.trial_ids, [1, 2, 0])
+    data.trials.set_info(condition=["a", "b", "a"])
+
+    subset = data[[0, 2]]
+    np.testing.assert_array_equal(subset.trial_ids, [2, 0])
+
+    groups = subset.groupby("condition")
+    np.testing.assert_array_equal(groups["a"].trial_ids, [0])
+    np.testing.assert_array_equal(groups["b"].trial_ids, [2])
+    assert subset.groupby_apply("condition", len) == {"a": 1, "b": 1}
+
+    nested = groups["a"].groupby("condition")
+    np.testing.assert_array_equal(nested["a"].trial_ids, [0])
+
+    for group in groups.values():
+        trial_id = group.trial_ids[0]
+        if isinstance(group, nap.TsTrials):
+            for unit in group.unit_keys:
+                np.testing.assert_array_equal(
+                    group[trial_id, unit].t,
+                    data[trial_id, unit].t,
+                )
+        else:
+            expected = data[[trial_id]]
+            np.testing.assert_array_equal(group.d, expected.d)
+            assert_same_axes(group, expected)
+
+
+# Constructor alignment
+
+
+@pytest.mark.parametrize("subset", [False, True])
+def test_timestamp_constructor_alignment(
+    spike_source: nap.TsGroup,
+    trial_bounds: nap.IntervalSet | _TrialTable,
+    subset: bool,
+) -> None:
+    actual = nap.TsTrials(spike_source, trial_bounds, align_to="cue")
+    expected = nap.TsTrials(spike_source, trial_bounds).realign_to("cue")
+
+    assert actual.trials is trial_bounds
+
+    if subset:
+        actual = actual[[2, 0]]
+        expected = expected[[2, 0]]
+
+    assert actual.alignment == "cue"
+    np.testing.assert_array_equal(actual.trial_ids, expected.trial_ids)
+    np.testing.assert_array_equal(actual.d, expected.d)
+    np.testing.assert_allclose(actual.t, expected.t)
+    np.testing.assert_allclose(actual.window_starts, expected.window_starts)
+    np.testing.assert_allclose(actual.window_ends, expected.window_ends)
+    np.testing.assert_array_equal(actual.durations, expected.durations)
+
+    restored = actual.realign_to("start")
+    original = nap.TsTrials(spike_source, trial_bounds)[actual.trial_ids]
+    np.testing.assert_allclose(restored.t, original.t)
+    np.testing.assert_array_equal(restored.d, original.d)
+
+    for trial_id in actual.trial_ids:
+        for unit in actual.unit_keys:
+            np.testing.assert_allclose(
+                actual[trial_id, unit].t,
+                expected[trial_id, unit].t,
+            )
+
+
+@pytest.mark.parametrize("trailing_shape", [(), (2,), (2, 3)])
+def test_sampled_constructor_alignment(
+    trailing_shape: tuple[int, ...],
+) -> None:
+    time = np.arange(9) / 2
+    offsets = np.arange(int(np.prod(trailing_shape))).reshape(trailing_shape)
+    values = time.reshape((-1,) + (1,) * len(trailing_shape)) + offsets
+    source = make_source(time, values)
+
+    bounds = _TrialTable([[1.0, 3.0], [0.0, 2.0]])
+    bounds.set_info(cue=[0.75, 2.75], condition=["a", "b"])
+
+    result = nap.TsdTrials(
+        source,
+        bounds,
+        sample_period=0.5,
+        align_to="cue",
+    )
+
+    assert result.trials is bounds
+    assert result.alignment == "cue"
+    np.testing.assert_array_equal(result.trial_ids, [1, 0])
+    np.testing.assert_allclose(result.window_starts, [-0.75, -1.75])
+    np.testing.assert_allclose(result.window_ends, [1.25, 0.25])
+    np.testing.assert_allclose(result.durations, [2.0, 2.0])
+    np.testing.assert_allclose(result.t, [-1.5, -1.0, -0.5, 0.0, 0.5, 1.0])
+    np.testing.assert_array_equal(
+        result.valid,
+        [
+            [False, False, True, True, True, True],
+            [True, True, True, True, False, False],
+        ],
+    )
+
+    for position, reference in enumerate(bounds["cue"]):
+        valid = result.valid[position]
+        query = reference + result.t[valid]
+        expected = query.reshape((-1,) + (1,) * len(trailing_shape)) + offsets
+        np.testing.assert_allclose(result.d[position, valid], expected)
+        assert_time_series(
+            result[result.trial_ids[position]],
+            result.t[valid],
+            expected,
+        )
+
+    assert np.isnan(result.d[~result.valid]).all()
+
+    group = result.groupby("condition")["b"]
+    np.testing.assert_array_equal(group.trial_ids, [0])
+    np.testing.assert_array_equal(group.d, result.d[1:2])
+    np.testing.assert_array_equal(group.t, result.t)
+
+    window = result.get(-0.5, 0.5)
+    np.testing.assert_allclose(window.t, [-0.5, 0.0, 0.5])
+    np.testing.assert_array_equal(window.d, result.d[:, 2:5])
+    np.testing.assert_array_equal(window.valid, result.valid[:, 2:5])
+    assert window.alignment == "cue"
+
+
+def test_sampled_alignment_with_existing_metadata(
+    sampled_source: nap.Tsd | nap.TsdFrame | nap.TsdTensor,
+    trial_bounds: nap.IntervalSet | _TrialTable,
+) -> None:
+    result = nap.TsdTrials(
+        sampled_source,
+        trial_bounds,
+        sample_period=0.25,
+        align_to="cue",
+    )
+    references = np.asarray(trial_bounds["cue"])
+
+    assert result.trials is trial_bounds
+    assert result.alignment == "cue"
+    np.testing.assert_allclose(result.t, np.arange(-4, 9) / 4)
+    np.testing.assert_array_equal(result.valid.sum(axis=1), [9, 7, 13])
+
+    for position, (start, end, reference) in enumerate(
+        zip(trial_bounds.start, trial_bounds.end, references)
+    ):
+        selected = (sampled_source.t >= start) & (sampled_source.t <= end)
+        np.testing.assert_allclose(
+            result.t[result.valid[position]],
+            sampled_source.t[selected] - reference,
+        )
+        np.testing.assert_allclose(
+            result.d[position, result.valid[position]],
+            sampled_source.d[selected],
+        )
+
+    if isinstance(sampled_source, nap.TsdFrame):
+        np.testing.assert_array_equal(result.columns, sampled_source.columns)
+        np.testing.assert_array_equal(
+            result.feature_metadata["region"],
+            ["ca1", "ca3"],
+        )
+
+
+@pytest.mark.parametrize(
+    "reference, expected_time",
+    [
+        (0.0, [0.0, 0.5, 1.0, 1.5, 2.0]),
+        (2.0, [-2.0, -1.5, -1.0, -0.5, 0.0]),
+    ],
+)
+def test_alignment_at_trial_boundaries(
+    spike_source: nap.TsGroup,
+    reference: float,
+    expected_time: list[float],
+) -> None:
+    bounds = _TrialTable([[0.0, 2.0]])
+    bounds.set_info(cue=[reference])
+    time = np.arange(5) / 2
+
+    sampled = nap.TsdTrials(
+        nap.Tsd(t=time, d=time),
+        bounds,
+        sample_period=0.5,
+        align_to="cue",
+    )
+    timestamps = nap.TsTrials(spike_source, bounds, align_to="cue")
+
+    np.testing.assert_allclose(sampled.t, expected_time)
+    np.testing.assert_allclose(sampled.d[0], time)
+    assert sampled.valid.all()
+    np.testing.assert_allclose(
+        timestamps[0, 10].t,
+        np.array([0.0, 0.5, 1.0, 2.0]) - reference,
+    )
+
+
+@pytest.mark.parametrize(
+    "reference, error, message",
+    [
+        ("invalid", TypeError, "real numeric timestamps"),
+        (True, TypeError, "real numeric timestamps"),
+        (1j, TypeError, "real numeric timestamps"),
+        (np.nan, ValueError, "finite timestamps"),
+        (np.inf, ValueError, "finite timestamps"),
+        (-0.5, ValueError, "within their trials"),
+        (2.5, ValueError, "within their trials"),
+    ],
+)
+@pytest.mark.parametrize("kind", ["timestamps", "sampled"])
+def test_invalid_constructor_alignment(
+    spike_source: nap.TsGroup,
+    reference: Any,
+    error: type[Exception],
+    message: str,
+    kind: str,
+) -> None:
+    bounds = _TrialTable([[0.0, 2.0]])
+    bounds.set_info(cue=[reference])
+
+    with pytest.raises(error, match=message):
+        if kind == "timestamps":
+            nap.TsTrials(spike_source, bounds, align_to="cue")
+        else:
+            nap.TsdTrials(
+                nap.Tsd(t=[0.0, 1.0, 2.0], d=[0.0, 1.0, 2.0]),
+                bounds,
+                sample_period=0.5,
+                align_to="cue",
+            )
+
+
+def test_missing_alignment_column(
+    spike_source: nap.TsGroup,
+    trial_bounds: nap.IntervalSet | _TrialTable,
+) -> None:
+    source = nap.Tsd(t=[0.0, 1.0, 2.0], d=[0.0, 1.0, 2.0])
+
+    with pytest.raises(KeyError, match="Unknown trial metadata column"):
+        nap.TsTrials(spike_source, trial_bounds, align_to="missing")
+
+    with pytest.raises(KeyError, match="Unknown trial metadata column"):
+        nap.TsdTrials(
+            source,
+            trial_bounds,
+            sample_period=0.5,
+            align_to="missing",
+        )
+
+    trials = nap.TsTrials(spike_source, trial_bounds)
+    with pytest.raises(KeyError, match="Unknown trial metadata column"):
+        trials.realign_to("missing")
+
+
+def test_explicit_start_alignment(
+    spike_source: nap.TsGroup,
+    sampled_source: nap.Tsd | nap.TsdFrame | nap.TsdTensor,
+    trial_bounds: nap.IntervalSet | _TrialTable,
+) -> None:
+    timestamps = nap.TsTrials(spike_source, trial_bounds)
+    explicit_timestamps = nap.TsTrials(
+        spike_source,
+        trial_bounds,
+        align_to="start",
+    )
+    np.testing.assert_array_equal(explicit_timestamps.t, timestamps.t)
+    np.testing.assert_array_equal(explicit_timestamps.d, timestamps.d)
+
+    sampled = nap.TsdTrials(
+        sampled_source,
+        trial_bounds,
+        sample_period=0.25,
+    )
+    explicit_sampled = nap.TsdTrials(
+        sampled_source,
+        trial_bounds,
+        sample_period=0.25,
+        align_to="start",
+    )
+    np.testing.assert_array_equal(explicit_sampled.d, sampled.d)
+    assert_same_axes(explicit_sampled, sampled)
+
+
+def test_empty_trials_with_alignment(spike_source: nap.TsGroup) -> None:
+    bounds = _TrialTable(np.empty((0, 2)))
+    bounds.set_info(cue=np.empty(0, dtype=float))
+
+    timestamps = nap.TsTrials(spike_source, bounds, align_to="cue")
+    sampled = nap.TsdTrials(
+        nap.Tsd(t=[0.0, 1.0], d=[0.0, 1.0]),
+        bounds,
+        sample_period=0.5,
+        align_to="cue",
+    )
+
+    assert timestamps.shape == (0, 2)
+    assert sampled.shape == (0, 0)
+    assert timestamps.alignment == sampled.alignment == "cue"
+    assert timestamps.realign_to("start").t.size == 0
+    assert timestamps.count(0.5).alignment == "cue"
 
 
 # Counting
@@ -784,10 +1399,7 @@ class TestTrialCounts:
         assert len(result) == len(trials)
         np.testing.assert_allclose(np.diff(result.t), 0.5)
 
-    def test_get_requires_complete_bins(
-        self,
-        ts_trials: nap.TsTrials,
-    ) -> None:
+    def test_get_requires_complete_bins(self, ts_trials: nap.TsTrials) -> None:
         counts = ts_trials.count(0.5)
         result = counts.get(0.2, 1.3)
 
@@ -797,10 +1409,7 @@ class TestTrialCounts:
     def test_unit_label_selection(self, ts_trials: nap.TsTrials) -> None:
         counts = ts_trials.count(0.5)
 
-        np.testing.assert_array_equal(
-            counts[:, :, 20].d,
-            counts.d[:, :, 1],
-        )
+        np.testing.assert_array_equal(counts[:, :, 20].d, counts.d[:, :, 1])
         np.testing.assert_array_equal(counts[:, :, [20]].columns, [20])
 
         with pytest.raises(KeyError):
@@ -809,10 +1418,7 @@ class TestTrialCounts:
     def test_restore_count_kind(self, ts_trials: nap.TsTrials) -> None:
         counts = ts_trials.count(0.5)
         continuous = counts.replace_data(counts.d, data_kind="continuous")
-        restored = continuous.replace_data(
-            continuous.d,
-            data_kind="count",
-        )
+        restored = continuous.replace_data(continuous.d, data_kind="count")
 
         assert_same_axes(restored, counts)
         np.testing.assert_array_equal(
@@ -901,10 +1507,7 @@ class TestTsdTrialsInterpolation:
             nap.TsdTrials(source, nap.IntervalSet(0.0, 1.0))
 
     @pytest.mark.parametrize("sample_period", [0.0, -1.0, np.nan, np.inf])
-    def test_invalid_sampling_interval(
-        self,
-        sample_period: float,
-    ) -> None:
+    def test_invalid_sampling_interval(self, sample_period: float) -> None:
         source = nap.Tsd(t=[0.0, 1.0], d=[0.0, 1.0])
 
         with pytest.raises(ValueError, match="finite and positive"):
@@ -931,18 +1534,8 @@ class TestTsdTrialsInterpolation:
     @pytest.mark.parametrize(
         "timestamps, start, end, expected",
         [
-            (
-                [0.0, 1.0, 2.5],
-                0.0,
-                1.0,
-                [0.0, 0.5, 1.0],
-            ),
-            (
-                [0.0, 1.0, 2.0],
-                0.5,
-                1.5,
-                [0.5, 1.0, 1.5],
-            ),
+            ([0.0, 1.0, 2.5], 0.0, 1.0, [0.0, 0.5, 1.0]),
+            ([0.0, 1.0, 2.0], 0.5, 1.5, [0.5, 1.0, 1.5]),
             (
                 [0.0, 1.0, 2.0],
                 -1.0,
@@ -953,17 +1546,7 @@ class TestTsdTrialsInterpolation:
                 [0.0, 1.0, 2.0],
                 0.0,
                 4.0,
-                [
-                    0.0,
-                    0.5,
-                    1.0,
-                    1.5,
-                    2.0,
-                    np.nan,
-                    np.nan,
-                    np.nan,
-                    np.nan,
-                ],
+                [0.0, 0.5, 1.0, 1.5, 2.0, np.nan, np.nan, np.nan, np.nan],
             ),
         ],
     )
@@ -987,14 +1570,8 @@ class TestTsdTrialsInterpolation:
         )
 
         np.testing.assert_allclose(result.d[0], expected, equal_nan=True)
-        np.testing.assert_array_equal(
-            result.valid[0],
-            np.isfinite(expected),
-        )
-        np.testing.assert_allclose(
-            result.t,
-            np.arange(len(expected)) * 0.5,
-        )
+        np.testing.assert_array_equal(result.valid[0], np.isfinite(expected))
+        np.testing.assert_allclose(result.t, np.arange(len(expected)) * 0.5)
         assert result.sample_period == 0.5
 
     @pytest.mark.parametrize("trailing_shape", [(), (2,), (2, 3), (2, 1, 3)])
@@ -1014,19 +1591,12 @@ class TestTsdTrialsInterpolation:
             metadata={"condition": ["a", "b"]},
         )
 
-        result = nap.TsdTrials(
-            source,
-            intervals,
-            sample_period=0.25,
-        )
+        result = nap.TsdTrials(source, intervals, sample_period=0.25)
 
         assert result.shape == (2, 5, *trailing_shape)
         np.testing.assert_array_equal(result.t, np.arange(5) / 4)
         np.testing.assert_array_equal(result.valid.sum(axis=1), [4, 5])
-        np.testing.assert_array_equal(
-            result.trials["condition"],
-            ["a", "b"],
-        )
+        np.testing.assert_array_equal(result.trials["condition"], ["a", "b"])
 
         for trial, start in enumerate(intervals.start):
             query = start + result.t[result.valid[trial]]
@@ -1058,10 +1628,7 @@ class TestTsdTrialsInterpolation:
             sample_period=0.5,
         )
         actual = result.d[0].reshape(7, n_features)
-        expected = np.broadcast_to(
-            result.t[:, None],
-            (7, n_features),
-        ).copy()
+        expected = np.broadcast_to(result.t[:, None], (7, n_features)).copy()
         expected[1:4, 0] = np.nan
 
         assert result.valid.all()
@@ -1089,6 +1656,40 @@ class TestTsdTrialsInterpolation:
         np.testing.assert_allclose(result.d[0, valid], result.t[valid])
         assert np.isnan(result.d[0, ~valid]).all()
 
+    def test_aligned_data_preserves_coverage_and_source_nan(self) -> None:
+        source = nap.Tsd(
+            t=[0.0, 0.5, 1.0, 2.0, 2.5, 3.0],
+            d=[0.0, np.nan, 1.0, 2.0, 2.5, 3.0],
+            time_support=nap.IntervalSet(
+                start=[0.0, 2.0],
+                end=[1.0, 3.0],
+            ),
+        )
+        bounds = _TrialTable([[-0.5, 3.5], [4.0, 5.0]])
+        bounds.set_info(cue=[1.5, 4.5])
+
+        result = nap.TsdTrials(
+            source,
+            bounds,
+            sample_period=0.5,
+            align_to="cue",
+        )
+
+        np.testing.assert_allclose(result.t, np.arange(-4, 5) / 2)
+        np.testing.assert_array_equal(
+            result.valid[0],
+            [False, True, True, True, False, True, True, True, False],
+        )
+        np.testing.assert_allclose(
+            result.d[0],
+            [np.nan, 0.0, np.nan, 1.0, np.nan, 2.0, 2.5, 3.0, np.nan],
+            equal_nan=True,
+        )
+        assert result.valid[0, 2]
+        assert np.isnan(result.d[0, 2])
+        assert not result.valid[1].any()
+        assert np.isnan(result.d[1]).all()
+
     def test_omits_off_grid_endpoint(self) -> None:
         source = nap.Tsd(t=[0.0, 1.0], d=[0.0, 1.0])
 
@@ -1113,29 +1714,15 @@ class TestTsdTrialsInterpolation:
         )
 
         assert trials.shape == (1, 5901)
-        assert trials.d[0, -1] == pytest.approx(
-            5900.0,
-            rel=0,
-            abs=1e-6,
-        )
+        assert trials.d[0, -1] == pytest.approx(5900.0, rel=0, abs=1e-6)
         assert trials.valid.all()
 
         result = trials.get(10.0, 11.0)
         expected = source.get(10.0, 11.0)
 
         assert result.shape == (1, 101)
-        np.testing.assert_allclose(
-            result.t,
-            expected.t,
-            rtol=0,
-            atol=1e-8,
-        )
-        np.testing.assert_allclose(
-            result.d[0],
-            expected.d,
-            rtol=0,
-            atol=1e-6,
-        )
+        np.testing.assert_allclose(result.t, expected.t, rtol=0, atol=1e-8)
+        np.testing.assert_allclose(result.d[0], expected.d, rtol=0, atol=1e-6)
         np.testing.assert_allclose(
             result.d[0, [0, -1]],
             [1000.0, 1100.0],
@@ -1166,12 +1753,7 @@ class TestTsdTrialsInterpolation:
                 rtol=0,
                 atol=1e-6,
             )
-            np.testing.assert_allclose(
-                result.t,
-                expected.t,
-                rtol=0,
-                atol=1e-9,
-            )
+            np.testing.assert_allclose(result.t, expected.t, rtol=0, atol=1e-9)
 
     @pytest.mark.parametrize("trailing_shape", [(), (2,), (2, 3)])
     def test_trial_downsampling_matches_decimate(
@@ -1216,10 +1798,8 @@ class TestTsdTrialsInterpolation:
             sample_period=sample_period,
         )
 
-        expected_time = (
-            np.arange(int(np.floor((1.0 + sample_period * 1e-6) / sample_period)) + 1)
-            * sample_period
-        )
+        sample_count = int(np.floor((1.0 + sample_period * 1e-6) / sample_period)) + 1
+        expected_time = np.arange(sample_count) * sample_period
         expected_values = source.d
 
         if sample_period > 0.01:
@@ -1239,7 +1819,36 @@ class TestTsdTrialsInterpolation:
         )
         assert result.valid.all()
 
-    def test_trial_downsampling_preserves_empty_trials_and_support_gaps(self) -> None:
+    def test_aligned_downsampling_uses_reference_grid(self) -> None:
+        time = np.arange(401) / 100
+        source = nap.Tsd(
+            t=time,
+            d=np.sin(2 * np.pi * time) + 0.5 * np.sin(2 * np.pi * 35 * time),
+        )
+        bounds = _TrialTable([[0.125, 1.125]])
+        bounds.set_info(cue=[0.63])
+
+        result = nap.TsdTrials(
+            source,
+            bounds,
+            sample_period=0.04,
+            align_to="cue",
+        )
+
+        sos = signal.cheby1(8, 0.05, 0.8 / 4, output="sos")
+        filtered = signal.sosfiltfilt(sos, source.d)
+
+        np.testing.assert_allclose(result.t, np.arange(-12, 13) * 0.04)
+        np.testing.assert_allclose(
+            result.d[0],
+            np.interp(0.63 + result.t, source.t, filtered),
+            atol=1e-10,
+        )
+        assert result.valid.all()
+
+    def test_trial_downsampling_preserves_empty_trials_and_support_gaps(
+        self,
+    ) -> None:
         time = np.concatenate([np.arange(101) / 100, 2 + np.arange(101) / 100])
         source = nap.Tsd(
             t=time,
@@ -1286,10 +1895,7 @@ class TestTsdTrials:
 
         np.testing.assert_allclose(tsd_trials.t, np.arange(13) / 4)
         np.testing.assert_allclose(tsd_trials.durations, [2.0, 1.5, 3.0])
-        np.testing.assert_array_equal(
-            tsd_trials.valid.sum(axis=1),
-            [9, 7, 13],
-        )
+        np.testing.assert_array_equal(tsd_trials.valid.sum(axis=1), [9, 7, 13])
 
         for trial, (start, end) in enumerate(zip(intervals.start, intervals.end)):
             selected = (sampled_source.t >= start) & (sampled_source.t <= end)
@@ -1303,20 +1909,13 @@ class TestTsdTrials:
     def test_single_trial(self, tsd_trials: nap.TsdTrials) -> None:
         result = tsd_trials[1]
 
-        assert_time_series(
-            result,
-            tsd_trials.t[:7],
-            tsd_trials.d[1, :7],
-        )
+        assert_time_series(result, tsd_trials.t[:7], tsd_trials.d[1, :7])
         np.testing.assert_allclose(result.time_support.start, [0.0])
         np.testing.assert_allclose(result.time_support.end, [1.5])
 
         if isinstance(result, nap.TsdFrame):
             np.testing.assert_array_equal(result.columns, ["x", "y"])
-            np.testing.assert_array_equal(
-                result["region"],
-                ["ca1", "ca3"],
-            )
+            np.testing.assert_array_equal(result["region"], ["ca1", "ca3"])
 
     def test_iloc_trailing_axes(self, tsd_trials: nap.TsdTrials) -> None:
         result = tsd_trials.iloc[..., -1]
@@ -1360,16 +1959,10 @@ class TestTsdTrials:
 
         assert frame.shape == (3, 13, 1)
         np.testing.assert_array_equal(frame.columns, ["y"])
-        np.testing.assert_array_equal(
-            frame.feature_metadata["region"],
-            ["ca3"],
-        )
+        np.testing.assert_array_equal(frame.feature_metadata["region"], ["ca3"])
         assert isinstance(tsd_trials[0, :, "y"], nap.Tsd)
 
-    def test_feature_labels_and_slices(
-        self,
-        tsd_trials: nap.TsdTrials,
-    ) -> None:
+    def test_feature_labels_and_slices(self, tsd_trials: nap.TsdTrials) -> None:
         if tsd_trials.ndim != 3:
             pytest.skip("Requires frame-like trial data.")
 
@@ -1380,10 +1973,7 @@ class TestTsdTrials:
 
         reordered = tsd_trials[:, :, ["y", "x"]]
         np.testing.assert_array_equal(reordered.columns, ["y", "x"])
-        np.testing.assert_array_equal(
-            reordered.d,
-            tsd_trials.d[:, :, [1, 0]],
-        )
+        np.testing.assert_array_equal(reordered.d, tsd_trials.d[:, :, [1, 0]])
         np.testing.assert_array_equal(
             reordered.feature_metadata["region"],
             ["ca3", "ca1"],
@@ -1400,10 +1990,7 @@ class TestTsdTrials:
 
         np.testing.assert_allclose(result.t, [0.5, 0.75, 1.0, 1.25, 1.5])
         np.testing.assert_array_equal(result.d, tsd_trials.d[:, 2:7])
-        np.testing.assert_array_equal(
-            result.valid,
-            tsd_trials.valid[:, 2:7],
-        )
+        np.testing.assert_array_equal(result.valid, tsd_trials.valid[:, 2:7])
         np.testing.assert_allclose(result.window_starts, [0.5] * 3)
         np.testing.assert_allclose(result.window_ends, [1.5] * 3)
         np.testing.assert_allclose(result.durations, [1.0] * 3)
@@ -1413,10 +2000,7 @@ class TestTsdTrials:
 
         np.testing.assert_array_equal(result.t, tsd_trials.t[2:11])
         np.testing.assert_array_equal(result.d, tsd_trials.d[:, 2:11])
-        np.testing.assert_array_equal(
-            result.valid,
-            tsd_trials.valid[:, 2:11],
-        )
+        np.testing.assert_array_equal(result.valid, tsd_trials.valid[:, 2:11])
         np.testing.assert_allclose(result.window_starts, [0.5] * 3)
         np.testing.assert_allclose(result.window_ends, [2.0, 1.5, 2.5])
         np.testing.assert_allclose(result.durations, [1.5, 1.0, 2.0])
@@ -1440,10 +2024,7 @@ class TestTsdTrials:
         with pytest.raises(IndexError, match="None"):
             tsd_trials[None]
 
-    def test_orthogonal_selection(
-        self,
-        tsd_trials: nap.TsdTrials,
-    ) -> None:
+    def test_orthogonal_selection(self, tsd_trials: nap.TsdTrials) -> None:
         trial_positions = [0, 2]
         time_positions = [0, 2, 4]
         result = tsd_trials[trial_positions, time_positions]
@@ -1497,10 +2078,7 @@ class TestTsdTrials:
         assert isinstance(result, nap.TsdTrials)
         np.testing.assert_array_equal(result.t, trials.t[positions])
         np.testing.assert_array_equal(result.d, trials.d[:, positions])
-        np.testing.assert_array_equal(
-            result.valid,
-            trials.valid[:, positions],
-        )
+        np.testing.assert_array_equal(result.valid, trials.valid[:, positions])
         np.testing.assert_array_equal(result.trial_ids, trials.trial_ids)
 
         for trial_position, trial_id in enumerate(trials.trial_ids):
@@ -1513,10 +2091,7 @@ class TestTsdTrials:
                 trials.d[trial_position, positions][valid],
             )
             if isinstance(single, nap.TsdFrame):
-                np.testing.assert_array_equal(
-                    single.columns,
-                    trials.columns,
-                )
+                np.testing.assert_array_equal(single.columns, trials.columns)
 
         np.testing.assert_array_equal(trials.d, original)
 
@@ -1602,33 +2177,19 @@ class TestTsdTrials:
         assert_same_axes(result, trials)
 
         proportion = np.nanmean(result, axis=0)
-        np.testing.assert_array_equal(
-            proportion.d,
-            np.ones_like(proportion.d),
-        )
+        np.testing.assert_array_equal(proportion.d, np.ones_like(proportion.d))
 
     def test_binary_trials(self, tsd_trials: nap.TsdTrials) -> None:
         result = tsd_trials + tsd_trials
 
-        np.testing.assert_allclose(
-            result.d,
-            tsd_trials.d * 2,
-            equal_nan=True,
-        )
+        np.testing.assert_allclose(result.d, tsd_trials.d * 2, equal_nan=True)
         assert_same_axes(result, tsd_trials)
 
-    def test_binary_trials_matching_axes(
-        self,
-        tsd_trials: nap.TsdTrials,
-    ) -> None:
+    def test_binary_trials_matching_axes(self, tsd_trials: nap.TsdTrials) -> None:
         right = tsd_trials.replace_data(tsd_trials.d * 2)
         result = tsd_trials + right
 
-        np.testing.assert_allclose(
-            result.d,
-            tsd_trials.d * 3,
-            equal_nan=True,
-        )
+        np.testing.assert_allclose(result.d, tsd_trials.d * 3, equal_nan=True)
         assert_same_axes(result, tsd_trials)
 
     def test_binary_trials_different_intervals(self) -> None:
@@ -1653,10 +2214,7 @@ class TestTsdTrials:
             left + right
 
     @pytest.mark.parametrize("columns", [["c", "d"], ["b", "a"]])
-    def test_binary_trials_different_columns(
-        self,
-        columns: list[str],
-    ) -> None:
+    def test_binary_trials_different_columns(self, columns: list[str]) -> None:
         time = np.arange(10) / 10
         values = np.zeros((len(time), 2))
         intervals = nap.IntervalSet(0.0, 0.5)
@@ -1674,10 +2232,7 @@ class TestTsdTrials:
         with pytest.raises(TypeError):
             left + right
 
-    def test_ids_survive_value_operations(
-        self,
-        tsd_trials: nap.TsdTrials,
-    ) -> None:
+    def test_ids_survive_value_operations(self, tsd_trials: nap.TsdTrials) -> None:
         subset = tsd_trials[[2, 0]]
 
         for result in (
@@ -1689,10 +2244,7 @@ class TestTsdTrials:
         ):
             assert_same_axes(result, subset)
 
-        np.testing.assert_array_equal(
-            subset.get(0.5, 1.0).trial_ids,
-            [0, 2],
-        )
+        np.testing.assert_array_equal(subset.get(0.5, 1.0).trial_ids, [0, 2])
 
     def test_empty_axes(self, tsd_trials: nap.TsdTrials) -> None:
         selections = [tsd_trials[:0], tsd_trials[:, :0]]
@@ -1722,11 +2274,7 @@ class TestTsdTrials:
             end=[1.0, 23.0, 32.0],
             metadata={"condition": ["a", "b", "c"]},
         )
-        data = nap.TsdTrials(
-            sampled_source,
-            intervals,
-            sample_period=0.25,
-        )
+        data = nap.TsdTrials(sampled_source, intervals, sample_period=0.25)
         subset = data[[2]] if only_empty else data[[0, 2]]
 
         result = subset.recompute_support()
@@ -1739,7 +2287,6 @@ class TestTsdTrials:
         np.testing.assert_array_equal(result.d, expected.d)
         assert_same_axes(result, expected)
 
-        # The empty two-second trial determines the retained grid.
         assert not result.valid[-1].any()
         assert np.isnan(result.d[-1]).all()
 
@@ -1763,108 +2310,11 @@ class TestTsdTrials:
         assert_same_axes(result, subset)
 
 
-@pytest.mark.parametrize("trailing_shape", [(), (2,), (2, 3)])
-def test_trial_downsampling_matches_decimate(
-    trailing_shape: tuple[int, ...],
-) -> None:
-    time = np.arange(401) / 100
-    n_features = int(np.prod(trailing_shape))
-    values = (
-        np.sin(2 * np.pi * time[:, None])
-        + 0.5 * np.sin(2 * np.pi * 35 * time[:, None])
-        + np.arange(n_features)
-    ).reshape(len(time), *trailing_shape)
-    source = make_source(time, values)
-    original = source.d.copy()
-
-    result = nap.TsdTrials(
-        source,
-        nap.IntervalSet(0.0, 4.0),
-        sample_period=0.04,
-    )
-    expected = source.decimate(4)
-
-    assert result.shape == (1, 101, *trailing_shape)
-    assert result.valid.all()
-    np.testing.assert_allclose(result.t, expected.t)
-    np.testing.assert_allclose(result.d[0], expected.d, atol=1e-10)
-    np.testing.assert_array_equal(source.d, original)
-
-
-@pytest.mark.parametrize("sample_period", [0.005, 0.01, 0.015, 0.04])
-def test_trial_resampling_uses_requested_grid(
-    sample_period: float,
-) -> None:
-    time = np.arange(401) / 100
-    source = nap.Tsd(t=time, d=np.sin(2 * np.pi * time))
-    intervals = nap.IntervalSet(0.125, 1.125)
-
-    result = nap.TsdTrials(
-        source,
-        intervals,
-        sample_period=sample_period,
-    )
-
-    expected_time = (
-        np.arange(int(np.floor((1.0 + sample_period * 1e-6) / sample_period)) + 1)
-        * sample_period
-    )
-    expected_values = source.d
-
-    if sample_period > 0.01:
-        sos = signal.cheby1(
-            8,
-            0.05,
-            0.8 * 0.01 / sample_period,
-            output="sos",
-        )
-        expected_values = signal.sosfiltfilt(sos, expected_values)
-
-    np.testing.assert_allclose(result.t, expected_time)
-    np.testing.assert_allclose(
-        result.d[0],
-        np.interp(0.125 + result.t, source.t, expected_values),
-        atol=1e-10,
-    )
-    assert result.valid.all()
-
-
-def test_trial_downsampling_preserves_empty_trials_and_support_gaps() -> None:
-    time = np.concatenate([np.arange(101) / 100, 2 + np.arange(101) / 100])
-    source = nap.Tsd(
-        t=time,
-        d=np.concatenate([np.zeros(101), np.ones(101)]),
-        time_support=nap.IntervalSet(
-            start=[0.0, 2.0],
-            end=[1.0, 3.0],
-        ),
-    )
-    intervals = nap.IntervalSet(
-        start=[-2.0, 0.0, 4.0],
-        end=[-1.0, 3.0, 5.0],
-    )
-
-    result = nap.TsdTrials(source, intervals, sample_period=0.04)
-
-    assert result.shape == (3, 76)
-    np.testing.assert_array_equal(result.trial_ids, intervals.index)
-    assert not result.valid[[0, 2]].any()
-    assert np.isnan(result.d[[0, 2]]).all()
-
-    expected_valid = (result.t <= 1.0) | (result.t >= 2.0)
-    np.testing.assert_array_equal(result.valid[1], expected_valid)
-    assert np.isnan(result.d[1, ~expected_valid]).all()
-    np.testing.assert_allclose(result.d[1, result.t <= 1.0], 0.0)
-
-
 # Tensor-specific indexing
 
 
 class TestTsdTrialsTensor:
-    def test_dimension_transitions(
-        self,
-        tsd_trials: nap.TsdTrials,
-    ) -> None:
+    def test_dimension_transitions(self, tsd_trials: nap.TsdTrials) -> None:
         if tsd_trials.ndim < 4:
             pytest.skip("Requires tensor trial data.")
 
@@ -1889,18 +2339,12 @@ class TestTsdTrialsTensor:
         assert scalar.shape == (3, 13)
         assert scalar.feature_names is None
         assert scalar.feature_metadata is None
-        np.testing.assert_array_equal(
-            scalar.d,
-            tsd_trials.d[scalar_key],
-        )
+        np.testing.assert_array_equal(scalar.d, tsd_trials.d[scalar_key])
 
         single = tsd_trials[(1, *scalar_key[1:])]
         assert_time_series(single, scalar.t[:7], scalar.d[1, :7])
 
-    def test_orthogonal_tensor_axes(
-        self,
-        tsd_trials: nap.TsdTrials,
-    ) -> None:
+    def test_orthogonal_tensor_axes(self, tsd_trials: nap.TsdTrials) -> None:
         if tsd_trials.ndim < 4:
             pytest.skip("Requires tensor trial data.")
 
@@ -1923,10 +2367,7 @@ class TestTsdTrialsTensor:
             tsd_trials.valid[np.ix_([0, 2], [0, 4])],
         )
 
-    def test_positional_tensor_axes(
-        self,
-        tsd_trials: nap.TsdTrials,
-    ) -> None:
+    def test_positional_tensor_axes(self, tsd_trials: nap.TsdTrials) -> None:
         if tsd_trials.ndim < 4:
             pytest.skip("Requires tensor trial data.")
 
@@ -2206,10 +2647,7 @@ class TestTsdTrialsReplaceData:
         tsd_trials: nap.TsdTrials,
         shape: tuple[int, ...],
     ) -> None:
-        with pytest.raises(
-            ValueError,
-            match="matching trial and time dimensions",
-        ):
+        with pytest.raises(ValueError, match="matching trial and time dimensions"):
             tsd_trials.replace_data(np.ones(shape))
 
     @pytest.mark.parametrize("trailing_shape", [(), (2, 3)])
@@ -2223,10 +2661,7 @@ class TestTsdTrialsReplaceData:
         with pytest.raises(ValueError, match="three-dimensional values"):
             tsd_trials.replace_data(values, columns=["value"])
 
-    @pytest.mark.parametrize(
-        "columns",
-        [[], ["one"], ["one", "two", "three"]],
-    )
+    @pytest.mark.parametrize("columns", [[], ["one"], ["one", "two", "three"]])
     def test_column_count_mismatch(
         self,
         tsd_trials: nap.TsdTrials,
@@ -2238,19 +2673,13 @@ class TestTsdTrialsReplaceData:
             tsd_trials.replace_data(values, columns=columns)
 
     def test_data_kind_override(self, tsd_trials: nap.TsdTrials) -> None:
-        result = tsd_trials.replace_data(
-            tsd_trials.d,
-            data_kind="transformed",
-        )
+        result = tsd_trials.replace_data(tsd_trials.d, data_kind="transformed")
 
         assert result.data_kind == "transformed"
         assert tsd_trials.data_kind == "continuous"
         np.testing.assert_array_equal(result.d, tsd_trials.d)
 
-    def test_count_kind_requires_bin_size(
-        self,
-        tsd_trials: nap.TsdTrials,
-    ) -> None:
+    def test_count_kind_requires_bin_size(self, tsd_trials: nap.TsdTrials) -> None:
         with pytest.raises(ValueError, match="requires an existing bin_size"):
             tsd_trials.replace_data(tsd_trials.d, data_kind="count")
 
@@ -2343,11 +2772,7 @@ class TestTsdTrialsReductions:
 
         elif 0 in axes:
             valid = tsd_trials.valid.any(axis=0)
-            assert_time_series(
-                result,
-                tsd_trials.t[valid],
-                expected[valid],
-            )
+            assert_time_series(result, tsd_trials.t[valid], expected[valid])
             np.testing.assert_allclose(
                 result.time_support.start,
                 [tsd_trials.window_starts.min()],
@@ -2377,15 +2802,8 @@ class TestTsdTrialsReductions:
 
         else:
             assert isinstance(result, nap.TsdTrials)
-            np.testing.assert_allclose(
-                result.d,
-                expected,
-                equal_nan=True,
-            )
-            assert_same_axes(
-                result,
-                tsd_trials.replace_data(expected),
-            )
+            np.testing.assert_allclose(result.d, expected, equal_nan=True)
+            assert_same_axes(result, tsd_trials.replace_data(expected))
 
         np.testing.assert_array_equal(tsd_trials.d, original)
 
@@ -2399,11 +2817,7 @@ class TestTsdTrialsReductions:
         expected = reduction(tsd_trials.d, axis=0)
         valid = tsd_trials.valid.any(axis=0)
 
-        assert_time_series(
-            result,
-            tsd_trials.t[valid],
-            expected[valid],
-        )
+        assert_time_series(result, tsd_trials.t[valid], expected[valid])
 
     @pytest.mark.parametrize("reduction", REDUCTIONS, ids=lambda f: f.__name__)
     def test_out(
@@ -2464,10 +2878,7 @@ class TestTsdTrialsReductions:
         assert np.isnan(ordinary.d[partially_valid]).all()
         assert np.isfinite(ignoring_nan.d[partially_valid]).all()
 
-    def test_omit_globally_invalid_times(
-        self,
-        tsd_trials: nap.TsdTrials,
-    ) -> None:
+    def test_omit_globally_invalid_times(self, tsd_trials: nap.TsdTrials) -> None:
         trials = tsd_trials[:2]
         valid = trials.valid.any(axis=0)
         result = np.nanmean(trials, axis=0)
@@ -2524,10 +2935,7 @@ class TestTrialSelectionAndGrouping:
         )
 
         if isinstance(result, nap.TsdTrials):
-            np.testing.assert_array_equal(
-                result.d,
-                trial_data.d[expected_ids],
-            )
+            np.testing.assert_array_equal(result.d, trial_data.d[expected_ids])
         else:
             for trial_id in expected_ids:
                 for unit_key in result.unit_keys:
@@ -2552,10 +2960,7 @@ class TestTrialSelectionAndGrouping:
                 subset[missing]
 
         if isinstance(subset, nap.TsTrials):
-            np.testing.assert_array_equal(
-                subset[2, 10].t,
-                trial_data[2, 10].t,
-            )
+            np.testing.assert_array_equal(subset[2, 10].t, trial_data[2, 10].t)
         else:
             np.testing.assert_array_equal(subset[2].d, trial_data[2].d)
 
@@ -2566,10 +2971,7 @@ class TestTrialSelectionAndGrouping:
         with pytest.raises(ValueError, match="Repeated trial labels"):
             trial_data[[0, 0]]
 
-    def test_groupby(
-        self,
-        trial_data: nap.TsTrials | nap.TsdTrials,
-    ) -> None:
+    def test_groupby(self, trial_data: nap.TsTrials | nap.TsdTrials) -> None:
         groups = trial_data.groupby("condition")
 
         assert set(groups) == {"a", "b"}
@@ -2598,10 +3000,7 @@ class TestTrialSelectionAndGrouping:
                 )
 
             if isinstance(trial_data, nap.TsTrials):
-                np.testing.assert_array_equal(
-                    group.unit_keys,
-                    trial_data.unit_keys,
-                )
+                np.testing.assert_array_equal(group.unit_keys, trial_data.unit_keys)
                 for trial_id in group.trial_ids:
                     for unit_key in group.unit_keys:
                         np.testing.assert_allclose(
@@ -2634,11 +3033,7 @@ class TestTrialSelectionAndGrouping:
 
     def test_groupby_apply(self, tsd_trials: nap.TsdTrials) -> None:
         groups = tsd_trials.groupby("condition")
-        results = tsd_trials.groupby_apply(
-            "condition",
-            np.nansum,
-            axis=0,
-        )
+        results = tsd_trials.groupby_apply("condition", np.nansum, axis=0)
 
         for condition, group in groups.items():
             valid = group.valid.any(axis=0)
@@ -2692,10 +3087,7 @@ class TestTrialSelectionAndGrouping:
 
             if isinstance(subset, nap.TsTrials):
                 for unit in subset.unit_keys:
-                    np.testing.assert_array_equal(
-                        actual[unit].t,
-                        expected[unit].t,
-                    )
+                    np.testing.assert_array_equal(actual[unit].t, expected[unit].t)
             else:
                 assert_time_series(actual, expected.t, expected.d)
 
@@ -2737,32 +3129,26 @@ def test_invalid_constructor_types(
     with pytest.raises(TypeError, match="source must be a TsGroup"):
         nap.TsTrials(sampled_source, intervals)
 
-    with pytest.raises(TypeError, match="trials must be an IntervalSet"):
+    with pytest.raises(ValueError, match="shape"):
         nap.TsTrials(spike_source, [])
 
     with pytest.raises(
         TypeError,
         match="source must be a Tsd, TsdFrame, or TsdTensor",
     ):
-        nap.TsdTrials(
-            spike_source,
-            intervals,
-            sample_period=0.25,
-        )
+        nap.TsdTrials(spike_source, intervals, sample_period=0.25)
 
-    with pytest.raises(TypeError, match="trials must be an IntervalSet"):
-        nap.TsdTrials(
-            sampled_source,
-            [],
-            sample_period=0.25,
-        )
+    with pytest.raises(ValueError, match="shape"):
+        nap.TsdTrials(sampled_source, [], sample_period=0.25)
 
 
+@pytest.mark.parametrize("array_input", [False, True])
 def test_empty_trials(
     spike_source: nap.TsGroup,
     sampled_source: nap.Tsd | nap.TsdFrame | nap.TsdTensor,
+    array_input: bool,
 ) -> None:
-    intervals = nap.IntervalSet([], [])
+    intervals = np.empty((0, 2)) if array_input else nap.IntervalSet([], [])
     timestamps = nap.TsTrials(spike_source, intervals)
     sampled = nap.TsdTrials(
         sampled_source,
@@ -2877,10 +3263,12 @@ def test_format_axes_wrapping(wrap_left: bool) -> None:
 
 
 @pytest.mark.parametrize("all_empty", [False, True])
+@pytest.mark.parametrize("array_input", [False, True])
 def test_preserves_trials_without_data(
     spike_source: nap.TsGroup,
     sampled_source: nap.Tsd | nap.TsdFrame | nap.TsdTensor,
     all_empty: bool,
+    array_input: bool,
 ) -> None:
     intervals = nap.IntervalSet(
         start=[-2.0, 0.0, 3.0, 13.5, 16.0],
@@ -2903,10 +3291,16 @@ def test_preserves_trials_without_data(
         expected_valid = expected_valid[[0, 4]]
         expected_event_counts = expected_event_counts[[0, 4]]
 
-    timestamps = nap.TsTrials(spike_source, intervals)
+    if array_input:
+        bounds = _TrialTable(intervals.values)
+        bounds.set_info(condition=np.asarray(intervals["condition"]))
+    else:
+        bounds = intervals
+
+    timestamps = nap.TsTrials(spike_source, bounds)
     sampled = nap.TsdTrials(
         sampled_source,
-        intervals,
+        bounds,
         sample_period=0.25,
     )
 
@@ -2917,7 +3311,7 @@ def test_preserves_trials_without_data(
 
     for result in (timestamps, sampled):
         assert len(result) == n_trials
-        np.testing.assert_array_equal(result.trial_ids, intervals.index)
+        np.testing.assert_array_equal(result.trial_ids, bounds.index)
         np.testing.assert_array_equal(result.trials.values, intervals.values)
         np.testing.assert_array_equal(
             result.trials["condition"],
