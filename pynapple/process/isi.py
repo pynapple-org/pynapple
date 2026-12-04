@@ -241,20 +241,23 @@ def _no_runs():
     return np.empty(0, dtype=np.int64), np.empty(0, dtype=np.int64)
 
 
-def _detect_per_epoch(spikes, find_bursts):
+def _detect_per_epoch(spikes, find_bursts, extra_columns=()):
     """
     Run `find_bursts(times)` on the spikes of each epoch of the time support,
     so no burst spans a gap in it, and return the bursts as one IntervalSet.
-    `find_bursts` returns the first and the last spike index of each burst.
+    `find_bursts` returns the first and the last spike index of each burst,
+    followed by one array of floats per name in `extra_columns`: a value per
+    burst, returned as a metadata column of that name.
     """
     t = spikes.t
     # the spikes lie within the time support: those of an epoch run from its
     # first spike to the first spike of the next epoch
     bounds = np.append(np.searchsorted(t, spikes.time_support.start), len(t))
     starts, ends, n_spikes = [np.empty(0)], [np.empty(0)], [np.empty(0, dtype=int)]
+    extra = {name: [np.empty(0)] for name in extra_columns}
     for k in range(len(bounds) - 1):
         times = t[bounds[k] : bounds[k + 1]]
-        first, last = find_bursts(times)
+        first, last, *values = find_bursts(times)
         if len(first) == 0:
             continue
         # Skip identical spike times (artifacts)
@@ -262,10 +265,14 @@ def _detect_per_epoch(spikes, find_bursts):
         starts.append(times[first[keep]])
         ends.append(times[last[keep]])
         n_spikes.append(last[keep] - first[keep] + 1)
+        for name, value in zip(extra_columns, values):
+            extra[name].append(value[keep])
+    metadata = {"n_spikes": np.concatenate(n_spikes)}
+    metadata.update({name: np.concatenate(extra[name]) for name in extra_columns})
     return nap.IntervalSet(
         start=np.concatenate(starts),
         end=np.concatenate(ends),
-        metadata={"n_spikes": np.concatenate(n_spikes)},
+        metadata=metadata,
     )
 
 
@@ -463,16 +470,16 @@ def _interspike_intervals(spikes):
 def _poisson_surprise_single(spikes, min_surprise, max_isi_burst):
     isi = _interspike_intervals(spikes)
     if len(isi) == 0:
-        return _detect_per_epoch(spikes, lambda times: _no_runs())
+        return _detect_per_epoch(spikes, lambda times: _no_runs(), ("surprise",))
     mean_isi = float(isi.mean())
     isi_thresh = 2 * mean_isi if max_isi_burst is None else float(max_isi_burst)
 
     def find_bursts(times):
         first, last, surprise = _jitpoisson_surprise_bursts(times, mean_isi, isi_thresh)
         keep = surprise >= min_surprise
-        return first[keep], last[keep]
+        return first[keep], last[keep], surprise[keep]
 
-    return _detect_per_epoch(spikes, find_bursts)
+    return _detect_per_epoch(spikes, find_bursts, ("surprise",))
 
 
 def _detect_bursts_poisson_surprise(spikes, min_surprise=5.0, max_isi_burst=None):
@@ -513,7 +520,8 @@ def detect_spike_bursts(spikes, method="poisson_surprise", **params):
       time under a Poisson process at the mean rate of the train. Parameters: `min_surprise`
       (float, default 5), the smallest surprise of a burst; `max_isi_burst` (float or None,
       default None, i.e. twice the mean ISI), in seconds, an upper limit on the ISIs within
-      a burst, whatever the surprise.
+      a burst, whatever the surprise. The surprise of each burst is returned in the metadata
+      column `surprise`.
     - `"max_interval"`: MaxInterval method [2]_ with fixed thresholds, in seconds:
       `max_isi_start` (default 0.17), `max_isi_burst` (0.3), `min_inter_burst_interval` (0.2),
       `min_burst_duration` (0.01) and `min_spikes_in_burst` (int, default 3).
@@ -534,7 +542,9 @@ def detect_spike_bursts(spikes, method="poisson_surprise", **params):
     -------
     IntervalSet or dict
         Bursts, from first to last spike, with the number of spikes in the metadata column
-        `n_spikes`. A dictionary keyed by unit for a TsGroup.
+        `n_spikes`. The `"poisson_surprise"` method adds the surprise of each burst (natural
+        log, as `min_surprise`) in the metadata column `surprise`. A dictionary keyed by unit
+        for a TsGroup.
 
     Raises
     ------

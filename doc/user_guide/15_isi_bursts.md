@@ -203,6 +203,11 @@ For details, see [^1] and [^2].
 | `min_surprise` | 5 | Bursts with a lower surprise are discarded. |
 | `max_isi_burst` | `None` | Upper limit, in seconds, on the ISIs within a burst: a spike further than this from the previous one is never added, even if it would increase the surprise. `None` uses twice the mean ISI. |
 
+The surprise of each burst is returned in the metadata column `surprise`, so bursts can be
+ranked or filtered further after detection. It is the value of $S$ for the spikes of the burst,
+that is, the maximum reached in steps 2 and 3, in the same units as `min_surprise` (natural
+log).
+
 The same call, with the default parameters, finds bursts in both units:
 
 ```{code-cell} ipython3

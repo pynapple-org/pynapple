@@ -262,6 +262,13 @@ def test_no_bursts(method, t):
     assert isinstance(bursts, nap.IntervalSet)
     assert len(bursts) == 0
     assert "n_spikes" in bursts.metadata_columns
+    if method == "poisson_surprise":
+        assert bursts.metadata_columns == ["n_spikes", "surprise"]
+        # read from the metadata table: a column of an empty IntervalSet read
+        # on its own (`bursts.surprise`) has no dtype, whatever the column
+        assert bursts.metadata["surprise"].dtype == np.float64
+    else:
+        assert bursts.metadata_columns == ["n_spikes"]
 
 
 def test_identical_spike_times_are_skipped():
@@ -374,6 +381,86 @@ def test_poisson_surprise_min_surprise():
     np.testing.assert_array_equal(np.asarray(bursts.n_spikes), [8, 7])
     bursts = nap.detect_spike_bursts(spikes, method="poisson_surprise", min_surprise=0)
     assert len(bursts) >= 3
+
+
+def _burst_surprises(spikes, bursts):
+    """Surprise of the spikes of each burst, from the mean ISI of the train."""
+    mean_isi = float(spikes.time_diff().values.mean())
+    first = np.searchsorted(spikes.t, bursts.start)
+    n_spikes = np.asarray(bursts.n_spikes)
+    return np.array(
+        [
+            _jitpoisson_surprise(spikes.t, int(i), int(n), mean_isi)
+            for i, n in zip(first, n_spikes)
+        ]
+    )
+
+
+@pytest.mark.parametrize("min_surprise", [0, 5, 10])
+def test_poisson_surprise_column(min_surprise):
+    spikes = nap.Ts(t=_PS_TRAIN)
+    bursts = nap.detect_spike_bursts(
+        spikes, method="poisson_surprise", min_surprise=min_surprise
+    )
+    assert bursts.metadata_columns == ["n_spikes", "surprise"]
+    surprise = np.asarray(bursts.surprise)
+    assert surprise.dtype == np.float64
+    assert len(surprise) == len(bursts) > 0
+    assert np.all(surprise >= min_surprise)
+    # the surprise of the spikes of the burst itself
+    np.testing.assert_allclose(surprise, _burst_surprises(spikes, bursts), rtol=1e-12)
+    mean_isi = np.diff(_PS_TRAIN).mean()
+    expected = -stats.poisson.logsf(
+        np.asarray(bursts.n_spikes) - 2, (bursts.end - bursts.start) / mean_isi
+    )
+    np.testing.assert_allclose(surprise, expected, rtol=1e-10)
+
+
+def test_poisson_surprise_column_matches_r():
+    # the surprise PS.method() reports for the three bursts of _PS_TRAIN
+    bursts = nap.detect_spike_bursts(nap.Ts(t=_PS_TRAIN), method="poisson_surprise")
+    np.testing.assert_allclose(bursts.surprise, [20.33, 5.38, 14.15], atol=0.005)
+
+
+def test_poisson_surprise_column_tsgroup():
+    group = nap.TsGroup({0: nap.Ts(t=_PS_TRAIN), 3: nap.Ts(t=_PS_TRAIN * 2 + 0.5)})
+    bursts = nap.detect_spike_bursts(group, method="poisson_surprise")
+    for k, iset in bursts.items():
+        single = nap.detect_spike_bursts(group[k], method="poisson_surprise")
+        assert len(iset) > 0
+        np.testing.assert_array_equal(
+            np.asarray(iset.surprise), np.asarray(single.surprise)
+        )
+
+
+def test_poisson_surprise_column_several_epochs():
+    # bursts of 4 to 8 spikes, so that each has its own surprise, in three
+    # epochs, the second of which has no spikes
+    sizes = np.tile([4, 5, 6, 7, 8], 6)
+    t = np.concatenate([1.5 * k + np.arange(n) * 0.01 for k, n in enumerate(sizes)])
+    epochs = nap.IntervalSet(start=[0.0, 14.5, 16.0], end=[14.0, 14.9, 50.0])
+    spikes = nap.Ts(t=t).restrict(epochs)
+    bursts = nap.detect_spike_bursts(spikes, method="poisson_surprise")
+    n_spikes = np.asarray(bursts.n_spikes)
+    # the burst at 15 s is outside the time support
+    assert len(bursts) == len(sizes) - 1
+    np.testing.assert_array_equal(n_spikes, np.delete(sizes, 10))
+    assert len(np.unique(n_spikes)) == 5
+    surprise = np.asarray(bursts.surprise)
+    np.testing.assert_allclose(surprise, _burst_surprises(spikes, bursts), rtol=1e-12)
+    # bursts of the same size have the same surprise, and more spikes at the
+    # same rate are more surprising
+    per_size = [surprise[n_spikes == n] for n in range(4, 9)]
+    for values in per_size:
+        np.testing.assert_allclose(values, values[0], rtol=1e-10)
+    assert np.all(np.diff([values[0] for values in per_size]) > 1)
+
+
+@pytest.mark.parametrize("method", ["max_interval", "instantaneous_rate"])
+def test_other_methods_have_no_surprise_column(method):
+    bursts = nap.detect_spike_bursts(_regular_bursts(intra=0.005), method=method)
+    assert len(bursts) == 200
+    assert bursts.metadata_columns == ["n_spikes"]
 
 
 # The next two tests cover the two places where the method departs from the R
