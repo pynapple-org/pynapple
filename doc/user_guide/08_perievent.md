@@ -91,7 +91,7 @@ peth = nap.compute_perievent(data=tsgroup, events=stimuli, window=window)
 peth
 ```
 
-The returned object is a [`TsTrials`](pynapple.core.TsTrials) containing the aligned timestamps per event.
+The returned object is a [`TsTrials`](pynapple.TsTrials) containing the aligned timestamps per event.
 The event times are stored in the `events` metadata column of the trials table:
 ```{code-cell} ipython3
 peth.trials
@@ -108,7 +108,7 @@ bin_size = 0.01
 peth_counts = peth.count(bin_size)
 peth_counts
 ```
-This returns a [`TsdTrials`](pynapple.core.TsdTrials) object.
+This returns a [`TsdTrials`](pynapple.TsdTrials) object.
 
 Visualizing the aligned timestamps can now be done by using the [`to_tsdframe`](pynapple.TsTrials.to_tsdframe) function.
 This function flattens the `TsTrials` into one `TsdFrame` containing all the timestamps and storing the trial and unit ids as columns.
@@ -151,7 +151,7 @@ Hence, when given a `Tsd`, `TsdFrame` or even a `TsdTensor`, it will know what t
 
 ```{admonition} Note
 [`compute_perievent`](pynapple.process.perievent.compute_perievent) works with irregularly sampled data
-but it will interpolate your data to a uniform grid under the hood, see [`TsdTrials`](pynapple.core.TsdTrials).
+but it will interpolate your data to a uniform grid under the hood, see [`TsdTrials`](pynapple.TsdTrials).
 ```
 
 Let's again start by simulating some data, but this time continuous traces:
@@ -201,7 +201,7 @@ peth = nap.compute_perievent(
 )
 peth
 ```
-This time, it will return a [`TsdTrials`](pynapple.core.TsdTrials), which we can
+This time, it will return a [`TsdTrials`](pynapple.TsdTrials), which we can
 again visualize, now using a heatmap:
 
 ```{code-cell} ipython3
