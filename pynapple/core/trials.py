@@ -13,6 +13,7 @@ from numpy.lib.mixins import NDArrayOperatorsMixin
 from numpy.typing import ArrayLike
 
 from .interval_set import IntervalSet
+from .metadata_class import _Metadata
 from .time_index import TsIndex
 from .time_series import Ts, Tsd, TsdFrame, TsdTensor
 from .ts_group import TsGroup
@@ -239,14 +240,16 @@ def _format_axes(
     return "\n".join(lines)
 
 
-def _copy_metadata(obj, *, drop: tuple[str, ...] = ()):
+def _copy_metadata(
+    obj: TsGroup | TsdFrame,
+    *,
+    drop: tuple[str, ...] = (),
+) -> _Metadata:
     """Copy an object's metadata."""
     metadata = obj._metadata.copy()
-
     for column in drop:
         if column in metadata.columns:
             metadata.drop(column)
-
     return metadata
 
 
@@ -311,10 +314,9 @@ class _TrialIndexer:
 
 
 class _TrialTable:
-    """Trial bounds that preserve overlapping intervals."""
+    """Trial bounds and metadata that preserve overlapping intervals."""
 
     def __init__(self, bounds: ArrayLike) -> None:
-
         values = np.asarray(bounds, dtype=float)
 
         if values.ndim != 2 or values.shape[1] != 2:
@@ -335,7 +337,19 @@ class _TrialTable:
         order = np.argsort(values[:, 0], kind="stable")
         self.values = values[order]
         self.index = order.copy()
-        self._metadata = pd.DataFrame(index=self.index)
+        self._metadata = _Metadata(self.index)
+
+    @classmethod
+    def from_intervalset(cls, intervals: IntervalSet) -> _TrialTable:
+        """Copy interval bounds and metadata."""
+        table = cls(intervals.values)
+        table.set_info(
+            {
+                name: np.asarray(intervals.get_info(name))[table.index]
+                for name in intervals.metadata_columns
+            }
+        )
+        return table
 
     @property
     def start(self) -> np.ndarray:
@@ -351,7 +365,7 @@ class _TrialTable:
 
     @property
     def metadata_columns(self) -> list[str]:
-        return self._metadata.columns.tolist()
+        return self._metadata.columns
 
     def __len__(self) -> int:
         return len(self.values)
@@ -362,7 +376,7 @@ class _TrialTable:
             index=self.index,
             columns=["start", "end"],
         )
-        return pd.concat([bounds, self._metadata], axis=1).__repr__()
+        return pd.concat([bounds, self._metadata.as_dataframe()], axis=1).__repr__()
 
     def __getitem__(
         self,
@@ -374,7 +388,7 @@ class _TrialTable:
                 return self.start
             if key == "end":
                 return self.end
-            return self._metadata[key].to_numpy()
+            return self._metadata[key]
 
         positions, _ = _normalize_positions(key, len(self), "trial")
 
@@ -386,17 +400,18 @@ class _TrialTable:
 
     def groupby(self, by: str) -> dict[Any, np.ndarray]:
         """Return current row positions grouped by metadata."""
-        return {
-            key: np.asarray(positions, dtype=np.int64)
-            for key, positions in self._metadata.groupby(by).indices.items()
-        }
+        metadata = _Metadata(
+            index=np.arange(len(self), dtype=np.int64),
+            data=dict(self._metadata),
+        )
+        return metadata.groupby(by)
 
     def set_info(
         self,
         metadata: pd.DataFrame | dict[str, ArrayLike] | None = None,
         **kwargs: ArrayLike,
     ) -> None:
-        """Set metadata in current row order, ignoring Series/DataFrame indices."""
+        """Set metadata in row order, ignoring pandas indices."""
         columns = {} if metadata is None else dict(metadata)
         columns.update(kwargs)
 
@@ -412,14 +427,20 @@ class _TrialTable:
                 raise ValueError(
                     f"Metadata column {name!r} must have one value per trial."
                 )
-            updates[name] = values
+            updates[name] = values.copy()
 
-        for name, values in updates.items():
-            self._metadata[name] = values.copy()
+        self._metadata.update(updates)
 
     def get_info(self, key: str | list[str]) -> pd.Series | pd.DataFrame:
-        """Return selected metadata columns."""
-        return self._metadata[key].copy()
+        """Return selected metadata as a pandas object."""
+        if isinstance(key, str):
+            return pd.Series(
+                self._metadata[key].copy(),
+                index=self.index.copy(),
+                name=key,
+            )
+
+        return self._metadata[key].as_dataframe().copy()
 
     def __setitem__(self, key: str, values: ArrayLike) -> None:
         self.set_info({key: values})
@@ -427,15 +448,17 @@ class _TrialTable:
 
 def _normalize_trials(
     trials: IntervalSet | _TrialTable | ArrayLike,
-) -> IntervalSet | _TrialTable:
-    """Retain existing trial containers and wrap array inputs."""
-    if isinstance(trials, (IntervalSet, _TrialTable)):
+) -> _TrialTable:
+    """Normalize trial inputs to a trial table."""
+    if isinstance(trials, _TrialTable):
         return trials
+    if isinstance(trials, IntervalSet):
+        return _TrialTable.from_intervalset(trials)
     return _TrialTable(trials)
 
 
 def _alignment_times(
-    trials: IntervalSet | _TrialTable,
+    trials: _TrialTable,
     column: str,
 ) -> np.ndarray:
     """Resolve absolute alignment timestamps."""
@@ -464,7 +487,7 @@ def _alignment_times(
 
 
 class _TrialMetadataMixin:
-    trials: IntervalSet | _TrialTable
+    trials: _TrialTable
     _trial_ids: np.ndarray
     durations: np.ndarray
     alignment: str
@@ -725,7 +748,7 @@ class TsTrials(_TrialMetadataMixin):
         :class:`~pynapple.Ts` objects.
     trials : IntervalSet or array-like of shape (n_trials, 2)
         Trial intervals in the source recording time reference.
-        IntervalSet metadata is retained. Array rows contain start and
+        IntervalSet bounds and metadata are copied. Array rows contain start and
         end times in seconds and may overlap. Rows are sorted stably by
         start time, preserving original row positions as trial identifiers.
         Array input initially has no trial metadata.
@@ -736,10 +759,10 @@ class TsTrials(_TrialMetadataMixin):
 
     Attributes
     ----------
-    trials : IntervalSet or _TrialTable
-        Original trial intervals and their metadata. IntervalSet input
-        is retained unchanged. Array input is stored as a ``_TrialTable``,
-        which permits overlapping intervals and initially has no metadata.
+    trials : _TrialTable
+        Trial bounds and metadata, stored in an internal table that
+        preserves overlapping intervals and trial identifiers.
+        IntervalSet inputs are copied into this representation.
     trial_ids : numpy.ndarray
         Original trial identifiers, preserved through selection.
     unit_keys : numpy.ndarray
@@ -886,10 +909,10 @@ class TsTrials(_TrialMetadataMixin):
         durations: np.ndarray,
         window_starts: np.ndarray,
         window_ends: np.ndarray,
-        trials: IntervalSet | _TrialTable,
+        trials: _TrialTable,
         trial_ids: np.ndarray,
         unit_keys: np.ndarray,
-        unit_metadata,
+        unit_metadata: _Metadata,
         alignment: str,
         windowed: bool = False,
     ) -> TsTrials:
@@ -915,7 +938,7 @@ class TsTrials(_TrialMetadataMixin):
     @staticmethod
     def _pack(
         source: TsGroup,
-        trials: IntervalSet | _TrialTable,
+        trials: _TrialTable,
         unit_keys: np.ndarray,
     ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         """Pack every event–trial membership."""
@@ -1648,7 +1671,7 @@ class TsdTrials(_TrialMetadataMixin, NDArrayOperatorsMixin):
         Tensor dimensions are positional and have no labels or metadata.
     trials : IntervalSet or array-like of shape (n_trials, 2)
         Trial intervals in the source recording time reference.
-        IntervalSet metadata is retained. Array rows contain start and
+        IntervalSet bounds and metadata are copied. Array rows contain start and
         end times in seconds and may overlap. Rows are sorted stably by
         start time, preserving original row positions as trial identifiers.
         Array input initially has no trial metadata.
@@ -1661,10 +1684,10 @@ class TsdTrials(_TrialMetadataMixin, NDArrayOperatorsMixin):
 
     Attributes
     ----------
-    trials : IntervalSet or _TrialTable
-        Original trial intervals and their metadata. IntervalSet input
-        is retained unchanged. Array input is stored as a _TrialTable,
-        which permits overlapping intervals and initially has no metadata.
+    trials : _TrialTable
+        Trial bounds and metadata, stored in an internal table that
+        preserves overlapping intervals and trial identifiers.
+        IntervalSet inputs are copied into this representation.
     trial_ids : numpy.ndarray
         Original trial identifiers, preserved through selection.
     values : numpy.ndarray
@@ -1966,10 +1989,10 @@ class TsdTrials(_TrialMetadataMixin, NDArrayOperatorsMixin):
         durations: np.ndarray,
         window_starts: np.ndarray,
         window_ends: np.ndarray,
-        trials: IntervalSet | _TrialTable,
+        trials: _TrialTable,
         trial_ids: np.ndarray,
         feature_names: pd.Index | None,
-        feature_metadata: Any,
+        feature_metadata: _Metadata | None,
         sample_period: float | None,
         bin_size: float | None,
         data_kind: str,
@@ -1994,7 +2017,7 @@ class TsdTrials(_TrialMetadataMixin, NDArrayOperatorsMixin):
                 else feature_names
             )
             obj.feature_metadata = (
-                pd.DataFrame(index=obj.feature_names)
+                _Metadata(obj.feature_names)
                 if feature_metadata is None
                 else feature_metadata
             )
@@ -2641,7 +2664,7 @@ class TsdTrials(_TrialMetadataMixin, NDArrayOperatorsMixin):
             names = pd.Index(columns)
             if len(names) != values.shape[2]:
                 raise ValueError("columns must match the feature dimension.")
-            metadata = pd.DataFrame(index=names)
+            metadata = _Metadata(names)
         elif self.feature_names is not None and (
             len(self.feature_names) == values.shape[2]
         ):
@@ -2649,7 +2672,7 @@ class TsdTrials(_TrialMetadataMixin, NDArrayOperatorsMixin):
             metadata = self.feature_metadata.copy()
         else:
             names = pd.RangeIndex(values.shape[2])
-            metadata = pd.DataFrame(index=names)
+            metadata = _Metadata(names)
 
         valid = self._broadcast_valid(self.valid, values.ndim)
         result = self._new(values=np.where(valid, values, np.nan))

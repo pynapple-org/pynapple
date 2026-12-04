@@ -10,9 +10,11 @@ import pytest
 from scipy import signal
 
 import pynapple as nap
+from pynapple.core.metadata_class import _Metadata
 from pynapple.core.trials import (
     _count_timestamps,
     _format_axes,
+    _normalize_trials,
     _TrialTable,
 )
 
@@ -74,6 +76,11 @@ def assert_same_axes(
     np.testing.assert_array_equal(actual.window_starts, expected.window_starts)
     np.testing.assert_array_equal(actual.window_ends, expected.window_ends)
 
+    assert isinstance(actual.trials, _TrialTable)
+    assert isinstance(actual.trials._metadata, _Metadata)
+    np.testing.assert_array_equal(actual.trials.index, actual.trial_ids)
+    np.testing.assert_array_equal(actual.trials._metadata.index, actual.trial_ids)
+
     assert actual.alignment == expected.alignment
     assert actual.sample_period == expected.sample_period
     assert actual.bin_size == expected.bin_size
@@ -105,6 +112,45 @@ def assert_same_axes(
                 actual.feature_metadata[column],
                 expected.feature_metadata[column],
             )
+        assert isinstance(actual.feature_metadata, _Metadata)
+        np.testing.assert_array_equal(actual.feature_metadata.index, actual.columns)
+
+
+def assert_normalized_trials(
+    actual: _TrialTable,
+    source: nap.IntervalSet | _TrialTable,
+) -> None:
+    """Check normalization, metadata, and input ownership."""
+    assert isinstance(actual, _TrialTable)
+    assert isinstance(actual._metadata, _Metadata)
+
+    np.testing.assert_array_equal(actual.values, source.values)
+    np.testing.assert_array_equal(actual.index, source.index)
+    assert actual.metadata_columns == source.metadata_columns
+    np.testing.assert_array_equal(actual._metadata.index, actual.index)
+
+    for column in source.metadata_columns:
+        np.testing.assert_array_equal(actual[column], source[column])
+
+        if isinstance(source, nap.IntervalSet):
+            assert not np.shares_memory(actual[column], source._metadata[column])
+
+    if isinstance(source, _TrialTable):
+        assert actual is source
+    else:
+        assert actual is not source
+        assert not np.shares_memory(actual.values, source.values)
+
+
+def assert_empty_metadata(
+    metadata: _Metadata,
+    index: np.ndarray | pd.Index,
+) -> None:
+    """Check empty metadata storage and its row index."""
+    assert isinstance(metadata, _Metadata)
+    assert metadata.columns == []
+    assert metadata.shape == (len(index), 0)
+    np.testing.assert_array_equal(metadata.index, index)
 
 
 def assert_time_series(
@@ -137,7 +183,7 @@ def intervals() -> nap.IntervalSet:
     )
 
 
-@pytest.fixture(params=["interval_set", "array"])
+@pytest.fixture(params=["interval_set", "trial_table"])
 def trial_bounds(
     request: pytest.FixtureRequest,
     intervals: nap.IntervalSet,
@@ -403,6 +449,61 @@ class TestTrialTable:
         assert table[:].shape == (0, 2)
         repr(table)
 
+    def test_from_intervalset(self, intervals: nap.IntervalSet) -> None:
+        table = _TrialTable.from_intervalset(intervals)
+
+        assert_normalized_trials(table, intervals)
+
+        intervals.set_info(condition=["x", "y", "z"])
+        np.testing.assert_array_equal(table["condition"], ["a", "b", "a"])
+
+        table.set_info(cue=[0.75, 5.75, 11.25])
+        np.testing.assert_array_equal(intervals["cue"], [0.5, 5.5, 11.0])
+
+    def test_from_empty_intervalset(self) -> None:
+        intervals = nap.IntervalSet([], [])
+        table = _TrialTable.from_intervalset(intervals)
+
+        assert_normalized_trials(table, intervals)
+        assert table.shape == (0, 2)
+        assert table._metadata.shape == (0, 0)
+
+    def test_subset_storage_is_independent(self) -> None:
+        table = _TrialTable([[2.0, 4.0], [0.0, 3.0], [0.0, 1.0]])
+        table.set_info(cue=[0.5, 0.25, 2.5])
+
+        subset = table[[1, 2]]
+
+        assert isinstance(subset._metadata, _Metadata)
+        np.testing.assert_array_equal(subset.index, [2, 0])
+        np.testing.assert_array_equal(subset._metadata.index, subset.index)
+        assert not np.shares_memory(subset.values, table.values)
+        assert not np.shares_memory(subset.index, table.index)
+        assert not np.shares_memory(subset["cue"], table["cue"])
+
+        subset["cue"][0] = 0.75
+        np.testing.assert_array_equal(table["cue"], [0.5, 0.25, 2.5])
+
+    def test_get_info_preserves_identifiers(self) -> None:
+        table = _TrialTable([[2.0, 4.0], [0.0, 3.0], [0.0, 1.0]])
+        table.set_info(condition=["a", "b", "c"], cue=[0.5, 0.25, 2.5])
+        subset = table[[1, 2]]
+
+        pd.testing.assert_series_equal(
+            subset.get_info("cue"),
+            pd.Series([0.25, 2.5], index=[2, 0], name="cue"),
+        )
+        pd.testing.assert_frame_equal(
+            subset.get_info(["condition", "cue"]),
+            pd.DataFrame(
+                {
+                    "condition": ["b", "c"],
+                    "cue": [0.25, 2.5],
+                },
+                index=[2, 0],
+            ),
+        )
+
 
 # Timestamp trials
 
@@ -446,6 +547,10 @@ class TestTsTrials:
             ["ca1", "ca3"],
         )
         assert "rate" not in ts_trials.unit_metadata.columns
+        assert isinstance(ts_trials.unit_metadata, _Metadata)
+        np.testing.assert_array_equal(
+            ts_trials.unit_metadata.index, ts_trials.unit_keys
+        )
 
     def test_iloc_units(self, ts_trials: nap.TsTrials) -> None:
         np.testing.assert_array_equal(
@@ -856,8 +961,8 @@ def test_array_input_matches_interval_set(
     np.testing.assert_array_equal(sampled.d, expected_sampled.d)
     assert_same_axes(sampled, expected_sampled)
 
-    assert expected_timestamps.trials is intervals
-    assert expected_sampled.trials is intervals
+    assert_normalized_trials(expected_timestamps.trials, intervals)
+    assert_normalized_trials(expected_sampled.trials, intervals)
 
 
 @pytest.mark.parametrize(
@@ -1013,7 +1118,7 @@ def test_timestamp_constructor_alignment(
     actual = nap.TsTrials(spike_source, trial_bounds, align_to="cue")
     expected = nap.TsTrials(spike_source, trial_bounds).realign_to("cue")
 
-    assert actual.trials is trial_bounds
+    assert_normalized_trials(actual.trials, trial_bounds)
 
     if subset:
         actual = actual[[2, 0]]
@@ -1111,7 +1216,7 @@ def test_sampled_alignment_with_existing_metadata(
     )
     references = np.asarray(trial_bounds["cue"])
 
-    assert result.trials is trial_bounds
+    assert_normalized_trials(result.trials, trial_bounds)
     assert result.alignment == "cue"
     np.testing.assert_allclose(result.t, np.arange(-4, 9) / 4)
     np.testing.assert_array_equal(result.valid.sum(axis=1), [9, 7, 13])
@@ -2324,10 +2429,7 @@ class TestTsdTrialsTensor:
         assert frame.shape == (3, 13, 3)
         np.testing.assert_array_equal(frame.d, tsd_trials.d[key])
         pd.testing.assert_index_equal(frame.columns, pd.RangeIndex(3))
-        pd.testing.assert_frame_equal(
-            frame.feature_metadata,
-            pd.DataFrame(index=frame.columns),
-        )
+        assert_empty_metadata(frame.feature_metadata, frame.columns)
 
         single = tsd_trials[(1, *key[1:])]
         assert_time_series(single, frame.t[:7], frame.d[1, :7])
@@ -2586,10 +2688,7 @@ class TestTsdTrialsReplaceData:
                 result.columns,
                 pd.RangeIndex(result.shape[2]),
             )
-            pd.testing.assert_frame_equal(
-                result.feature_metadata,
-                pd.DataFrame(index=result.columns),
-            )
+            assert_empty_metadata(result.feature_metadata, result.columns)
 
     @pytest.mark.parametrize("as_index", [False, True])
     def test_explicit_columns(
@@ -2614,10 +2713,7 @@ class TestTsdTrialsReplaceData:
         )
 
         pd.testing.assert_index_equal(result.columns, pd.Index(columns))
-        pd.testing.assert_frame_equal(
-            result.feature_metadata,
-            pd.DataFrame(index=pd.Index(columns)),
-        )
+        assert_empty_metadata(result.feature_metadata, result.columns)
         assert tsd_trials.feature_names is original_names
 
         if original_metadata is not None:
@@ -3333,3 +3429,29 @@ def test_preserves_trials_without_data(
     np.testing.assert_array_equal(sampled.t, np.arange(5) / 4)
     np.testing.assert_array_equal(sampled.valid, expected_valid)
     assert np.isnan(sampled.d[~expected_valid]).all()
+
+
+class TestNormalizeTrials:
+    def test_existing_table_is_retained(self) -> None:
+        table = _TrialTable([[0.0, 2.0], [1.0, 3.0]])
+        table.set_info(condition=["a", "b"])
+
+        assert _normalize_trials(table) is table
+
+    def test_intervalset_is_converted(self, intervals: nap.IntervalSet) -> None:
+        result = _normalize_trials(intervals)
+
+        assert_normalized_trials(result, intervals)
+
+    @pytest.mark.parametrize("as_list", [False, True])
+    def test_array_is_converted(self, as_list: bool) -> None:
+        bounds = np.array([[2.0, 4.0], [0.0, 3.0]])
+        source = bounds.tolist() if as_list else bounds
+
+        result = _normalize_trials(source)
+
+        assert isinstance(result, _TrialTable)
+        assert isinstance(result._metadata, _Metadata)
+        np.testing.assert_array_equal(result.index, [1, 0])
+        np.testing.assert_array_equal(result.values, bounds[[1, 0]])
+        assert result.metadata_columns == []
