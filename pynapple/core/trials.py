@@ -837,7 +837,7 @@ class TsTrials(_TrialMetadataMixin):
             f"align: {self.alignment!r}, "
             f"{self._window_label()}: {self._window_summary()}\n"
             f"unbinned, shape: "
-            f"(trial: {self.shape[0]}, unit: {self.shape[1]}), "
+            f"(trial: {self.shape[0]}, unit: {self.shape[1]})"
         )
 
     def __getitem__(self, key: object) -> TsTrials | TsGroup | Ts:
