@@ -3574,3 +3574,21 @@ class TsGroup(_MetadataMixin):
             metadata=self._metadata[cols],
             columns=self._columns,
         )
+
+    def _iter_events(
+        self,
+        keys: np.ndarray,
+        start: float,
+        end: float,
+    ) -> Iterator[tuple[np.ndarray, np.ndarray]]:
+        """Yield selected events within one trial window."""
+        if not len(keys) or start > end:
+            return
+
+        left = np.searchsorted(self._times, start, side="left")
+        right = np.searchsorted(self._times, end, side="right")
+        clusters = self._clusters[left:right]
+        selected = np.isin(clusters, keys)
+
+        if selected.any():
+            yield self._times[left:right][selected], clusters[selected]

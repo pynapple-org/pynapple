@@ -1,9 +1,7 @@
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from inspect import signature
-from itertools import zip_longest
-from textwrap import wrap
 from typing import Any
 
 import numpy as np
@@ -12,6 +10,7 @@ from numba import njit
 from numpy.lib.mixins import NDArrayOperatorsMixin
 from numpy.typing import ArrayLike
 
+from ._core_functions import _restrict_arrays, _sort_merged
 from .interval_set import IntervalSet
 from .metadata_class import _Metadata
 from .time_index import TsIndex
@@ -193,53 +192,6 @@ def _format_trial_stack(
     )
 
 
-def _format_axes(
-    left_title: str,
-    left_count: int | str,
-    left_columns,
-    right_title: str,
-    right_count: int | str,
-    right_columns,
-    *,
-    width: int = REPR_WIDTH,
-) -> str:
-    """Format two axis summaries side by side."""
-    metadata_label = "metadata: "
-    label_width = len(metadata_label)
-    gap = " " * REPR_COLUMN_GAP
-    column_width = (width - label_width - REPR_COLUMN_GAP) // 2
-
-    left_names = ", ".join(str(column) for column in left_columns) or "none"
-    right_names = ", ".join(str(column) for column in right_columns) or "none"
-
-    left_lines = wrap(
-        left_names,
-        width=column_width,
-        break_long_words=False,
-        break_on_hyphens=False,
-    )
-    right_lines = wrap(
-        right_names,
-        width=column_width,
-        break_long_words=False,
-        break_on_hyphens=False,
-    )
-
-    indent = " " * label_width
-    lines = [
-        f"{indent}{left_title:<{column_width}}{gap}{right_title}",
-        f"{indent}{f'count: {left_count}':<{column_width}}{gap}count: {right_count}",
-    ]
-
-    for index, (left, right) in enumerate(
-        zip_longest(left_lines, right_lines, fillvalue="")
-    ):
-        label = metadata_label if index == 0 else indent
-        lines.append(f"{label}{left:<{column_width}}{gap}{right}".rstrip())
-
-    return "\n".join(lines)
-
-
 def _copy_metadata(
     obj: TsGroup | TsdFrame,
     *,
@@ -313,105 +265,135 @@ class _TrialIndexer:
         return obj[tuple(keys)]
 
 
-class _TrialTable:
-    """Trial bounds and metadata that preserve overlapping intervals."""
+@njit(cache=True)
+def _accumulate_timestamps(
+    counts: np.ndarray,
+    times_ns: np.ndarray,
+    trial_index: np.ndarray,
+    unit_index: np.ndarray,
+    first_edge_ns: int,
+    bin_size_ns: int,
+    valid: np.ndarray,
+) -> None:
+    """Accumulate one event batch into the counts."""
+    n_bins = counts.shape[1]
 
-    def __init__(self, bounds: ArrayLike) -> None:
-        values = np.asarray(bounds, dtype=float)
+    for event in range(len(times_ns)):
+        trial = trial_index[event]
+        unit = unit_index[event]
+        bin_index = (times_ns[event] - first_edge_ns) // bin_size_ns
 
-        if values.ndim != 2 or values.shape[1] != 2:
+        if 0 <= bin_index < n_bins and valid[trial, bin_index]:
+            counts[trial, bin_index, unit] += 1
+
+
+class _TrialMetadataMixin:
+    _trial_bounds: np.ndarray
+    _trial_ids: np.ndarray
+    _trial_metadata: _Metadata
+    durations: np.ndarray
+    alignment: str
+    window_starts: np.ndarray
+    window_ends: np.ndarray
+    _windowed: bool = False
+
+    def _init_trials(
+        self,
+        trials: IntervalSet | ArrayLike,
+        metadata: pd.DataFrame | dict[str, ArrayLike] | None = None,
+    ) -> None:
+        """Normalize bounds and merge metadata in input trial order."""
+        intervals = trials if isinstance(trials, IntervalSet) else None
+        bounds = np.asarray(
+            intervals.values if intervals is not None else trials,
+            dtype=float,
+        )
+
+        if bounds.ndim != 2 or bounds.shape[1] != 2:
             raise ValueError("trials must have shape (n_trials, 2).")
-        if not np.isfinite(values).all():
+        if not np.isfinite(bounds).all():
             raise ValueError("Trial boundaries must be finite.")
 
-        values = np.column_stack(
+        bounds = np.column_stack(
             (
-                TsIndex.format_timestamps(values[:, 0], "s"),
-                TsIndex.format_timestamps(values[:, 1], "s"),
+                TsIndex.format_timestamps(bounds[:, 0], "s"),
+                TsIndex.format_timestamps(bounds[:, 1], "s"),
             )
         )
-
-        if np.any(values[:, 0] >= values[:, 1]):
+        if np.any(bounds[:, 0] >= bounds[:, 1]):
             raise ValueError("Each trial start must precede its end.")
 
-        order = np.argsort(values[:, 0], kind="stable")
-        self.values = values[order]
-        self.index = order.copy()
-        self._metadata = _Metadata(self.index)
+        columns = {}
+        if intervals is not None:
+            columns.update(
+                {
+                    name: np.asarray(intervals.get_info(name))
+                    for name in intervals.metadata_columns
+                }
+            )
+        if metadata is not None:
+            columns.update(dict(metadata))
 
-    @classmethod
-    def from_intervalset(cls, intervals: IntervalSet) -> _TrialTable:
-        """Copy interval bounds and metadata."""
-        table = cls(intervals.values)
-        table.set_info(
-            {
-                name: np.asarray(intervals.get_info(name))[table.index]
-                for name in intervals.metadata_columns
-            }
-        )
-        return table
+        order = np.argsort(bounds[:, 0], kind="stable")
+        self._trial_bounds = bounds[order]
+        self._trial_ids = order.copy()
+        self._trial_metadata = _Metadata(self._trial_ids)
+
+        ordered = {}
+        for name, values in columns.items():
+            values = np.asarray(values)
+            if values.ndim != 1 or len(values) != len(order):
+                raise ValueError(
+                    f"Metadata column {name!r} must have one value per trial."
+                )
+            ordered[name] = values[order]
+
+        self.set_info(ordered)
+
+    def _copy_trials_from(
+        self,
+        other: _TrialMetadataMixin,
+        positions: np.ndarray | None = None,
+    ) -> None:
+        """Copy trial bounds, identifiers, and metadata."""
+        if positions is None:
+            positions = np.arange(len(other.trial_ids), dtype=np.int64)
+
+        self._trial_bounds = other._trial_bounds[positions].copy()
+        self._trial_ids = other._trial_ids[positions].copy()
+        self._trial_metadata = other._trial_metadata.iloc[positions].copy()
+
+    @property
+    def trial_ids(self) -> np.ndarray:
+        """Original identifiers of the selected trials."""
+        return self._trial_ids
 
     @property
     def start(self) -> np.ndarray:
-        return self.values[:, 0]
+        """Original trial starts in absolute seconds."""
+        return self._trial_bounds[:, 0].copy()
 
     @property
     def end(self) -> np.ndarray:
-        return self.values[:, 1]
+        """Original trial ends in absolute seconds."""
+        return self._trial_bounds[:, 1].copy()
 
     @property
-    def shape(self) -> tuple[int, int]:
-        return self.values.shape
+    def metadata(self) -> pd.DataFrame:
+        """Trial metadata indexed by original trial identifiers."""
+        return self._trial_metadata.as_dataframe().copy()
 
     @property
     def metadata_columns(self) -> list[str]:
-        return self._metadata.columns
-
-    def __len__(self) -> int:
-        return len(self.values)
-
-    def __repr__(self) -> str:
-        bounds = pd.DataFrame(
-            self.values,
-            index=self.index,
-            columns=["start", "end"],
-        )
-        return pd.concat([bounds, self._metadata.as_dataframe()], axis=1).__repr__()
-
-    def __getitem__(
-        self,
-        key: str | int | slice | np.ndarray,
-    ) -> _TrialTable | np.ndarray:
-        """Select a column or rows by position."""
-        if isinstance(key, str):
-            if key == "start":
-                return self.start
-            if key == "end":
-                return self.end
-            return self._metadata[key]
-
-        positions, _ = _normalize_positions(key, len(self), "trial")
-
-        obj = type(self).__new__(type(self))
-        obj.values = self.values[positions].copy()
-        obj.index = self.index[positions].copy()
-        obj._metadata = self._metadata.iloc[positions].copy()
-        return obj
-
-    def groupby(self, by: str) -> dict[Any, np.ndarray]:
-        """Return current row positions grouped by metadata."""
-        metadata = _Metadata(
-            index=np.arange(len(self), dtype=np.int64),
-            data=dict(self._metadata),
-        )
-        return metadata.groupby(by)
+        """Names of the trial metadata columns."""
+        return list(self._trial_metadata.columns)
 
     def set_info(
         self,
         metadata: pd.DataFrame | dict[str, ArrayLike] | None = None,
         **kwargs: ArrayLike,
     ) -> None:
-        """Set metadata in row order, ignoring pandas indices."""
+        """Set trial metadata in current row order, ignoring pandas indices."""
         columns = {} if metadata is None else dict(metadata)
         columns.update(kwargs)
 
@@ -423,168 +405,74 @@ class _TrialTable:
                 )
 
             values = np.asarray(values)
-            if values.ndim != 1 or len(values) != len(self):
+            if values.ndim != 1 or len(values) != len(self.trial_ids):
                 raise ValueError(
                     f"Metadata column {name!r} must have one value per trial."
                 )
             updates[name] = values.copy()
 
-        self._metadata.update(updates)
+        self._trial_metadata.update(updates)
 
-    def get_info(self, key: str | list[str]) -> pd.Series | pd.DataFrame:
-        """Return selected metadata as a pandas object."""
+    def get_info(
+        self,
+        key: str | list[str],
+    ) -> pd.Series | pd.DataFrame:
+        """Return selected trial metadata."""
         if isinstance(key, str):
             return pd.Series(
-                self._metadata[key].copy(),
-                index=self.index.copy(),
+                self._trial_metadata[key].copy(),
+                index=self.trial_ids.copy(),
                 name=key,
             )
+        return self._trial_metadata[key].as_dataframe().copy()
 
-        return self._metadata[key].as_dataframe().copy()
+    def groupby(self, by: str) -> dict[Any, TsTrials | TsdTrials]:
+        """Group trials by a trial metadata column."""
+        if by not in self.metadata_columns:
+            raise KeyError(f"Unknown trial metadata column: {by!r}")
 
-    def __setitem__(self, key: str, values: ArrayLike) -> None:
-        self.set_info({key: values})
-
-
-def _normalize_trials(
-    trials: IntervalSet | _TrialTable | ArrayLike,
-) -> _TrialTable:
-    """Normalize trial inputs to a trial table."""
-    if isinstance(trials, _TrialTable):
-        return trials
-    if isinstance(trials, IntervalSet):
-        return _TrialTable.from_intervalset(trials)
-    return _TrialTable(trials)
-
-
-def _alignment_times(
-    trials: _TrialTable,
-    column: str,
-) -> np.ndarray:
-    """Resolve absolute alignment timestamps."""
-    if column == "start":
-        values = np.asarray(trials.start)
-    elif column in trials.metadata_columns:
-        values = np.asarray(trials[column])
-    else:
-        raise KeyError(f"Unknown trial metadata column: {column!r}")
-
-    if values.dtype.kind not in "iuf":
-        raise TypeError(
-            f"Alignment column {column!r} must contain real numeric timestamps."
+        metadata = _Metadata(
+            index=np.arange(len(self.trial_ids), dtype=np.int64),
+            data=dict(self._trial_metadata),
         )
+        return {
+            key: self._select_trial_positions(np.asarray(positions, dtype=np.int64))
+            for key, positions in metadata.groupby(by).items()
+        }
 
-    values = values.astype(float, copy=False)
+    def _alignment_times(self, column: str) -> np.ndarray:
+        """Resolve absolute alignment timestamps."""
+        if column == "start":
+            values = self.start
+        elif column in self.metadata_columns:
+            values = np.asarray(self._trial_metadata[column])
+        else:
+            raise KeyError(f"Unknown trial metadata column: {column!r}")
 
-    if not np.isfinite(values).all():
-        raise ValueError(f"Alignment column {column!r} must contain finite timestamps.")
+        if values.dtype.kind not in "iuf":
+            raise TypeError(
+                f"Alignment column {column!r} must contain real numeric timestamps."
+            )
 
-    outside = (values < trials.start) | (values > trials.end)
-    if outside.any():
-        raise ValueError("Alignment timestamps must lie within their trials.")
+        values = values.astype(float, copy=True)
+        if not np.isfinite(values).all():
+            raise ValueError(
+                f"Alignment column {column!r} must contain finite timestamps."
+            )
+        if np.any((values < self.start) | (values > self.end)):
+            raise ValueError("Alignment timestamps must lie within their trials.")
 
-    return values
-
-
-class _TrialMetadataMixin:
-    trials: _TrialTable
-    _trial_ids: np.ndarray
-    durations: np.ndarray
-    alignment: str
-    window_starts: np.ndarray
-    window_ends: np.ndarray
-    _windowed: bool = False
-
-    @property
-    def trial_ids(self) -> np.ndarray:
-        """Original identifiers of the selected trials."""
-        return self._trial_ids
+        return values
 
     @property
     def iloc(self) -> _TrialIndexer:
-        """Index all axes positionally, with stop-exclusive slices."""
+        """Index all axes positionally."""
         return _TrialIndexer(self, positional=True)
 
     @property
     def loc(self) -> _TrialIndexer:
-        """Index trial/unit/feature labels using the same rules as []."""
+        """Index labels using the same rules as []."""
         return _TrialIndexer(self, positional=False)
-
-    def groupby(self, by: str):
-        """
-        Group trials by a trial metadata column.
-
-        Trials with the same metadata value are collected into a trial object.
-
-        Parameters
-        ----------
-        by : str
-            Name of a metadata column in ``trials``.
-
-        Returns
-        -------
-        dict
-            Mapping from metadata values to trial subsets. Each subset
-            has the same type as the original object: :class:`TsTrials`
-            or :class:`TsdTrials`.
-
-        Raises
-        ------
-        KeyError
-            If the trial metadata column does not exist.
-
-        Notes
-        -----
-        Grouping selects trials, not units or features. Each subset retains
-        the original alignment and the selected trials' window boundaries
-        and metadata. Unit or feature metadata is retained.
-
-        A group containing one trial still has a trial axis.
-        For :class:`TsdTrials`, the shared time axis is unchanged, including
-        time points that may be invalid for every trial in a group.
-
-        Use :meth:`groupby_apply` to apply a function to each subset.
-
-        Examples
-        --------
-        Create three trials with two experimental conditions:
-
-        >>> import numpy as np
-        >>> import pynapple as nap
-        >>> time = np.arange(13) / 2
-        >>> source = nap.Tsd(t=time, d=time)
-        >>> intervals = nap.IntervalSet(
-        ...     start=[0.0, 2.0, 4.0],
-        ...     end=[1.0, 3.0, 5.0],
-        ...     metadata={"condition": ["a", "b", "a"]},
-        ... )
-        >>> data = nap.TsdTrials(source, intervals, sample_period=0.5)
-        >>> groups = data.groupby("condition")
-
-        Condition ``"a"`` contains two trials; condition ``"b"`` contains
-        one. Both groups retain the three relative time points:
-
-        >>> groups["a"].shape
-        (2, 3)
-        >>> groups["b"].shape
-        (1, 3)
-        >>> groups["a"].t
-        array([0. , 0.5, 1. ])
-
-        The values remain associated with their original trials:
-
-        >>> groups["a"].d
-        array([[0. , 0.5, 1. ],
-               [4. , 4.5, 5. ]])
-        """
-
-        if by not in self.trials.metadata_columns:
-            raise KeyError(f"Unknown trial metadata column: {by!r}")
-
-        return {
-            key: self._select_trial_positions(np.asarray(positions, dtype=np.int64))
-            for key, positions in self.trials.groupby(by).items()
-        }
 
     def groupby_apply(
         self,
@@ -592,101 +480,37 @@ class _TrialMetadataMixin:
         func: Callable[..., Any],
         **kwargs: Any,
     ) -> dict[Any, Any]:
-        """
-        Apply a function to each group of trials.
-
-        Trials are grouped by a trial metadata column,
-        then each subset is passed to ``func``.
-
-        Parameters
-        ----------
-        by : str
-            Name of a metadata column in ``trials``.
-        func : callable
-            Function called as ``func(group, **kwargs)``. Its first
-            argument is a :class:`TsTrials` or :class:`TsdTrials` subset,
-            not a raw array.
-        **kwargs
-            Additional keyword arguments passed to ``func``.
-
-        Returns
-        -------
-        dict
-            Mapping from metadata values to the corresponding function
-            results. Results are returned without further conversion
-            or combination.
-
-        Raises
-        ------
-        KeyError
-            If the trial metadata column does not exist.
-
-        Notes
-        -----
-        This method is equivalent to applying ``func`` to each value
-        returned by :meth:`groupby`.
-
-        For :class:`TsdTrials`, use ``axis=0`` to reduce across trials.
-        For example, ``np.nanmean`` ignores NaN padding when averaging
-        trials with different durations. Reducing only the trial axis
-        returns a :class:`~pynapple.Tsd` or :class:`~pynapple.TsdFrame`,
-        depending on whether a feature axis is present.
-
-        Examples
-        --------
-        Compute a mean response for each experimental condition:
-
-        >>> import numpy as np
-        >>> import pynapple as nap
-        >>> time = np.arange(13) / 2
-        >>> source = nap.Tsd(t=time, d=time)
-        >>> intervals = nap.IntervalSet(
-        ...     start=[0.0, 2.0, 4.0],
-        ...     end=[1.0, 3.0, 5.0],
-        ...     metadata={"condition": ["a", "b", "a"]},
-        ... )
-        >>> data = nap.TsdTrials(source, intervals, sample_period=0.5)
-        >>> means = data.groupby_apply("condition", np.nanmean, axis=0)
-
-        The result for each condition retains the relative time axis:
-
-        >>> means["a"].t
-        array([0. , 0.5, 1. ])
-        >>> means["a"].d
-        array([2. , 2.5, 3. ])
-
-        Functions can also return ordinary Python values. Count the
-        number of trials in each condition:
-
-        >>> sizes = data.groupby_apply("condition", len)
-        >>> sizes["a"], sizes["b"]
-        (2, 1)
-        """
-
+        """Apply a function to each trial group."""
         return {key: func(group, **kwargs) for key, group in self.groupby(by).items()}
 
-    def _select_trial_positions(self, positions: np.ndarray):
+    def _select_trial_positions(
+        self,
+        positions: np.ndarray,
+    ) -> TsTrials | TsdTrials:
         """Select trials by position."""
         raise NotImplementedError
 
     def _window_summary(self) -> str:
-        """Return the trial duration or selected window summary."""
+        """Summarize trial durations or selected windows."""
         if not len(self.durations):
             return "empty"
+
         if not self._windowed:
             if np.allclose(self.durations, self.durations[0]):
                 return f"{self.durations[0]:g} sec"
-            minimum = float(np.min(self.durations))
-            maximum = float(np.max(self.durations))
+            minimum = float(self.durations.min())
+            maximum = float(self.durations.max())
             return f"variable ({minimum:g}–{maximum:g} sec)"
+
         if np.allclose(self.window_starts, self.window_starts[0]) and np.allclose(
             self.window_ends, self.window_ends[0]
         ):
             return f"({self.window_starts[0]:g}, {self.window_ends[0]:g}) sec"
-        start_min = float(np.min(self.window_starts))
-        start_max = float(np.max(self.window_starts))
-        end_min = float(np.min(self.window_ends))
-        end_max = float(np.max(self.window_ends))
+
+        start_min = float(self.window_starts.min())
+        start_max = float(self.window_starts.max())
+        end_min = float(self.window_ends.min())
+        end_max = float(self.window_ends.max())
         return (
             f"variable (start: {start_min:g}–{start_max:g}, "
             f"end: {end_min:g}–{end_max:g}) sec"
@@ -695,34 +519,6 @@ class _TrialMetadataMixin:
     def _window_label(self) -> str:
         """Return the duration or window label."""
         return "window" if self._windowed else "duration"
-
-
-@njit(cache=True)
-def _count_timestamps(
-    times_ns: np.ndarray,
-    trial_index: np.ndarray,
-    unit_index: np.ndarray,
-    first_edge_ns: int,
-    bin_size_ns: int,
-    valid: np.ndarray,
-    n_units: int,
-) -> np.ndarray:
-    """Count timestamps using integer bin indices."""
-    n_trials, n_bins = valid.shape
-    counts = np.zeros(
-        (n_trials, n_bins, n_units),
-        dtype=np.int64,
-    )
-
-    for event in range(len(times_ns)):
-        trial = trial_index[event]
-        unit = unit_index[event]
-        bin_index = (times_ns[event] - first_edge_ns) // bin_size_ns
-
-        if 0 <= bin_index < n_bins and valid[trial, bin_index]:
-            counts[trial, bin_index, unit] += 1
-
-    return counts
 
 
 class TsTrials(_TrialMetadataMixin):
@@ -745,41 +541,48 @@ class TsTrials(_TrialMetadataMixin):
     ----------
     source : TsGroup
         Timestamp data for each unit. All entries must be
-        :class:`~pynapple.Ts` objects.
+        :class:`~pynapple.Ts` objects. The source is retained by reference;
+        timestamps are read only when needed.
     trials : IntervalSet or array-like of shape (n_trials, 2)
         Trial intervals in the source recording time reference.
-        IntervalSet bounds and metadata are copied. Array rows contain start and
-        end times in seconds and may overlap. Rows are sorted stably by
+        IntervalSet bounds and metadata are copied. Array rows contain start
+        and end times in seconds and may overlap. Rows are sorted stably by
         start time, preserving original row positions as trial identifiers.
         Array input initially has no trial metadata.
     align_to : str, optional
         Alignment reference: "start" or a trial metadata column containing
         absolute timestamps in seconds. Timestamps must be finite and lie
         within their trials. Default is "start".
+    metadata : pandas.DataFrame or dict, optional
+        Additional trial metadata, with one value per input trial row.
+        Merged with metadata from ``trials``. Supplied columns override
+        matching names.
 
     Attributes
     ----------
-    trials : _TrialTable
-        Trial bounds and metadata, stored in an internal table that
-        preserves overlapping intervals and trial identifiers.
-        IntervalSet inputs are copied into this representation.
+    start, end : numpy.ndarray
+        Original trial boundaries in absolute seconds, returned as copies.
+        Unchanged by alignment or selection of a relative time window.
     trial_ids : numpy.ndarray
         Original trial identifiers, preserved through selection.
+    metadata : pandas.DataFrame
+        Copy of trial metadata, indexed by original trial identifiers.
+        Use ``set_info`` to add or update columns.
     unit_keys : numpy.ndarray
         Unit identifiers from the source :class:`~pynapple.TsGroup`.
     unit_metadata : metadata table
-        Metadata associated with the units.
+        Metadata associated with the units, excluding the source rate column.
     timestamps : numpy.ndarray
-        Aligned event times in seconds.
+        Aligned event times in seconds, materialized on access.
     t : numpy.ndarray
         Alias for ``timestamps``.
     trial_index : numpy.ndarray
-        Original trial identifier for each event.
+        Original trial identifier for each event, materialized on access.
     unit_index : numpy.ndarray
-        Original unit key for each event.
+        Original unit key for each event, materialized on access.
     d : numpy.ndarray
-        Array of shape ``(n_events, 2)`` with columns ``trial`` and ``unit``,
-        containing the identifiers associated with each timestamp.
+        Materialized array of shape ``(n_events, 2)`` with columns ``trial``
+        and ``unit``, containing the identifiers associated with each event.
     shape : tuple of int
         Number of trials and units, ordered as ``(trial, unit)``.
     alignment : str
@@ -795,15 +598,29 @@ class TsTrials(_TrialMetadataMixin):
     Scalar and list selectors use original trial identifiers and unit keys.
     Slices are positional, with an exclusive stop.
     Boolean masks follow the current axis order.
-    Selected trials are always returned chronologically, regardless of selector order.
+    Selected trials are always returned chronologically, regardless of
+    selector order. Selected units follow the requested order.
 
     Selecting one trial returns a :class:`~pynapple.TsGroup`. Selecting
     one trial and one unit returns a :class:`~pynapple.Ts`. Keeping the
     trial axis with a slice or list returns a :class:`TsTrials` object.
 
-    The timestamp arrays are parallel: ``timestamps[i]``, ``trial_index[i]``, and
-    ``unit_index[i]`` describe the same event. Timestamps are not guaranteed
-    to be globally sorted by aligned time.
+    Construction, subsetting, grouping, :meth:`get`, and :meth:`realign_to`
+    do not read events. Operations read one trial at a time; depending on
+    source storage, events may be read one unit at a time. The representation
+    reads only the first selected trial. Overlapping trials include shared
+    events independently.
+
+    The timestamp arrays are parallel: ``timestamps[i]``, ``trial_index[i]``,
+    and ``unit_index[i]`` describe the same event while the source is unchanged.
+    Materialized events are sorted by aligned time, then trial position and
+    unit key. Each array access reads again; results are not cached.
+    Modifying returned arrays does not modify this object or its source.
+
+    A disk-backed source must remain readable while the object is in use.
+    The object is not a snapshot: changes to source data may affect later
+    reads. Explicit array access and :meth:`to_tsdframe` materialize the
+    complete selected result.
 
     Use :meth:`realign_to` to express times relative to an event stored
     in trial metadata. Use :meth:`count` to create a :class:`TsdTrials`
@@ -832,6 +649,13 @@ class TsTrials(_TrialMetadataMixin):
     >>> trials.shape
     (2, 2)
 
+    Access original trial bounds and metadata directly:
+
+    >>> trials.start
+    array([0., 2.])
+    >>> trials.get_info("condition").tolist()
+    ['a', 'b']
+
     Select unit ``10`` by its original key:
 
     >>> trials[0, 10].t
@@ -839,7 +663,7 @@ class TsTrials(_TrialMetadataMixin):
     >>> trials[1, 10].t
     array([0.25])
 
-    Keep the trial axis when selecting a subset:
+    Keep the trial axis when selecting a subset. This does not read events:
 
     >>> trials[:1].shape
     (1, 2)
@@ -849,7 +673,6 @@ class TsTrials(_TrialMetadataMixin):
     >>> aligned = trials.realign_to("cue")
     >>> aligned[0, 10].t
     array([-0.25,  0.25])
-
 
     Count events in 0.5-second bins with :meth:`count`:
 
@@ -867,186 +690,150 @@ class TsTrials(_TrialMetadataMixin):
     def __init__(
         self,
         source: TsGroup,
-        trials: IntervalSet | _TrialTable | ArrayLike,
+        trials: IntervalSet | ArrayLike,
         *,
         align_to: str = "start",
+        metadata: pd.DataFrame | dict[str, ArrayLike] | None = None,
     ) -> None:
         if not isinstance(source, TsGroup):
             raise TypeError("source must be a TsGroup.")
-        if any(not isinstance(source[key], Ts) for key in source):
+        if source._is_tsd.any():
             raise TypeError("TsTrials requires a TsGroup containing Ts entries.")
 
-        trials = _normalize_trials(trials)
-        references = _alignment_times(trials, align_to)
-        starts = np.asarray(trials.start, dtype=float)
-        ends = np.asarray(trials.end, dtype=float)
+        self._init_trials(trials, metadata)
+        references = self._alignment_times(align_to)
 
-        self.trials = trials
-        self._trial_ids = np.asarray(trials.index).copy()
-        self.alignment = align_to
-        self.window_starts = starts - references
-        self.window_ends = ends - references
-        self.durations = ends - starts
-
-        self.unit_keys = np.asarray(source.index)
+        self._source = source
+        self.unit_keys = source.index.copy()
         self.unit_metadata = _copy_metadata(source, drop=("rate",))
 
-        (
-            self.timestamps,
-            self._trial_positions,
-            self._unit_positions,
-        ) = self._pack(source, trials, self.unit_keys)
+        self.alignment = align_to
+        self._references = references
+        self._event_starts = self.start
+        self._event_ends = self.end
 
-        self.timestamps -= (references - starts)[self._trial_positions]
-
-    @classmethod
-    def _from_events(
-        cls,
-        *,
-        timestamps: np.ndarray,
-        trial_index: np.ndarray,
-        unit_index: np.ndarray,
-        durations: np.ndarray,
-        window_starts: np.ndarray,
-        window_ends: np.ndarray,
-        trials: _TrialTable,
-        trial_ids: np.ndarray,
-        unit_keys: np.ndarray,
-        unit_metadata: _Metadata,
-        alignment: str,
-        windowed: bool = False,
-    ) -> TsTrials:
-        timestamps = np.asarray(timestamps)
-        trial_index = np.asarray(trial_index, dtype=np.int64)
-        unit_index = np.asarray(unit_index, dtype=np.int64)
-
-        obj = cls.__new__(cls)
-        obj.timestamps = timestamps
-        obj._trial_positions = trial_index
-        obj._unit_positions = unit_index
-        obj.durations = np.asarray(durations, dtype=float)
-        obj.window_starts = np.asarray(window_starts, dtype=float)
-        obj.window_ends = np.asarray(window_ends, dtype=float)
-        obj._windowed = windowed
-        obj.trials = trials
-        obj._trial_ids = np.asarray(trial_ids).copy()
-        obj.unit_keys = np.asarray(unit_keys)
-        obj.unit_metadata = unit_metadata
-        obj.alignment = alignment
-        return obj
-
-    @staticmethod
-    def _pack(
-        source: TsGroup,
-        trials: _TrialTable,
-        unit_keys: np.ndarray,
-    ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-        """Pack every event–trial membership."""
-        time_chunks = []
-        trial_chunks = []
-        unit_chunks = []
-
-        starts = np.asarray(trials.start, dtype=float)
-        ends = np.asarray(trials.end, dtype=float)
-
-        for unit, key in enumerate(unit_keys):
-            times = np.asarray(source[key].t, dtype=float)
-            left = np.searchsorted(times, starts, side="left")
-            right = np.searchsorted(times, ends, side="right")
-
-            for trial, (first, last) in enumerate(zip(left, right)):
-                if first == last:
-                    continue
-
-                count = int(last - first)
-                time_chunks.append(times[first:last] - starts[trial])
-                trial_chunks.append(np.full(count, trial, dtype=np.int64))
-                unit_chunks.append(np.full(count, unit, dtype=np.int64))
-
-        if not time_chunks:
-            return (
-                np.empty(0, dtype=float),
-                np.empty(0, dtype=np.int64),
-                np.empty(0, dtype=np.int64),
-            )
-
-        return (
-            np.concatenate(time_chunks),
-            np.concatenate(trial_chunks),
-            np.concatenate(unit_chunks),
-        )
+        self.window_starts = self._event_starts - references
+        self.window_ends = self._event_ends - references
+        self.durations = self.window_ends - self.window_starts
+        self._windowed = False
 
     @property
     def shape(self) -> tuple[int, int]:
-        """Number of trials and units, ordered as ``(trial, unit)``."""
+        """Number of trials and units."""
         return len(self.trial_ids), len(self.unit_keys)
-
-    @property
-    def t(self) -> np.ndarray:
-        """Aligned event timestamps in seconds."""
-        return self.timestamps
-
-    @property
-    def trial_index(self) -> np.ndarray:
-        """Original trial identifier for each event."""
-        return self.trial_ids[self._trial_positions]
-
-    @property
-    def unit_index(self) -> np.ndarray:
-        """Original unit key for each event."""
-        return self.unit_keys[self._unit_positions]
-
-    @property
-    def d(self) -> np.ndarray:
-        """Event identifiers with columns ``trial`` and ``unit``."""
-        return np.column_stack((self.trial_index, self.unit_index))
 
     def __len__(self) -> int:
         return self.shape[0]
 
-    def __repr__(self) -> str:
-        """Return per-unit timestamp previews and a trial summary."""
-        selected = self._trial_positions == 0
-        times = self.timestamps[selected]
-        units = self._unit_positions[selected]
-        rows = []
+    def _iter_trial_events(
+        self,
+    ) -> Iterator[tuple[np.ndarray, np.ndarray, np.ndarray]]:
+        """Yield aligned events, processing one trial at a time."""
+        if not len(self.unit_keys):
+            return
 
-        for unit in range(len(self.unit_keys)):
-            timestamps = np.sort(times[units == unit])
-            if len(timestamps) > 3:
-                formatted = (
-                    f"{timestamps[0]:.3f}  {timestamps[1]:.3f}  …  {timestamps[-1]:.3f}"
+        order = np.argsort(self.unit_keys)
+        keys = self.unit_keys[order]
+
+        for trial, (start, end, reference) in enumerate(
+            zip(self._event_starts, self._event_ends, self._references)
+        ):
+            if start > end:
+                continue
+
+            for times, clusters in self._source._iter_events(keys, start, end):
+                units = order[np.searchsorted(keys, clusters)]
+                yield (
+                    times - reference,
+                    np.full(len(times), trial, dtype=np.int64),
+                    units,
                 )
-            else:
-                formatted = "  ".join(f"{time:.3f}" for time in timestamps)
 
-            rows.append((len(timestamps), formatted))
+    def _materialize_events(
+        self,
+    ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """Collect selected events, sorted by time, trial, and unit key."""
+        parts = list(self._iter_trial_events())
+        if not parts:
+            return (
+                np.empty(0, dtype=np.float64),
+                np.empty(0, dtype=np.int64),
+                np.empty(0, dtype=np.int64),
+            )
 
-        preview = pd.DataFrame(
-            rows,
-            index=pd.Index(self.unit_keys, name="unit ↓"),
-            columns=["n", "time →"],
-        )
+        times, trials, units = (np.concatenate(arrays) for arrays in zip(*parts))
+        order = np.lexsort((self.unit_keys[units], trials, times))
+        return times[order], trials[order], units[order]
+
+    @property
+    def timestamps(self) -> np.ndarray:
+        """Materialize aligned event timestamps."""
+        times, _, _ = self._materialize_events()
+        return times
+
+    @property
+    def t(self) -> np.ndarray:
+        """Alias for timestamps."""
+        return self.timestamps
+
+    @property
+    def trial_index(self) -> np.ndarray:
+        """Materialize the original trial identifier of each event."""
+        _, trials, _ = self._materialize_events()
+        return self.trial_ids[trials]
+
+    @property
+    def unit_index(self) -> np.ndarray:
+        """Materialize the original unit key of each event."""
+        _, _, units = self._materialize_events()
+        return self.unit_keys[units]
+
+    @property
+    def d(self) -> np.ndarray:
+        """Materialize event identifiers as trial/unit columns."""
+        _, trials, units = self._materialize_events()
+        return np.column_stack((self.trial_ids[trials], self.unit_keys[units]))
+
+    def __repr__(self) -> str:
+        """Preview only the first selected trial."""
+        if len(self):
+            first = self._select_trial_positions(np.array([0], dtype=np.int64))
+            times, _, units = first._materialize_events()
+            rows = []
+
+            for unit in range(self.shape[1]):
+                timestamps = times[units == unit]
+                if len(timestamps) > 3:
+                    formatted = (
+                        f"{timestamps[0]:.3f}  {timestamps[1]:.3f}"
+                        f"  …  {timestamps[-1]:.3f}"
+                    )
+                else:
+                    formatted = "  ".join(f"{time:.3f}" for time in timestamps)
+                rows.append((len(timestamps), formatted))
+
+            preview = pd.DataFrame(
+                rows,
+                index=pd.Index(self.unit_keys, name="unit ↓"),
+                columns=["n", "time →"],
+            )
+        else:
+            preview = pd.DataFrame()
+
         stack = _format_trial_stack(preview, self.trial_ids)
-
-        size = (
-            self.timestamps.nbytes
-            + self._trial_positions.nbytes
-            + self._unit_positions.nbytes
-        )
 
         return (
             f"{stack}\n\n"
             f"align: {self.alignment!r}, "
             f"{self._window_label()}: {self._window_summary()}\n"
-            f"unbinned, shape: (trial: {self.shape[0]}, unit: {self.shape[1]}), "
-            f"{len(self.timestamps)} timestamps, size: {_format_bytes(size)}"
+            f"unbinned, shape: "
+            f"(trial: {self.shape[0]}, unit: {self.shape[1]}), "
+            "source-backed"
         )
 
-    def __getitem__(self, key):
+    def __getitem__(self, key: object) -> TsTrials | TsGroup | Ts:
         """Select trial and unit labels, with positional slices."""
         trial_key, unit_key = self._split_key(key)
-
         trial_positions, trial_scalar = _normalize_labels(
             trial_key, self.trial_ids, "trial"
         )
@@ -1055,104 +842,41 @@ class TsTrials(_TrialMetadataMixin):
         )
 
         if trial_scalar:
-            trial = trial_positions[0]
-
+            trial = int(trial_positions[0])
             if unit_scalar:
-                return self._get_timestamps(
-                    trial,
-                    unit_positions[0],
-                )
+                return self._get_timestamps(trial, int(unit_positions[0]))
+            return self._get_trial_group(trial, unit_positions)
 
-            return self._get_trial_group(
-                trial,
-                unit_positions,
-            )
-
-        return self._subset(
-            trial_positions,
-            unit_positions,
-        )
+        return self._subset(trial_positions, unit_positions)
 
     @staticmethod
     def _split_key(key: object) -> tuple[object, object]:
         trial_key, unit_key = _expand_key(key, 2)
         return trial_key, unit_key
 
-    def _get_timestamps(self, trial: int, unit: int) -> Ts:
-        selected = (self._trial_positions == trial) & (self._unit_positions == unit)
-
-        return Ts(
-            t=self.timestamps[selected],
-            time_support=IntervalSet(
-                start=self.window_starts[trial],
-                end=self.window_ends[trial],
-            ),
-        )
-
-    def _get_trial_group(
-        self,
-        trial: int,
-        unit_positions: np.ndarray,
-    ) -> TsGroup:
-        support = IntervalSet(
-            start=self.window_starts[trial],
-            end=self.window_ends[trial],
-        )
-        selected_keys = self.unit_keys[unit_positions]
-
-        data = {
-            key: self._get_timestamps(trial, unit)
-            for unit, key in zip(unit_positions, selected_keys)
-        }
-
-        metadata = self.unit_metadata.loc[pd.Index(selected_keys)]
-        if metadata.shape[1] == 0:
-            metadata = None
-
-        return TsGroup(data, time_support=support, metadata=metadata)
-
     def _subset(
         self,
         trial_positions: np.ndarray,
         unit_positions: np.ndarray,
     ) -> TsTrials:
-        """Select trials chronologically and units in the requested order."""
+        """Select trials and units without reading events."""
         trial_positions = np.sort(trial_positions)
+        obj = type(self).__new__(type(self))
 
-        trial_map = np.full(self.shape[0], -1, dtype=np.int64)
-        unit_map = np.full(self.shape[1], -1, dtype=np.int64)
+        obj._source = self._source
+        obj._copy_trials_from(self, trial_positions)
+        obj.unit_keys = self.unit_keys[unit_positions].copy()
+        obj.unit_metadata = self.unit_metadata.loc[obj.unit_keys].copy()
 
-        trial_map[trial_positions] = np.arange(
-            len(trial_positions),
-            dtype=np.int64,
-        )
-        unit_map[unit_positions] = np.arange(
-            len(unit_positions),
-            dtype=np.int64,
-        )
-
-        trial_index = trial_map[self._trial_positions]
-        unit_index = unit_map[self._unit_positions]
-        selected = (trial_index >= 0) & (unit_index >= 0)
-
-        trials = self.trials[trial_positions]
-        unit_keys = self.unit_keys[unit_positions]
-        unit_metadata = self.unit_metadata.loc[unit_keys].copy()
-
-        return self._from_events(
-            timestamps=self.timestamps[selected],
-            trial_index=trial_index[selected],
-            unit_index=unit_index[selected],
-            durations=self.durations[trial_positions],
-            window_starts=self.window_starts[trial_positions],
-            window_ends=self.window_ends[trial_positions],
-            windowed=self._windowed,
-            trials=trials,
-            trial_ids=self.trial_ids[trial_positions],
-            unit_keys=unit_keys,
-            unit_metadata=unit_metadata,
-            alignment=self.alignment,
-        )
+        obj.alignment = self.alignment
+        obj._references = self._references[trial_positions].copy()
+        obj._event_starts = self._event_starts[trial_positions].copy()
+        obj._event_ends = self._event_ends[trial_positions].copy()
+        obj.window_starts = self.window_starts[trial_positions].copy()
+        obj.window_ends = self.window_ends[trial_positions].copy()
+        obj.durations = self.durations[trial_positions].copy()
+        obj._windowed = self._windowed
+        return obj
 
     def _select_trial_positions(
         self,
@@ -1160,239 +884,72 @@ class TsTrials(_TrialMetadataMixin):
     ) -> TsTrials:
         return self._subset(
             positions,
-            np.arange(self.shape[1]),
+            np.arange(self.shape[1], dtype=np.int64),
+        )
+
+    def _copy_selection(self) -> TsTrials:
+        """Copy the selection state while retaining the source."""
+        return self._select_trial_positions(np.arange(len(self), dtype=np.int64))
+
+    def _get_timestamps(self, trial: int, unit: int) -> Ts:
+        group = self._get_trial_group(
+            trial,
+            np.array([unit], dtype=np.int64),
+        )
+        return group[int(self.unit_keys[unit])]
+
+    def _get_trial_group(
+        self,
+        trial: int,
+        unit_positions: np.ndarray,
+    ) -> TsGroup:
+        """Read one trial directly into a merged-array TsGroup."""
+        selected = self._subset(
+            np.array([trial], dtype=np.int64),
+            unit_positions,
+        )
+        times, _, units = selected._materialize_events()
+        clusters = selected.unit_keys[units]
+        keys = np.sort(selected.unit_keys)
+
+        support = IntervalSet(
+            start=self.window_starts[trial],
+            end=self.window_ends[trial],
+        )
+        times = TsIndex.format_timestamps(times, "s")
+        times, clusters, _ = _sort_merged(times, clusters, None)
+        times, clusters, _ = _restrict_arrays(
+            times,
+            support.start,
+            support.end,
+            clusters,
+            None,
+        )
+
+        return TsGroup._from_arrays(
+            times=times,
+            clusters=clusters,
+            values=None,
+            is_tsd=np.zeros(len(keys), dtype=bool),
+            index=keys,
+            time_support=support,
+            metadata=selected.unit_metadata.loc[keys].copy(),
         )
 
     def realign_to(self, column: str) -> TsTrials:
-        """
-        Align events to timestamps stored in trial metadata.
+        """Change alignment without reading or restoring events."""
+        references = self._alignment_times(column)
+        shifts = references - self._references
 
-        The timestamp in the selected column becomes time zero for each trial.
-        Events before that timestamp have negative times,
-        and events after it have positive times.
-
-        Parameters
-        ----------
-        column : str
-            Trial metadata column containing absolute timestamps in seconds,
-            or ``"start"`` to restore alignment to trial starts.
-            Metadata timestamps must be finite and lie within their original trial.
-
-        Returns
-        -------
-        TsTrials
-            Events and window boundaries expressed relative to the selected
-            timestamps. Trial membership, durations, and metadata are retained.
-            The original object is unchanged.
-
-        Raises
-        ------
-        KeyError
-            If the metadata column does not exist.
-        TypeError
-            If the column does not contain numeric timestamps.
-        ValueError
-            If a timestamp is missing, non-finite, or outside its trial.
-
-        Notes
-        -----
-        Metadata timestamps use the original recording time reference, not
-        the current aligned time reference.
-
-        Calling this method again aligns to the newly selected column;
-        it does not accumulate alignment offsets.
-
-        Alignment does not restore events removed by :meth:`get`.
-
-        Examples
-        --------
-        Align two trials to a cue occurring 0.5 seconds after each start:
-
-        >>> import pynapple as nap
-        >>> support = nap.IntervalSet(start=0.0, end=4.0)
-        >>> source = nap.TsGroup(
-        ...     {10: nap.Ts(t=[0.25, 0.75, 2.25], time_support=support)},
-        ...     time_support=support,
-        ... )
-        >>> intervals = nap.IntervalSet(
-        ...     start=[0.0, 2.0],
-        ...     end=[1.0, 3.0],
-        ...     metadata={"cue": [0.5, 2.5]},
-        ... )
-        >>> trials = nap.TsTrials(source, intervals)
-        >>> aligned = trials.realign_to("cue")
-        >>> aligned[0, 10].t
-        array([-0.25,  0.25])
-
-        The trial boundaries move into the same reference frame:
-
-        >>> aligned.window_starts
-        array([-0.5, -0.5])
-        >>> aligned.window_ends
-        array([0.5, 0.5])
-
-        The original alignment is unchanged:
-
-        >>> trials[0, 10].t
-        array([0.25, 0.75])
-
-        """
-
-        target = _alignment_times(self.trials, column)
-        current = _alignment_times(self.trials, self.alignment)
-        shifts = target - current
-
-        return self._from_events(
-            timestamps=self.timestamps - shifts[self._trial_positions],
-            trial_index=self._trial_positions.copy(),
-            unit_index=self._unit_positions.copy(),
-            durations=self.durations.copy(),
-            window_starts=self.window_starts - shifts,
-            window_ends=self.window_ends - shifts,
-            windowed=self._windowed,
-            trials=self.trials,
-            trial_ids=self.trial_ids,
-            unit_keys=self.unit_keys.copy(),
-            unit_metadata=self.unit_metadata.copy(),
-            alignment=column,
-        )
-
-    def to_tsdframe(self) -> TsdFrame:
-        """
-        Convert aligned events to a two-column time series.
-
-        Each row represents one event. Its timestamp is the aligned event
-        time, and its values identify the trial and unit.
-
-        Returns
-        -------
-        TsdFrame
-            Events sorted by aligned time, with columns ``"trial"`` and
-            ``"unit"`` containing trial identifiers and unit keys.
-
-        Notes
-        -----
-        The columns contain the original trial identifiers and unit keys,
-        matching ``trial_index`` and ``unit_index``.
-
-        Events from different trials share the same aligned time reference,
-        so the returned object may contain repeated timestamps. Trials or
-        units without events have no rows.
-
-        The time support spans the earliest current window start through
-        the latest current window end. Trial and unit metadata tables are
-        not attached to the returned object.
-
-        Examples
-        --------
-        Combine events from two trials into one table:
-
-        >>> import pynapple as nap
-        >>> support = nap.IntervalSet(start=0.0, end=4.0)
-        >>> source = nap.TsGroup(
-        ...     {10: nap.Ts(t=[0.25, 0.75, 2.5], time_support=support)},
-        ...     time_support=support,
-        ... )
-        >>> intervals = nap.IntervalSet(
-        ...     start=[0.0, 2.0], end=[1.0, 3.0]
-        ... )
-        >>> trials = nap.TsTrials(source, intervals)
-        >>> events = trials.to_tsdframe()
-        >>> events.t
-        array([0.25, 0.5 , 0.75])
-        >>> list(events.columns)
-        ['trial', 'unit']
-
-        The event at aligned time 0.5 belongs to the second trial:
-
-        >>> events.d.tolist()
-        [[0, 10], [1, 10], [0, 10]]
-        """
-
-        order = np.argsort(self.t, kind="stable")
-        values = self.d[order]
-
-        if len(self.durations):
-            support = IntervalSet(
-                start=float(self.window_starts.min()),
-                end=float(self.window_ends.max()),
-            )
-        else:
-            support = IntervalSet([], [])
-
-        return TsdFrame(
-            t=self.timestamps[order],
-            d=values,
-            columns=["trial", "unit"],
-            time_support=support,
-        )
+        obj = self._copy_selection()
+        obj.alignment = column
+        obj._references = references
+        obj.window_starts = self.window_starts - shifts
+        obj.window_ends = self.window_ends - shifts
+        return obj
 
     def get(self, start: float, end: float) -> TsTrials:
-        """
-        Select events within an aligned time window across all trials.
-
-        Events at both ``start`` and ``end`` are included.
-        The window is intersected with each trial's current window.
-
-        Parameters
-        ----------
-        start : float
-            Window start in seconds, relative to the current alignment.
-        end : float
-            Window end in seconds, relative to the current alignment.
-            Must be greater than ``start``.
-
-        Returns
-        -------
-        TsTrials
-            Selected events with updated window boundaries and durations.
-
-        Raises
-        ------
-        ValueError
-            If either boundary is non-finite or ``start >= end``.
-
-        Notes
-        -----
-        Selection uses the inclusive interval ``[start, end]``. Events must
-        lie within both the requested window and the trial's current window.
-        Trials without overlap contain no events.
-
-        Event times retain their current reference: selecting a window does
-        not move its start to zero. Use :meth:`realign_to` to change the
-        alignment reference.
-
-        The original intervals and metadata in ``trials`` are unchanged.
-        The selected boundaries are stored in ``window_starts`` and
-        ``window_ends``. Trials without overlap have zero window duration.
-
-        Examples
-        --------
-        Select events between 0.5 and 1.0 seconds after trial onset:
-
-        >>> import pynapple as nap
-        >>> support = nap.IntervalSet(start=0.0, end=2.0)
-        >>> source = nap.TsGroup(
-        ...     {10: nap.Ts(t=[0.25, 0.5, 0.75, 1.0], time_support=support)},
-        ...     time_support=support,
-        ... )
-        >>> trials = nap.TsTrials(
-        ...     source, nap.IntervalSet(start=0.0, end=1.5)
-        ... )
-        >>> selected = trials.get(0.5, 1.0)
-        >>> selected[0, 10].t
-        array([0.5 , 0.75, 1.  ])
-
-        Both boundary events are included, and time zero remains the original trial start:
-
-        >>> selected.window_starts
-        array([0.5])
-        >>> selected.window_ends
-        array([1.])
-        >>> selected.durations
-        array([0.5])
-        """
-
+        """Select an inclusive aligned window without reading events."""
         start = float(start)
         end = float(end)
 
@@ -1401,39 +958,42 @@ class TsTrials(_TrialMetadataMixin):
         if start >= end:
             raise ValueError("start must be less than end.")
 
-        window_starts = np.clip(
-            start,
-            self.window_starts,
-            self.window_ends,
+        obj = self._copy_selection()
+
+        # Keep actual event bounds separate from clipped display windows.
+        obj._event_starts = np.maximum(
+            self._event_starts,
+            self._references + start,
         )
-        window_ends = np.clip(
-            end,
-            self.window_starts,
-            self.window_ends,
+        obj._event_ends = np.minimum(
+            self._event_ends,
+            self._references + end,
+        )
+        obj.window_starts = np.clip(start, self.window_starts, self.window_ends)
+        obj.window_ends = np.clip(end, self.window_starts, self.window_ends)
+        obj.durations = obj.window_ends - obj.window_starts
+        obj._windowed = True
+        return obj
+
+    def to_tsdframe(self) -> TsdFrame:
+        """Materialize selected events as a sorted trial/unit frame."""
+        times, trials, units = self._materialize_events()
+        values = np.column_stack((self.trial_ids[trials], self.unit_keys[units]))
+
+        support = (
+            IntervalSet(
+                start=float(self.window_starts.min()),
+                end=float(self.window_ends.max()),
+            )
+            if len(self)
+            else IntervalSet([], [])
         )
 
-        event_starts = window_starts[self._trial_positions]
-        event_ends = window_ends[self._trial_positions]
-        selected = (
-            (self.timestamps >= start)
-            & (self.timestamps <= end)
-            & (self.timestamps >= event_starts)
-            & (self.timestamps <= event_ends)
-        )
-
-        return self._from_events(
-            timestamps=self.timestamps[selected],
-            trial_index=self._trial_positions[selected],
-            unit_index=self._unit_positions[selected],
-            durations=window_ends - window_starts,
-            window_starts=window_starts,
-            window_ends=window_ends,
-            windowed=True,
-            trials=self.trials,
-            trial_ids=self.trial_ids,
-            unit_keys=self.unit_keys.copy(),
-            unit_metadata=self.unit_metadata.copy(),
-            alignment=self.alignment,
+        return TsdFrame(
+            t=times,
+            d=values,
+            columns=["trial", "unit"],
+            time_support=support,
         )
 
     def count(
@@ -1443,103 +1003,13 @@ class TsTrials(_TrialMetadataMixin):
         time_units: str = "s",
         dtype: np.dtype | type = np.float64,
     ) -> TsdTrials:
-        """
-        Count events in fixed-width bins for each trial and unit.
-
-        All trials share a bin grid in aligned time. Only bins fully contained
-        in a trial's current window are valid. Valid bins without events
-        contain zero; invalid bins contain NaN.
-
-        Parameters
-        ----------
-        bin_size : float
-            Positive bin width, expressed in ``time_units``.
-        time_units : {"s", "ms", "us"}, optional
-            Units of ``bin_size``. Default is ``"s"``.
-        dtype : numpy.dtype or type, optional
-            Floating-point output dtype. Default is ``numpy.float64``.
-            Integer dtypes are not supported because invalid bins contain NaN.
-
-        Returns
-        -------
-        TsdTrials
-            Event counts with axes ``(trial, time, unit)``. The time axis
-            contains bin centers in seconds. Trial metadata, unit metadata,
-            alignment, and window boundaries are retained.
-
-        Raises
-        ------
-        TypeError
-            If ``bin_size`` is not an int or float, or ``dtype`` is not
-            floating-point.
-        ValueError
-            If ``bin_size`` is nonpositive or rounds to less than one
-            nanosecond.
-
-        Notes
-        -----
-        Bin edges are integer multiples of the bin width relative to aligned
-        time zero. Bins use the half-open convention ``[left, right)``:
-        an event on a bin edge belongs to the bin on its right.
-
-        Partial bins at trial boundaries are invalid rather than counted
-        over a shorter duration. An event at the final right edge is therefore
-        not included in the preceding bin.
-
-        Times and bin widths are rounded to integer nanoseconds for counting.
-        The returned values are counts, not rates. Divide by the
-        returned ``bin_size`` in seconds to obtain rates in events per second.
-
-        Examples
-        --------
-        Count events in two trials with different durations:
-
-        >>> import pynapple as nap
-        >>> support = nap.IntervalSet(start=0.0, end=4.0)
-        >>> source = nap.TsGroup(
-        ...     {10: nap.Ts(t=[0.25, 0.75, 2.25, 2.5], time_support=support)},
-        ...     time_support=support,
-        ... )
-        >>> intervals = nap.IntervalSet(
-        ...     start=[0.0, 2.0], end=[1.0, 2.75]
-        ... )
-        >>> trials = nap.TsTrials(source, intervals)
-        >>> counts = trials.count(0.5)
-        >>> counts.t
-        array([0.25, 0.75])
-        >>> counts.d[:, :, 0]
-        array([[ 1.,  1.],
-               [ 1., nan]])
-
-        The second bin is not fully contained in the shorter trial:
-
-        >>> counts.valid
-        array([[ True,  True],
-               [ True, False]])
-
-        Express the same bin width in milliseconds:
-
-        >>> counts = trials.count(500, time_units="ms")
-
-        Convert counts to rates, or average across trials while ignoring
-        invalid bins:
-
-        >>> import numpy as np
-        >>> rates = counts / counts.bin_size
-        >>> mean_rate = np.nanmean(rates, axis=0)
-        """
-
+        """Stream counts into fully contained, half-open aligned bins."""
         if not isinstance(bin_size, (int, float)):
             raise TypeError("bin_size must be an int or float.")
-        if bin_size <= 0:
-            raise ValueError("bin_size must be positive.")
+        if not np.isfinite(bin_size) or bin_size <= 0:
+            raise ValueError("bin_size must be finite and positive.")
 
-        bin_size = float(
-            TsIndex.format_timestamps(
-                np.array([bin_size]),
-                time_units,
-            )[0]
-        )
+        bin_size = float(TsIndex.format_timestamps(np.array([bin_size]), time_units)[0])
 
         dtype = np.dtype(dtype)
         if not np.issubdtype(dtype, np.floating):
@@ -1547,78 +1017,51 @@ class TsTrials(_TrialMetadataMixin):
                 "dtype must be floating-point because invalid bins contain NaN."
             )
 
-        n_trials, n_units = self.shape
-
-        if n_trials == 0:
-            return TsdTrials._from_arrays(
-                values=np.empty((0, 0, n_units), dtype=dtype),
-                time=np.array([], dtype=float),
-                valid=np.empty((0, 0), dtype=bool),
-                durations=np.array([], dtype=float),
-                window_starts=np.array([], dtype=float),
-                window_ends=np.array([], dtype=float),
-                windowed=self._windowed,
-                trials=self.trials,
-                trial_ids=self.trial_ids,
-                feature_names=pd.Index(self.unit_keys),
-                feature_metadata=self.unit_metadata,
-                sample_period=bin_size,
-                bin_size=bin_size,
-                data_kind="count",
-                alignment=self.alignment,
-            )
-
         nanoseconds = 1_000_000_000
         bin_size_ns = int(np.rint(bin_size * nanoseconds))
-
         if bin_size_ns <= 0:
             raise ValueError("bin_size must be at least one nanosecond.")
 
         bin_size = bin_size_ns / nanoseconds
+        n_trials, n_units = self.shape
 
-        window_starts_ns = np.rint(self.window_starts * nanoseconds).astype(np.int64)
-        window_ends_ns = np.rint(self.window_ends * nanoseconds).astype(np.int64)
-        times_ns = np.rint(self.timestamps * nanoseconds).astype(np.int64)
+        if n_trials:
+            starts_ns = np.rint(self.window_starts * nanoseconds).astype(np.int64)
+            ends_ns = np.rint(self.window_ends * nanoseconds).astype(np.int64)
 
-        first_bin = int(
-            np.floor_divide(
-                window_starts_ns.min(),
-                bin_size_ns,
+            first_bin = int(starts_ns.min() // bin_size_ns)
+            last_bin = int(-(-ends_ns.max() // bin_size_ns))
+            edges_ns = np.arange(first_bin, last_bin + 1, dtype=np.int64) * bin_size_ns
+
+            time = (edges_ns[:-1].astype(float) + bin_size_ns / 2) / nanoseconds
+            valid = (edges_ns[:-1][None, :] >= starts_ns[:, None]) & (
+                edges_ns[1:][None, :] <= ends_ns[:, None]
             )
-        )
-        last_bin = int(
-            -np.floor_divide(
-                -window_ends_ns.max(),
-                bin_size_ns,
+
+            counts = np.zeros(
+                (n_trials, len(time), n_units),
+                dtype=np.int64,
             )
-        )
 
-        edge_numbers = np.arange(
-            first_bin,
-            last_bin + 1,
-            dtype=np.int64,
-        )
-        edges_ns = edge_numbers * bin_size_ns
-        first_edge_ns = int(edges_ns[0])
+            if valid.any() and n_units:
+                for times, trials, units in self._iter_trial_events():
+                    times_ns = np.rint(times * nanoseconds).astype(np.int64)
+                    _accumulate_timestamps(
+                        counts,
+                        times_ns,
+                        trials,
+                        units,
+                        int(edges_ns[0]),
+                        bin_size_ns,
+                        valid,
+                    )
 
-        time = (edges_ns[:-1].astype(float) + bin_size_ns / 2) / nanoseconds
-
-        valid = (edges_ns[:-1][None, :] >= window_starts_ns[:, None]) & (
-            edges_ns[1:][None, :] <= window_ends_ns[:, None]
-        )
-
-        counts = _count_timestamps(
-            times_ns,
-            self._trial_positions,
-            self._unit_positions,
-            first_edge_ns,
-            bin_size_ns,
-            valid,
-            n_units,
-        )
-
-        values = np.full(counts.shape, np.nan, dtype=dtype)
-        values[valid] = counts[valid]
+            values = counts.astype(dtype)
+            values[~valid] = np.nan
+        else:
+            time = np.empty(0, dtype=float)
+            valid = np.empty((0, 0), dtype=bool)
+            values = np.empty((0, 0, n_units), dtype=dtype)
 
         return TsdTrials._from_arrays(
             values=values,
@@ -1628,8 +1071,7 @@ class TsTrials(_TrialMetadataMixin):
             window_starts=self.window_starts.copy(),
             window_ends=self.window_ends.copy(),
             windowed=self._windowed,
-            trials=self.trials,
-            trial_ids=self.trial_ids,
+            trial_source=self,
             feature_names=pd.Index(self.unit_keys),
             feature_metadata=self.unit_metadata.copy(),
             sample_period=bin_size,
@@ -1681,13 +1123,19 @@ class TsdTrials(_TrialMetadataMixin, NDArrayOperatorsMixin):
         Alignment reference: "start" or a trial metadata column containing
         absolute timestamps in seconds. Timestamps must be finite and lie
         within their trials. Default is "start".
+    metadata : pandas.DataFrame or dict, optional
+        Additional trial metadata, with one value per input trial row.
+        Merged with metadata from ``trials``. Supplied columns override
+        matching names.
 
     Attributes
     ----------
-    trials : _TrialTable
-        Trial bounds and metadata, stored in an internal table that
-        preserves overlapping intervals and trial identifiers.
-        IntervalSet inputs are copied into this representation.
+    start, end : numpy.ndarray
+        Original trial boundaries in absolute seconds, returned as copies.
+        Unchanged by selection of a relative time window.
+    metadata : pandas.DataFrame
+        Copy of trial metadata, indexed by original trial identifiers.
+        Use ``set_info`` to add or update columns.
     trial_ids : numpy.ndarray
         Original trial identifiers, preserved through selection.
     values : numpy.ndarray
@@ -1923,17 +1371,21 @@ class TsdTrials(_TrialMetadataMixin, NDArrayOperatorsMixin):
     def __init__(
         self,
         source: Tsd | TsdFrame | TsdTensor,
-        trials: IntervalSet | _TrialTable | ArrayLike,
+        trials: IntervalSet | ArrayLike,
         *,
         sample_period: float,
         align_to: str = "start",
+        metadata: pd.DataFrame | dict[str, ArrayLike] | None = None,
     ) -> None:
 
         if not isinstance(source, (Tsd, TsdFrame, TsdTensor)):
             raise TypeError("source must be a Tsd, TsdFrame, or TsdTensor.")
 
-        trials = _normalize_trials(trials)
-        references = _alignment_times(trials, align_to)
+        self._init_trials(trials, metadata)
+        references = self._alignment_times(align_to)
+
+        starts = self.start
+        ends = self.end
 
         sample_period = float(sample_period)
         if not np.isfinite(sample_period) or sample_period <= 0:
@@ -1952,11 +1404,6 @@ class TsdTrials(_TrialMetadataMixin, NDArrayOperatorsMixin):
         self.data_kind = "continuous"
 
         self.alignment = align_to
-        self.trials = trials
-        self._trial_ids = np.asarray(trials.index).copy()
-
-        starts = np.asarray(trials.start, dtype=float)
-        ends = np.asarray(trials.end, dtype=float)
 
         self.window_starts = starts - references
         self.window_ends = ends - references
@@ -1989,8 +1436,8 @@ class TsdTrials(_TrialMetadataMixin, NDArrayOperatorsMixin):
         durations: np.ndarray,
         window_starts: np.ndarray,
         window_ends: np.ndarray,
-        trials: _TrialTable,
-        trial_ids: np.ndarray,
+        trial_source: _TrialMetadataMixin,
+        trial_positions: np.ndarray | None = None,
         feature_names: pd.Index | None,
         feature_metadata: _Metadata | None,
         sample_period: float | None,
@@ -2007,8 +1454,7 @@ class TsdTrials(_TrialMetadataMixin, NDArrayOperatorsMixin):
         obj.window_starts = np.asarray(window_starts, dtype=float)
         obj.window_ends = np.asarray(window_ends, dtype=float)
         obj._windowed = windowed
-        obj.trials = trials
-        obj._trial_ids = np.asarray(trial_ids).copy()
+        obj._copy_trials_from(trial_source, trial_positions)
 
         if obj.values.ndim == 3:
             obj.feature_names = (
@@ -2358,7 +1804,7 @@ class TsdTrials(_TrialMetadataMixin, NDArrayOperatorsMixin):
                     or not np.array_equal(value.t, self.t)
                     or not np.array_equal(value.valid, self.valid)
                     or not np.array_equal(value.trial_ids, self.trial_ids)
-                    or not np.array_equal(value.trials.values, self.trials.values)
+                    or not np.array_equal(value._trial_bounds, self._trial_bounds)
                     or not np.array_equal(value.feature_names, self.feature_names)
                     or value.alignment != self.alignment
                     or not np.array_equal(value.window_starts, self.window_starts)
@@ -2386,7 +1832,6 @@ class TsdTrials(_TrialMetadataMixin, NDArrayOperatorsMixin):
         key: object,
     ) -> TsdTrials | Tsd | TsdFrame | TsdTensor | np.ndarray | np.generic:
         """Select labels and positional time or tensor axes."""
-        # TODO: decide what to do with nonequal sampling.
         keys = self._split_key(key)
         positions = []
         scalars = []
@@ -2459,8 +1904,8 @@ class TsdTrials(_TrialMetadataMixin, NDArrayOperatorsMixin):
             window_starts=self.window_starts[trial_positions],
             window_ends=self.window_ends[trial_positions],
             windowed=self._windowed,
-            trials=self.trials[trial_positions],
-            trial_ids=self.trial_ids[trial_positions],
+            trial_source=self,
+            trial_positions=trial_positions,
             feature_names=feature_names,
             feature_metadata=feature_metadata,
             sample_period=self.sample_period,
@@ -2534,8 +1979,7 @@ class TsdTrials(_TrialMetadataMixin, NDArrayOperatorsMixin):
             window_starts=self.window_starts,
             window_ends=self.window_ends,
             windowed=self._windowed,
-            trials=self.trials,
-            trial_ids=self.trial_ids,
+            trial_source=self,
             feature_names=self.feature_names,
             feature_metadata=self.feature_metadata,
             sample_period=self.sample_period,
@@ -2815,8 +2259,7 @@ class TsdTrials(_TrialMetadataMixin, NDArrayOperatorsMixin):
             window_starts=window_starts,
             window_ends=window_ends,
             windowed=True,
-            trials=self.trials,
-            trial_ids=self.trial_ids,
+            trial_source=self,
             feature_names=self.feature_names,
             feature_metadata=self.feature_metadata,
             sample_period=self.sample_period,

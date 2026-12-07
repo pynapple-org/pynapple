@@ -10,7 +10,6 @@ from typing import Optional, Tuple, Union
 import numpy as np
 
 from .. import core as nap
-from ..core.trials import _TrialTable
 from ._process_functions import _perievent_triggered_average
 
 
@@ -492,21 +491,27 @@ def compute_perievent(
         epochs = data.time_support
 
     event_times = events.restrict(epochs).t
-    trials = _TrialTable(np.column_stack((event_times - before, event_times + after)))
-    trials.set_info(events=event_times[trials.index])
+    trial_bounds = np.column_stack((event_times - before, event_times + after))
+    metadata = {"events": event_times}
 
     if isinstance(data, nap.Ts):
         data = nap.TsGroup({0: data}, time_support=data.time_support)
 
     if isinstance(data, nap.TsGroup):
-        return nap.TsTrials(data, trials, align_to="events")
+        return nap.TsTrials(
+            data,
+            trial_bounds,
+            align_to="events",
+            metadata=metadata,
+        )
 
     if sample_period is None:
         raise ValueError("Specify sample_period for continuous data.")
 
     return nap.TsdTrials(
         data,
-        trials,
+        trial_bounds,
         sample_period=sample_period,
         align_to="events",
+        metadata=metadata,
     )

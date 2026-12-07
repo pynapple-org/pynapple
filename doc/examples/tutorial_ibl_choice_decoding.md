@@ -96,19 +96,19 @@ trials
 ## Trial alignment
 We will wrap both in a [`TsTrials`](pynapple.TsTrials) object, which facilitates working with trial structure:
 ```{code-cell} ipython3
-trial_data = nap.TsTrials(source=units, trials=trials)
-trial_data
+trials = nap.TsTrials(source=units, trials=trials)
+trials
 ```
 
 ## Subselecting trials and units based on metadata
 We can now easily discard trials where a choice was not made (a more complete analysis may include more criteria).
 We can also subset the units to only include those that kilosort labelled as good:
 ```{code-cell} ipython3
-trial_data = trial_data[
-    trial_data.trials["mouse_wheel_choice"] != "none",
-    trial_data.unit_metadata["kilosort2_label"] == "good"
+trials = trials[
+    trials.metadata["mouse_wheel_choice"] != "none",
+    trials.unit_metadata["kilosort2_label"] == "good"
 ]
-trial_data
+trials
 ```
 
 ## Visualising aligned spikes
@@ -117,7 +117,7 @@ We can select an example unit and visualize its trial-aligned spikes:
 ```{code-cell} ipython3
 example_unit = 18
 plt.plot(
-    trial_data[:, example_unit].to_tsdframe()["trial"],
+    trials[:, example_unit].to_tsdframe()["trial"],
     marker="|",
     linestyle="none",
     markersize=1,
@@ -130,13 +130,13 @@ plt.show()
 
 Or, if we want to align to a different time point stored in the metadata:
 ```{code-cell} ipython3
-trial_data = trial_data.realign_to("gabor_stimulus_onset_time")
-trial_data
+trials = trials.realign_to("gabor_stimulus_onset_time")
+trials
 ```
 
 ```{code-cell} ipython3
 plt.plot(
-    trial_data[:, example_unit].to_tsdframe()["trial"],
+    trials[:, example_unit].to_tsdframe()["trial"],
     marker="|",
     linestyle="none",
     markersize=1,
@@ -154,13 +154,13 @@ To get a better overview of what is happening, we might want to restrict to a
 fixed window around the alignment point:
 
 ```{code-cell} ipython3
-trial_data = trial_data.get(start=-0.1, end=0.5)
-trial_data
+trials = trials.get(start=-0.1, end=0.5)
+trials
 ```
 
 ```{code-cell} ipython3
 plt.plot(
-    trial_data[:, example_unit].to_tsdframe()["trial"],
+    trials[:, example_unit].to_tsdframe()["trial"],
     marker="|",
     linestyle="none",
     markersize=1,
@@ -176,7 +176,7 @@ plt.show()
 We can then bin and count the spikes as follows, this yields a [`TsdTrials`](pynapple.TsdTrials) object:
 ```{code-cell} ipython3
 bin_size = 0.02
-binned = trial_data.count(bin_size)
+binned = trials.count(bin_size)
 binned
 ```
 
@@ -208,13 +208,12 @@ We can use their [cross-validation tools](https://scikit-learn.org/stable/module
 
 We will define the label:
 ```{code-cell} ipython3
-y = (binned.trials["mouse_wheel_choice"] == "clockwise").astype(int)
+y = (binned.metadata["mouse_wheel_choice"] == "clockwise").astype(int)
 y
 ```
 
 And the design matrix:
 ```{code-cell} ipython3
-X = binned
 # standardize each neuron independently within each trial
 X = binned.normalize(axes=1)
 # reshape to n_trials x n_features

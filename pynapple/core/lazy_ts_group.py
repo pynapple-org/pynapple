@@ -20,6 +20,7 @@ There are two sources:
 import functools
 import inspect
 import warnings
+from collections.abc import Iterator
 from numbers import Number
 
 import numpy as np
@@ -335,6 +336,35 @@ class _ConcatenatedArraySource:
         return self._read_rows(
             self.keys, np.maximum(lo, pos - 1), np.minimum(hi, pos + 1)
         )
+
+    def iter_read(
+        self,
+        keys: np.ndarray,
+        start: float,
+        end: float,
+    ) -> Iterator[tuple[np.ndarray, np.ndarray]]:
+        """Yield one selected unit's events at a time."""
+        if self.closed:
+            raise RuntimeError(_CLOSED_MESSAGE)
+        if not len(keys) or start > end:
+            return
+
+        for key, row in zip(keys, self._rows(keys)):
+            lo = self._starts[row]
+            hi = self._stops[row]
+
+            if lo == hi or self._first[row] > end or self._last[row] < start:
+                continue
+
+            left = _search(self._concatenated_array, lo, hi, start, False)
+            right = _search(self._concatenated_array, left, hi, end, True)
+
+            if left < right:
+                times = np.asarray(
+                    self._concatenated_array[left:right],
+                    dtype=np.float64,
+                )
+                yield times, np.full(len(times), key, dtype=np.int64)
 
 
 class _SortedArraySource:
@@ -653,6 +683,27 @@ class _SortedArraySource:
                 return before, after
             width *= 4
 
+    def iter_read(
+        self,
+        keys: np.ndarray,
+        start: float,
+        end: float,
+    ) -> Iterator[tuple[np.ndarray, np.ndarray]]:
+        """Yield selected events from one trial's time slice."""
+        if self.closed:
+            raise RuntimeError(_CLOSED_MESSAGE)
+        if not len(keys) or start > end:
+            return
+
+        left = _search(self._times, 0, self._n, start, False)
+        right = _search(self._times, left, self._n, end, True)
+        clusters = np.asarray(self._clusters[left:right], dtype=np.int64)
+        selected = np.isin(clusters, keys)
+
+        if selected.any():
+            times = np.asarray(self._times[left:right], dtype=np.float64)
+            yield times[selected], clusters[selected]
+
 
 def _get_spikes(group, args):
     start, end, time_units = args["start"], args["end"], args["time_units"]
@@ -863,3 +914,22 @@ class _LazyTsGroup(TsGroup):
     _clusters = _read_attribute("_clusters")
     _cluster_positions = _read_attribute("_cluster_positions")
     _concatenated_index = _read_attribute("_concatenated_index")
+
+    def _iter_events(
+        self,
+        keys: np.ndarray,
+        start: float,
+        end: float,
+    ) -> Iterator[tuple[np.ndarray, np.ndarray]]:
+        """Yield selected events within the group's time support."""
+        support = self.time_support
+
+        for times, clusters in self._source.iter_read(keys, start, end):
+            times, clusters = _restrict_arrays(
+                times,
+                support.start,
+                support.end,
+                clusters,
+            )
+            if len(times):
+                yield times, clusters
