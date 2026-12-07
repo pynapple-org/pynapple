@@ -69,6 +69,10 @@ def build_tensor(
     gets ``padding_value`` in the bins or the time points that it does not
     have. ``align`` sets the side of the row that holds the data.
 
+    .. warning::
+        Deprecated. Use ``TsTrials(...).count(...)`` for timestamps or
+        ``TsdTrials(..., sample_period=...)`` for sampled data.
+
     Parameters
     ----------
     input : Ts, Tsd, TsdFrame, TsdTensor or TsGroup
