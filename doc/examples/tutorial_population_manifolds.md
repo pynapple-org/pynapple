@@ -24,7 +24,7 @@ In this tutorial, we will show you how to use Pynapple to:
 
 1. Load spike times and trial information from DANDI.
 2. Align neural activity to a behavioral event.
-3. Convert spike times into smoothed, binned activity.
+3. Convert spike times into smoothed, binned_trials activity.
 4. Use principal component analysis (PCA) to visualize population trajectories.
 5. Compare the average trajectories associated with different reach targets.
 
@@ -155,8 +155,8 @@ A [`TsTrials`](pynapple.TsTrials) object combines the spike trains with the tria
 This gives us a trial-based view of the recording while keeping the behavioral information associated with each trial.
 
 ```{code-cell} ipython3
-trial_data = nap.TsTrials(source=units, trials=trials)
-trial_data
+trials = nap.TsTrials(source=units, trials=trials)
+trials
 ```
 
 ## Subselecting trials based on metadata
@@ -164,11 +164,11 @@ We want to align neural activity to the go cue, so every trial included in the a
 
 The following selection removes trials for which that value is missing:
 ```{code-cell} ipython3
-trial_data = trial_data[~np.isnan(trial_data.trials["go_cue_time"])]
-trial_data
+trials = trials[~np.isnan(trials.metadata["go_cue_time"])]
+trials
 ```
-Filtering through the trial object keeps the neural activity and trial metadata synchronized:
-when we remove a trial, its associated activity is removed as well.
+Filtering through the trial object keeps the neural activity and trial metadata synchronized.
+When we remove a trial, its associated activity is removed as well.
 
 ## Visualising aligned spikes
 Before applying any transformations, let's inspect the spikes from one example neuron.
@@ -176,9 +176,9 @@ Before applying any transformations, let's inspect the spikes from one example n
 A raster plot shows individual spikes as short vertical marks:
 ```{code-cell} ipython3
 example_unit = 10
-trial_data_unit = trial_data[:, example_unit]
+trials_unit = trials[:, example_unit]
 plt.plot(
-    trial_data_unit.to_tsdframe()["trial"],
+    trials_unit.to_tsdframe()["trial"],
     marker="|",
     linestyle="none",
     markersize=1,
@@ -202,14 +202,14 @@ We can instead set each trial's go cue to time zero.
 This changes the temporal reference frame, not the recorded spikes:
 
 ```{code-cell} ipython3
-trial_data = trial_data.realign_to("go_cue_time")
-trial_data
+trials = trials.realign_to("go_cue_time")
+trials
 ```
 
 ```{code-cell} ipython3
-trial_data_unit = trial_data[:, example_unit]
+trials_unit = trials[:, example_unit]
 plt.plot(
-    trial_data_unit.to_tsdframe()["trial"],
+    trials_unit.to_tsdframe()["trial"],
     marker="|",
     linestyle="none",
     markersize=1,
@@ -233,14 +233,14 @@ This gives us a view of population activity around the same behavioral event,
 rather than including unrelated portions of long trials.
 
 ```{code-cell} ipython3
-trial_data = trial_data.get(start=-0.2, end=0.5)
-trial_data
+trials = trials.get(start=-0.2, end=0.5)
+trials
 ```
 
 ```{code-cell} ipython3
-trial_data_unit = trial_data[:, example_unit]
+trials_unit = trials[:, example_unit]
 plt.plot(
-    trial_data_unit.to_tsdframe()["trial"],
+    trials_unit.to_tsdframe()["trial"],
     marker="|",
     linestyle="none",
     markersize=1,
@@ -262,8 +262,8 @@ With a bin size of 0.02 seconds, each value is the number of spikes produced by 
 The resulting [`TsdTrials`](pynapple.TsdTrials) object has three dimensions:
 ```{code-cell} ipython3
 bin_size = 0.02
-binned = trial_data.count(bin_size)
-binned
+binned_trials = trials.count(bin_size)
+binned_trials
 ```
 The bin size controls a trade-off:
 
@@ -276,16 +276,16 @@ Dividing by the bin duration in seconds would convert them to an average rate in
 ## Inspecting population activity
 ```{code-cell} ipython3
 example_trial = 100
-example_trial_values = binned[example_trial].values
+example_trial_values = binned_trials[example_trial].values
 plt.imshow(
     example_trial_values.T,
     aspect="auto",
     interpolation="none",
     extent=(
-        binned.t[0],
-        binned.t[-1],
+        binned_trials.t[0],
+        binned_trials.t[-1],
         0,
-        binned.shape[-1],
+        binned_trials.shape[-1],
     ),
 )
 plt.axvline(0, color='red')
@@ -294,12 +294,12 @@ plt.xlabel('time from go cue (s)');
 plt.title(f"trial {example_trial}")
 plt.show()
 ```
-The heatmap shows the binned activity for one trial.
+The heatmap shows the binned_trials activity for one trial.
 Each row is a neuron, each column is a time bin, and color represents the spike count.
 Unlike the raster, which shows one neuron across many trials, this view shows many neurons within one trial.
 
 ## Preparing activity for PCA
-We will smooth and normalize the binned activity before applying PCA.
+We will smooth and normalize the binned_trials activity before applying PCA.
 These operations serve different purposes.
 
 ### Smoothing
@@ -316,7 +316,7 @@ If you want to define your own smoothing kernel, you can use the [`convolve`](py
 
 ```{code-cell} ipython3
 smooth_sigma = 0.06
-smoothed = binned.smooth(smooth_sigma)
+smoothed_trials = binned_trials.smooth(smooth_sigma)
 ```
 
 ### Normalizing
@@ -327,7 +327,7 @@ We normalize the smoothed activity before fitting PCA.
 The intended effect is to compare population patterns without allowing differences in individual-neuron scale to dominate.
 
 ```{code-cell} ipython3
-normalized = smoothed.normalize()
+normalized_trials = smoothed_trials.normalize()
 ```
 
 ## Constructing the PCA input matrix
@@ -342,8 +342,8 @@ For this analysis:
 We therefore combine the trial and time dimensions while leaving the neuron dimension unchanged:
 
 ```{code-cell} ipython3
-n_trials, n_time, n_units = normalized.shape
-X = normalized.values.reshape(n_trials*n_time, n_units)
+n_trials, n_time, n_units = normalized_trials.shape
+X = normalized_trials.values.reshape(n_trials*n_time, n_units)
 ```
 This reshaping does not average trials or change the activity values.
 It only arranges the data into the format expected by [scikit-learn's](https://scikit-learn.org/stable/) [`PCA`](https://scikit-learn.org/stable/modules/generated/sklearn.decomposition.PCA.html).
@@ -371,7 +371,7 @@ The components are weighted combinations of neurons, not individual neurons.
 We can wrap the trajectories back in a [`TsdTrials`](pynapple.TsdTrials) object using the [`replace_data`](pynapple.TsdTrials.replace_data) method,
 which overwrites the data while keeping timepoints and metadata:
 ```{code-cell} ipython3
-trajectories = normalized.replace_data(
+trajectories = normalized_trials.replace_data(
     trajectories,
     columns=["PC 1", "PC 2", "PC 3"],
     data_kind="continuous",
@@ -424,7 +424,7 @@ Using the same ordering in both panels allows to see how individual neurons cont
 to the population patterns associated with each reach target.
 ```{code-cell} ipython3
 target_a, target_b = 1,6
-activity_means = normalized.groupby_apply("target_id", np.nanmean, axis=0)
+activity_means = normalized_trials.groupby_apply("target_id", np.nanmean, axis=0)
 unit_order = np.argsort(pca.components_[2])[::-1]
 activity = [
     activity_means[target].values[:, unit_order].T
@@ -444,8 +444,8 @@ for ax, target, values in zip(
         interpolation="none",
         origin="lower",
         extent=(
-            normalized.t[0] - bin_size / 2,
-            normalized.t[-1] + bin_size / 2,
+            normalized_trials.t[0] - bin_size / 2,
+            normalized_trials.t[-1] + bin_size / 2,
             n_units - 0.5,
             -0.5,
         ),

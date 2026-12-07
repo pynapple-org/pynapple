@@ -92,9 +92,9 @@ peth
 ```
 
 The returned object is a [`TsTrials`](pynapple.TsTrials) containing the aligned timestamps per event.
-The event times are stored in the `events` metadata column of the trials table:
+The event times are stored in the `events` metadata column of the trials metadata:
 ```{code-cell} ipython3
-peth.trials
+peth.metadata
 ```
 
 Unit metadata is kept and stored in the `.unit_metadata` attribute:

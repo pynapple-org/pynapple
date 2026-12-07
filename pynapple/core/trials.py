@@ -728,31 +728,29 @@ class TsTrials(_TrialMetadataMixin):
     def _iter_trial_events(
         self,
     ) -> Iterator[tuple[np.ndarray, np.ndarray, np.ndarray]]:
-        """Yield aligned events, processing one trial at a time."""
+        """Yield aligned times and local trial/unit positions."""
         if not len(self.unit_keys):
             return
 
         order = np.argsort(self.unit_keys)
         keys = self.unit_keys[order]
 
-        for trial, (start, end, reference) in enumerate(
-            zip(self._event_starts, self._event_ends, self._references)
+        for trial, times, clusters in self._source._iter_trial_events(
+            keys,
+            self._event_starts,
+            self._event_ends,
         ):
-            if start > end:
-                continue
-
-            for times, clusters in self._source._iter_events(keys, start, end):
-                units = order[np.searchsorted(keys, clusters)]
-                yield (
-                    times - reference,
-                    np.full(len(times), trial, dtype=np.int64),
-                    units,
-                )
+            units = order[np.searchsorted(keys, clusters)]
+            yield (
+                times - self._references[trial],
+                np.full(len(times), trial, dtype=np.int64),
+                units,
+            )
 
     def _materialize_events(
         self,
     ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-        """Collect selected events, sorted by time, trial, and unit key."""
+        """Collect parallel event arrays without sorting."""
         parts = list(self._iter_trial_events())
         if not parts:
             return (
@@ -762,8 +760,7 @@ class TsTrials(_TrialMetadataMixin):
             )
 
         times, trials, units = (np.concatenate(arrays) for arrays in zip(*parts))
-        order = np.lexsort((self.unit_keys[units], trials, times))
-        return times[order], trials[order], units[order]
+        return times, trials, units
 
     @property
     def timestamps(self) -> np.ndarray:
@@ -797,12 +794,25 @@ class TsTrials(_TrialMetadataMixin):
     def __repr__(self) -> str:
         """Preview only the first selected trial."""
         if len(self):
-            first = self._select_trial_positions(np.array([0], dtype=np.int64))
-            times, _, units = first._materialize_events()
-            rows = []
+            n_units = self.shape[1]
+            positions = (
+                np.arange(n_units, dtype=np.int64)
+                if n_units <= 6
+                else np.array(
+                    [0, 1, n_units - 2, n_units - 1],
+                    dtype=np.int64,
+                )
+            )
 
-            for unit in range(self.shape[1]):
-                timestamps = times[units == unit]
+            first = self._subset(
+                np.array([0], dtype=np.int64),
+                positions,
+            )
+            times, _, units = first._materialize_events()
+            rows = [("", "") for _ in range(n_units)]
+
+            for local_unit, position in enumerate(positions):
+                timestamps = times[units == local_unit]
                 if len(timestamps) > 3:
                     formatted = (
                         f"{timestamps[0]:.3f}  {timestamps[1]:.3f}"
@@ -810,7 +820,7 @@ class TsTrials(_TrialMetadataMixin):
                     )
                 else:
                     formatted = "  ".join(f"{time:.3f}" for time in timestamps)
-                rows.append((len(timestamps), formatted))
+                rows[position] = (str(len(timestamps)), formatted)
 
             preview = pd.DataFrame(
                 rows,
@@ -828,7 +838,6 @@ class TsTrials(_TrialMetadataMixin):
             f"{self._window_label()}: {self._window_summary()}\n"
             f"unbinned, shape: "
             f"(trial: {self.shape[0]}, unit: {self.shape[1]}), "
-            "source-backed"
         )
 
     def __getitem__(self, key: object) -> TsTrials | TsGroup | Ts:
@@ -976,9 +985,12 @@ class TsTrials(_TrialMetadataMixin):
         return obj
 
     def to_tsdframe(self) -> TsdFrame:
-        """Materialize selected events as a sorted trial/unit frame."""
+        """Materialize selected events as a time-sorted trial/unit frame."""
         times, trials, units = self._materialize_events()
-        values = np.column_stack((self.trial_ids[trials], self.unit_keys[units]))
+        order = np.argsort(times, kind="stable")
+        values = np.column_stack(
+            (self.trial_ids[trials[order]], self.unit_keys[units[order]])
+        )
 
         support = (
             IntervalSet(
@@ -990,7 +1002,7 @@ class TsTrials(_TrialMetadataMixin):
         )
 
         return TsdFrame(
-            t=times,
+            t=times[order],
             d=values,
             columns=["trial", "unit"],
             time_support=support,

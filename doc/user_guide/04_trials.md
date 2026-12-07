@@ -88,7 +88,7 @@ This returns a [`TsGroup`](pynapple.TsGroup) object, containing the spikes for a
 
 Select trials by their metadata:
 ```{code-cell} ipython3
-left_trials = spike_trials[spike_trials.trials["target"] == "left"]
+left_trials = spike_trials[spike_trials.metadata["target"] == "left"]
 left_trials
 ```
 This returns a [`TsTrials`](pynapple.TsTrials) object, but with a subset of the trials.
@@ -211,7 +211,7 @@ This returns a [`TsdFrame`](pynapple.TsdFrame) object, containing the signals fo
 
 Select trials using their metadata:
 ```{code-cell} ipython3
-left_signals = signal_trials[signal_trials.trials["target"] == "left"]
+left_signals = signal_trials[signal_trials.metadata["target"] == "left"]
 left_signals
 ```
 This returns a [`TsdTrials`](pynapple.TsdTrials) object, but with a subset of the trials.
@@ -547,7 +547,7 @@ Trial identifiers are preserved when selecting a subset. For example,
 the left-target trials have identifiers `0` and `2`:
 
 ```{code-cell} ipython3
-left_signals = signal_trials[signal_trials.trials["target"] == "left"]
+left_signals = signal_trials[signal_trials.metadata["target"] == "left"]
 left_signals.trial_ids
 ```
 

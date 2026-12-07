@@ -366,6 +366,49 @@ class _ConcatenatedArraySource:
                 )
                 yield times, np.full(len(times), key, dtype=np.int64)
 
+    def iter_trials(
+        self,
+        keys: np.ndarray,
+        starts: np.ndarray,
+        ends: np.ndarray,
+    ) -> Iterator[tuple[int, np.ndarray, np.ndarray]]:
+        """Read each selected unit once and extract its trial memberships."""
+        if self.closed:
+            raise RuntimeError(_CLOSED_MESSAGE)
+
+        trials = np.flatnonzero(starts <= ends)
+        if not len(keys) or not len(trials):
+            return
+
+        window_start = starts[trials].min()
+        window_end = ends[trials].max()
+
+        for key, row in zip(keys, self._rows(keys)):
+            lo = self._starts[row]
+            hi = self._stops[row]
+
+            if (
+                lo == hi
+                or self._first[row] > window_end
+                or self._last[row] < window_start
+            ):
+                continue
+
+            times = np.asarray(
+                self._concatenated_array[lo:hi],
+                dtype=np.float64,
+            )
+            left = np.searchsorted(times, starts[trials], side="left")
+            right = np.searchsorted(times, ends[trials], side="right")
+
+            for trial, first, last in zip(trials, left, right):
+                if first < last:
+                    yield (
+                        int(trial),
+                        times[first:last],
+                        np.full(last - first, key, dtype=np.int64),
+                    )
+
 
 class _SortedArraySource:
     """Spike times in two arrays: all the spike times in one sorted array, and
@@ -704,6 +747,21 @@ class _SortedArraySource:
             times = np.asarray(self._times[left:right], dtype=np.float64)
             yield times[selected], clusters[selected]
 
+    def iter_trials(
+        self,
+        keys: np.ndarray,
+        starts: np.ndarray,
+        ends: np.ndarray,
+    ) -> Iterator[tuple[int, np.ndarray, np.ndarray]]:
+        """Read selected events one trial at a time."""
+        if self.closed:
+            raise RuntimeError(_CLOSED_MESSAGE)
+
+        for trial, (start, end) in enumerate(zip(starts, ends)):
+            if start <= end:
+                for times, clusters in self.iter_read(keys, start, end):
+                    yield trial, times, clusters
+
 
 def _get_spikes(group, args):
     start, end, time_units = args["start"], args["end"], args["time_units"]
@@ -915,16 +973,16 @@ class _LazyTsGroup(TsGroup):
     _cluster_positions = _read_attribute("_cluster_positions")
     _concatenated_index = _read_attribute("_concatenated_index")
 
-    def _iter_events(
+    def _iter_trial_events(
         self,
         keys: np.ndarray,
-        start: float,
-        end: float,
-    ) -> Iterator[tuple[np.ndarray, np.ndarray]]:
-        """Yield selected events within the group's time support."""
+        starts: np.ndarray,
+        ends: np.ndarray,
+    ) -> Iterator[tuple[int, np.ndarray, np.ndarray]]:
+        """Read trial events while enforcing the group's time support."""
         support = self.time_support
 
-        for times, clusters in self._source.iter_read(keys, start, end):
+        for trial, times, clusters in self._source.iter_trials(keys, starts, ends):
             times, clusters = _restrict_arrays(
                 times,
                 support.start,
@@ -932,4 +990,4 @@ class _LazyTsGroup(TsGroup):
                 clusters,
             )
             if len(times):
-                yield times, clusters
+                yield trial, times, clusters
