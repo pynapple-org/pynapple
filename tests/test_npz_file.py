@@ -287,7 +287,7 @@ def test_npz_rejects_unsafe_pickle(tmp_path, malicious_field):
 
     np.savez(file_path, **arrays)
 
-    with pytest.raises(ValueError, match="Object arrays cannot be loaded"):
+    with pytest.raises(ValueError, match="allow_pickle=True"):
         nap.load_file(file_path)
 
     assert not marker.exists(), "Unsafe pickle code was executed"

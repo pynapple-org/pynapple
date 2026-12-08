@@ -23,9 +23,9 @@ from .metadata_class import _MetadataMixin, add_meta_docstring, add_or_convert_m
 from .time_index import TsIndex
 from .utils import (
     _convert_iter_to_str,
-    _deserialize_metadata,
     _get_terminal_size,
     _IntervalSetSliceHelper,
+    _load_npz_metadata,
     _serialize_metadata,
     check_filename,
     convert_to_numpy_array,
@@ -606,7 +606,7 @@ class IntervalSet(NDArrayOperatorsMixin, _MetadataMixin):
         return _IntervalSetSliceHelper(self)
 
     @classmethod
-    def _from_npz_reader(cls, file):
+    def _from_npz_reader(cls, file, allow_pickle=False):
         """Load an IntervalSet object from a npz file.
 
         The file should contain the keys 'start', 'end' and 'type'.
@@ -624,7 +624,7 @@ class IntervalSet(NDArrayOperatorsMixin, _MetadataMixin):
         """
         ep = cls(start=file["start"], end=file["end"])
         if "_metadata" in file:
-            metadata = _deserialize_metadata(file["_metadata"].item())
+            metadata = _load_npz_metadata(file, allow_pickle=allow_pickle)
             if metadata:
                 ep.set_info(metadata)
         return ep

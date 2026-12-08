@@ -18,7 +18,7 @@ from ._core_functions import (
 from .interval_set import IntervalSet
 from .time_index import TsIndex, trusted_construction
 from .utils import (
-    _deserialize_metadata,
+    _load_npz_metadata,
     check_filename,
     convert_to_numpy_array,
     is_lazy_array,
@@ -719,7 +719,7 @@ class _Base(abc.ABC):
         return check_filename(filename)
 
     @classmethod
-    def _from_npz_reader(cls, file):
+    def _from_npz_reader(cls, file, allow_pickle=False):
         """Load a time series object from a npz file interface.
 
         Parameters
@@ -740,7 +740,7 @@ class _Base(abc.ABC):
         iset = IntervalSet(start=file["start"], end=file["end"])
         ts = cls(time_support=iset, **kwargs)
         if "_metadata" in file:
-            metadata = _deserialize_metadata(file["_metadata"].item())
+            metadata = _load_npz_metadata(file, allow_pickle=allow_pickle)
             if metadata:
                 ts.set_info(metadata)
         return ts

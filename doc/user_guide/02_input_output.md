@@ -379,7 +379,14 @@ print(restored.get_info("my_label"))
 ```
 
 ```{warning}
-Older NPZ files containing Python object arrays, including metadata previously stored using pickle, cannot be loaded with the default safe NPZ reader. These files must be converted in a trusted environment before they can be used with the new format.
+NPZ files saved by earlier versions of Pynapple may require explicit pickle loading. In particular, legacy files containing `IntervalSet`, `TsdFrame`, or `TsGroup` objects stored `_metadata` using pickle, even when no custom metadata were present.
+For security, `nap.load_file()` now uses `allow_pickle=False` by default. To load a legacy NPZ file **only if you trust its source**, explicitly enable pickle loading:
+
+```python
+obj = nap.load_file("legacy_file.npz", allow_pickle=True)
+```
+
+Newly saved NPZ files store metadata as JSON text and can be loaded without enabling pickle.
 ```
 
 ## Memory map

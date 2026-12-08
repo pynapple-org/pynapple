@@ -517,8 +517,18 @@ class TestIntervalSetMetadata:
             _metadata=iset_meta.metadata.to_dict(),
         )
 
-        with pytest.raises(ValueError, match="Object arrays cannot be loaded"):
+        # legacy files must be rejected by default
+        with pytest.raises(ValueError, match="allow_pickle=True"):
             nap.load_file(fname)
+
+        # explicit opt-in restores compatibility with trusted legacy files
+        loaded = nap.load_file(fname, allow_pickle=True)
+
+        np.testing.assert_array_equal(loaded.values, iset_meta.values)
+
+        for name in iset_meta.metadata_columns:
+            np.testing.assert_array_equal(loaded[name], iset_meta[name])
+
         # cleaning
         Path(fname).unlink()
 
@@ -688,8 +698,19 @@ class TestTsdFrameMetadata:
             _metadata=tsdframe_meta.metadata.to_dict(),  # save metadata as dictionary
         )
 
-        with pytest.raises(ValueError, match="Object arrays cannot be loaded"):
+        # legacy files must be rejected by default
+        with pytest.raises(ValueError, match="allow_pickle=True"):
             nap.load_file(fname)
+
+        # explicit opt-in allows trusted legacy files
+        loaded = nap.load_file(fname, allow_pickle=True)
+
+        np.testing.assert_array_equal(loaded.index.values, tsdframe_meta.index.values)
+        np.testing.assert_array_equal(loaded.values, tsdframe_meta.values)
+        np.testing.assert_array_equal(loaded.columns, tsdframe_meta.columns)
+
+        for name in tsdframe_meta.metadata_columns:
+            np.testing.assert_array_equal(loaded[name], tsdframe_meta[name])
         # cleaning
         Path(fname).unlink()
 
@@ -879,8 +900,26 @@ class TestTsGroupMetadata:
 
         np.savez(fname, **dicttosave)
 
-        with pytest.raises(ValueError, match="Object arrays cannot be loaded"):
+        # legacy files must be rejected by default
+        with pytest.raises(ValueError, match="allow_pickle=True"):
             nap.load_file(fname)
+
+        # explicit opt-in allows trusted legacy files
+        loaded = nap.load_file(fname, allow_pickle=True)
+
+        np.testing.assert_array_equal(loaded.index, tsgroup_meta.index)
+        np.testing.assert_array_equal(
+            loaded.time_support.values, tsgroup_meta.time_support.values
+        )
+
+        for key in tsgroup_meta.index:
+            np.testing.assert_array_equal(
+                loaded[key].index.values, tsgroup_meta[key].index.values
+            )
+
+        for name in tsgroup_meta.metadata_columns:
+            if name != "rate":
+                np.testing.assert_array_equal(loaded[name], tsgroup_meta[name])
         # cleaning
         Path(fname).unlink()
 
@@ -2800,6 +2839,31 @@ def test_json_metadata_mixed_types():
         restored["mixed"],
         original["mixed"],
     )
+
+
+@pytest.mark.parametrize(
+    "original",
+    [
+        np.array(
+            [np.str_("left"), np.float64(1.5), np.int64(2)],
+            dtype=object,
+        ),
+        np.array(
+            ["2026-01-01", "NaT", "2026-01-03"],
+            dtype="datetime64[ns]",
+        ),
+        np.array([b"left", b"\xff\x00", b"right"], dtype="S5"),
+    ],
+    ids=["numpy-scalars", "datetime64", "bytes"],
+)
+def test_json_metadata_additional_dtypes(original):
+    """Preserve supported metadata types without pickle."""
+    encoded = _serialize_metadata({"test": original})
+    restored = _deserialize_metadata(encoded)["test"]
+
+    np.testing.assert_array_equal(restored, original)
+    assert restored.dtype == original.dtype
+    assert restored.shape == original.shape
 
 
 @pytest.mark.parametrize(

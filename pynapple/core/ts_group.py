@@ -54,8 +54,8 @@ from .time_series import (
 )
 from .utils import (
     _convert_iter_to_str,
-    _deserialize_metadata,
     _get_terminal_size,
+    _load_npz_metadata,
     _serialize_metadata,
     check_filename,
     convert_to_numpy_array,
@@ -3068,7 +3068,7 @@ class TsGroup(_MetadataMixin):
         np.savez(filename, **dicttosave)
 
     @classmethod
-    def _from_npz_reader(cls, file: Mapping[str, Any]) -> TsGroup:
+    def _from_npz_reader(cls, file: Mapping[str, Any], allow_pickle=False) -> TsGroup:
         """
         Load a TsGroup object from a npz file.
 
@@ -3112,7 +3112,7 @@ class TsGroup(_MetadataMixin):
         )
 
         if "_metadata" in file:
-            metainfo = _deserialize_metadata(file["_metadata"].item())
+            metainfo = _load_npz_metadata(file, allow_pickle=allow_pickle)
             if metainfo:
                 tsgroup.set_info(metainfo)
 

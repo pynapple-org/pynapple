@@ -2,6 +2,8 @@
 Utility functions
 """
 
+import base64
+import binascii
 import inspect
 import json
 import os
@@ -684,7 +686,7 @@ def _serialize_metadata(metadata):
         if not isinstance(key, str):
             raise TypeError("Metadata keys must be strings.")
 
-        if array.dtype.kind not in "biufUO":
+        if array.dtype.kind not in "biufUOMS":
             raise TypeError(
                 f"Cannot serialize metadata column {key!r} with dtype {array.dtype}."
             )
@@ -692,6 +694,8 @@ def _serialize_metadata(metadata):
         if array.dtype.kind == "O":
             data = []
             for value in array.flat:
+                if isinstance(value, np.generic):
+                    value = value.item()
                 if value is None or type(value) in (str, int, bool):
                     data.append(value)
                 elif type(value) is float:
@@ -704,6 +708,12 @@ def _serialize_metadata(metadata):
                         f"Unsupported object value in metadata column {key!r}: "
                         f"{type(value).__name__}."
                     )
+
+        elif array.dtype.kind == "S":
+            data = [base64.b64encode(value).decode("ascii") for value in array.flat]
+
+        elif array.dtype.kind == "M":
+            data = array.view(np.int64).ravel().tolist()
 
         elif array.dtype.kind == "f":
             if array.dtype.itemsize > 8:
@@ -756,7 +766,7 @@ def _deserialize_metadata(text):
         except TypeError as exc:
             raise ValueError(f"Invalid dtype for {key!r}.") from exc
 
-        if dtype.kind not in "biufUO":
+        if dtype.kind not in "biufUOMS":
             raise ValueError(f"Unsupported dtype for {key!r}.")
 
         if dtype.kind == "U" and dtype.itemsize > 4 * 1024 * 1024:
@@ -826,6 +836,19 @@ def _deserialize_metadata(text):
                 if type(value) is not int or not limits.min <= value <= limits.max:
                     raise ValueError(f"Invalid integer values for {key!r}.")
 
+        elif dtype.kind == "S":
+            if any(type(value) is not str for value in data):
+                raise ValueError(f"Invalid bytes values for {key!r}.")
+
+        elif dtype.kind == "M":
+            limits = np.iinfo(np.int64)
+
+            if any(
+                type(value) is not int or not limits.min <= value <= limits.max
+                for value in data
+            ):
+                raise ValueError(f"Invalid datetime values for {key!r}.")
+
         elif dtype.kind == "U":
             max_length = dtype.itemsize // np.dtype("U1").itemsize
 
@@ -839,7 +862,19 @@ def _deserialize_metadata(text):
                 raise ValueError(f"Invalid floating-point values for {key!r}.")
 
         try:
-            array = np.asarray(data, dtype=dtype).reshape(shape)
+            if dtype.kind == "M":
+                array = np.asarray(data, dtype=np.int64).view(dtype).reshape(shape)
+
+            elif dtype.kind == "S":
+                raw = [base64.b64decode(value, validate=True) for value in data]
+
+                if any(len(value) > dtype.itemsize for value in raw):
+                    raise ValueError(f"Bytes value too long for {key!r}.")
+
+                array = np.asarray(raw, dtype=dtype).reshape(shape)
+
+            else:
+                array = np.asarray(data, dtype=dtype).reshape(shape)
 
             if dtype.kind == "f":
                 for original, converted in zip(data, array.flat):
@@ -850,7 +885,33 @@ def _deserialize_metadata(text):
 
             decoded[key] = array
 
-        except (TypeError, ValueError, OverflowError) as exc:
+        except (TypeError, ValueError, OverflowError, binascii.Error) as exc:
             raise ValueError(f"Invalid metadata values for {key!r}.") from exc
 
     return decoded
+
+
+def _load_npz_metadata(file, allow_pickle=False):
+    """Read JSON metadata or explicitly trusted legacy pickled metadata."""
+    try:
+        value = file["_metadata"].item()
+    except ValueError as exc:
+        if "Object arrays cannot be loaded" in str(exc):
+            raise ValueError(
+                "This NPZ file contains legacy pickled metadata. "
+                "Only load trusted files with "
+                "nap.load_file(path, allow_pickle=True)."
+            ) from exc
+        raise
+
+    if isinstance(value, dict):
+        if not allow_pickle:
+            raise ValueError("Legacy pickled metadata requires allow_pickle=True.")
+
+        return {
+            key: np.asarray(list(column.values()))
+            if isinstance(column, dict)
+            else np.asarray(column)
+            for key, column in value.items()
+        }
+    return _deserialize_metadata(value)
