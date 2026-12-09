@@ -302,6 +302,13 @@ birdsong field, with 125 Hz as the default (see Leonardo & Fee, 2005 [^3]).
 | `rate_threshold` | 125 | Instantaneous firing rate (1 / ISI), in Hz, above which consecutive spikes belong to a burst. |
 | `min_spikes_in_burst` | 2 | Bursts with fewer spikes are discarded. |
 
+:::{note}
+This method is a special case of `max_interval`. When `max_isi_start`, `max_isi_burst` and
+`min_inter_burst_interval` are all set to the same value `1 / rate_threshold`, and
+`min_burst_duration` is set to 0, the two methods detect the same bursts for the same
+`min_spikes_in_burst`.
+:::
+
 Here the rate threshold is the inverse of the ISI threshold read above:
 
 ```{code-cell} ipython3
