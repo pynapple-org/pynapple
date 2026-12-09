@@ -266,3 +266,28 @@ def test_load_non_npz(path):
     a = file.load()
     assert isinstance(a, np.lib.npyio.NpzFile)
     np.testing.assert_array_equal(tmp, a["a"])
+
+
+@pytest.mark.parametrize("malicious_field", ["type", "_metadata"])
+def test_npz_rejects_unsafe_pickle(tmp_path, malicious_field):
+    """Loading an NPZ file must never execute pickled objects."""
+    marker = tmp_path / "pickle_executed.txt"
+    file_path = tmp_path / "malicious.npz"
+
+    class MaliciousObject:
+        def __reduce__(self):
+            return (Path.write_text, (marker, "Pickle was executed"))
+
+    arrays = {
+        "type": np.array(["IntervalSet"]),
+        "start": np.array([0.0]),
+        "end": np.array([1.0]),
+    }
+    arrays[malicious_field] = np.array(MaliciousObject(), dtype=object)
+
+    np.savez(file_path, **arrays)
+
+    with pytest.raises(ValueError, match="allow_pickle=True"):
+        nap.load_file(file_path)
+
+    assert not marker.exists(), "Unsafe pickle code was executed"

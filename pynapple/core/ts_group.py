@@ -55,6 +55,8 @@ from .time_series import (
 from .utils import (
     _convert_iter_to_str,
     _get_terminal_size,
+    _load_npz_metadata,
+    _serialize_metadata,
     check_filename,
     convert_to_numpy_array,
     is_lazy_array,
@@ -3046,7 +3048,9 @@ class TsGroup(_MetadataMixin):
 
         dicttosave = {"type": np.array(["TsGroup"], dtype=np.str_)}
         # don't save rate in metadata since it will be re-added when loading
-        dicttosave["_metadata"] = dict(self._metadata.copy().drop("rate"))
+        dicttosave["_metadata"] = _serialize_metadata(
+            dict(self._metadata.copy().drop("rate"))
+        )
 
         # The merged arrays already are the flattened layout saved on disk.
         dicttosave["t"] = self._times
@@ -3064,7 +3068,7 @@ class TsGroup(_MetadataMixin):
         np.savez(filename, **dicttosave)
 
     @classmethod
-    def _from_npz_reader(cls, file: Mapping[str, Any]) -> TsGroup:
+    def _from_npz_reader(cls, file: Mapping[str, Any], allow_pickle=False) -> TsGroup:
         """
         Load a TsGroup object from a npz file.
 
@@ -3107,12 +3111,9 @@ class TsGroup(_MetadataMixin):
             time_support,
         )
 
-        if "_metadata" in file:  # load metadata if it exists
-            if file["_metadata"]:  # check that metadata is not empty
-                metainfo = file["_metadata"].item()
-                # check if first field is a dictionary, meaning it was saved from a pandas.DataFrame
-                if isinstance(next(iter(metainfo.values())), dict):
-                    metainfo = pd.DataFrame.from_dict(metainfo)
+        if "_metadata" in file:
+            metainfo = _load_npz_metadata(file, allow_pickle=allow_pickle)
+            if metainfo:
                 tsgroup.set_info(metainfo)
 
         metainfo = {}

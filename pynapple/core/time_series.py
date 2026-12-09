@@ -41,6 +41,7 @@ from .utils import (
     _concatenate_tsd,
     _convert_iter_to_str,
     _get_terminal_size,
+    _serialize_metadata,
     _split_tsd,
     _TsdFrameSliceHelper,
     add_docstring,
@@ -2622,8 +2623,8 @@ class TsdFrame(_BaseTsd, _MetadataMixin):
         filename = self._get_filename(filename)
 
         cols_name = self.columns
-        if cols_name.dtype == np.dtype("O"):
-            cols_name = cols_name.astype(str)
+        if cols_name.dtype.kind in ("O", "U", "S"):
+            cols_name = np.asarray(cols_name, dtype=str)
 
         np.savez(
             filename,
@@ -2633,7 +2634,7 @@ class TsdFrame(_BaseTsd, _MetadataMixin):
             end=self.time_support.end,
             columns=cols_name,
             type=np.array(["TsdFrame"], dtype=np.str_),
-            _metadata=dict(self._metadata),  # save metadata as dictionary
+            _metadata=_serialize_metadata(self._metadata),
         )
 
         return

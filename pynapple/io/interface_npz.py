@@ -50,18 +50,22 @@ class NPZFile(object):
 
     """
 
-    def __init__(self, path):
+    def __init__(self, path, allow_pickle=False):
         """Initialization of the NPZ file
 
         Parameters
         ----------
         path : str
             Valid path to a NPZ file
+        allow_pickle : bool, optional
+            Allow loading pickled object arrays from trusted NPZ files.
+            Default to False for security.
         """
         path = Path(path)
         self.path = path
         self.name = path.name
-        self.file = np.load(self.path, allow_pickle=True)
+        self.allow_pickle = allow_pickle
+        self.file = np.load(self.path, allow_pickle=allow_pickle)
         type_ = ""
 
         # First check if type is explicitly defined in the file:
@@ -76,6 +80,15 @@ class NPZFile(object):
 
             type_ = _find_class_from_variables(file_variables, data_ndims)
 
+        except ValueError as exc:
+            if not self.allow_pickle and "Object arrays cannot be loaded" in str(exc):
+                raise ValueError(
+                    "This NPZ file contains a pickle-dependent object array. "
+                    "Only load trusted files with "
+                    "nap.load_file(path, allow_pickle=True)."
+                ) from exc
+            raise
+
         self.type = type_
 
     def load(self):
@@ -89,4 +102,16 @@ class NPZFile(object):
         if self.type == "npz":
             return self.file
 
-        return getattr(nap, self.type)._from_npz_reader(self.file)
+        try:
+            return getattr(nap, self.type)._from_npz_reader(
+                self.file, allow_pickle=self.allow_pickle
+            )
+        except ValueError as exc:
+            if not self.allow_pickle and "Object arrays cannot be loaded" in str(exc):
+                raise ValueError(
+                    "Object arrays cannot be loaded when allow_pickle=False. "
+                    "This NPZ file may use a legacy pickle-dependent format. "
+                    "If you trust the file, use "
+                    "nap.load_file(path, allow_pickle=True)."
+                ) from exc
+            raise

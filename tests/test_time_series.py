@@ -14,6 +14,7 @@ from scipy.signal import decimate
 
 import pynapple as nap
 from pynapple.core.time_series import is_array_like
+from pynapple.core.utils import _deserialize_metadata
 
 from .helper_tests import skip_if_backend
 
@@ -2042,7 +2043,7 @@ class TestTsdFrame:
         tsdframe.save("tsdframe2")
         assert "tsdframe2.npz" in [f.name for f in Path(".").iterdir()]
 
-        file = np.load("tsdframe.npz", allow_pickle=True)
+        file = np.load("tsdframe.npz", allow_pickle=False)
 
         keys = list(file.keys())
         assert "t" in keys
@@ -2063,10 +2064,15 @@ class TestTsdFrame:
 
         if len(tsdframe.metadata_columns):
             assert "_metadata" in keys
-            metadata = file["_metadata"].item()
+            metadata = _deserialize_metadata(file["_metadata"].item())
+
             assert metadata.keys() == tsdframe._metadata.keys()
-            for key in metadata.keys():
-                assert np.all(metadata[key] == tsdframe._metadata[key])
+
+            for key in metadata:
+                np.testing.assert_array_equal(
+                    metadata[key],
+                    np.asarray(tsdframe._metadata[key]),
+                )
 
         Path("tsdframe.npz").unlink()
         Path("tsdframe2.npz").unlink()

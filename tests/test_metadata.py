@@ -1,6 +1,7 @@
 """Tests for metadata in IntervalSet, TsdFrame, and TsGroup"""
 
 import inspect
+import json
 import re
 import warnings
 from contextlib import nullcontext as does_not_raise
@@ -13,6 +14,7 @@ import xarray
 
 import pynapple as nap
 from pynapple.core.metadata_class import _Metadata
+from pynapple.core.utils import _deserialize_metadata, _serialize_metadata
 
 
 @pytest.fixture
@@ -515,10 +517,18 @@ class TestIntervalSetMetadata:
             _metadata=iset_meta.metadata.to_dict(),
         )
 
-        data = nap.load_file(fname)
-        np.testing.assert_array_equal(
-            data._metadata["label"], iset_meta._metadata["label"]
-        )
+        # legacy files must be rejected by default
+        with pytest.raises(ValueError, match="allow_pickle=True"):
+            nap.load_file(fname)
+
+        # explicit opt-in restores compatibility with trusted legacy files
+        loaded = nap.load_file(fname, allow_pickle=True)
+
+        np.testing.assert_array_equal(loaded.values, iset_meta.values)
+
+        for name in iset_meta.metadata_columns:
+            np.testing.assert_array_equal(loaded[name], iset_meta[name])
+
         # cleaning
         Path(fname).unlink()
 
@@ -688,10 +698,19 @@ class TestTsdFrameMetadata:
             _metadata=tsdframe_meta.metadata.to_dict(),  # save metadata as dictionary
         )
 
-        data = nap.load_file(fname)
-        np.testing.assert_array_equal(
-            data._metadata["l2"], tsdframe_meta._metadata["l2"]
-        )
+        # legacy files must be rejected by default
+        with pytest.raises(ValueError, match="allow_pickle=True"):
+            nap.load_file(fname)
+
+        # explicit opt-in allows trusted legacy files
+        loaded = nap.load_file(fname, allow_pickle=True)
+
+        np.testing.assert_array_equal(loaded.index.values, tsdframe_meta.index.values)
+        np.testing.assert_array_equal(loaded.values, tsdframe_meta.values)
+        np.testing.assert_array_equal(loaded.columns, tsdframe_meta.columns)
+
+        for name in tsdframe_meta.metadata_columns:
+            np.testing.assert_array_equal(loaded[name], tsdframe_meta[name])
         # cleaning
         Path(fname).unlink()
 
@@ -881,10 +900,26 @@ class TestTsGroupMetadata:
 
         np.savez(fname, **dicttosave)
 
-        data = nap.load_file(fname)
+        # legacy files must be rejected by default
+        with pytest.raises(ValueError, match="allow_pickle=True"):
+            nap.load_file(fname)
+
+        # explicit opt-in allows trusted legacy files
+        loaded = nap.load_file(fname, allow_pickle=True)
+
+        np.testing.assert_array_equal(loaded.index, tsgroup_meta.index)
         np.testing.assert_array_equal(
-            data._metadata["label"], tsgroup_meta._metadata["label"]
+            loaded.time_support.values, tsgroup_meta.time_support.values
         )
+
+        for key in tsgroup_meta.index:
+            np.testing.assert_array_equal(
+                loaded[key].index.values, tsgroup_meta[key].index.values
+            )
+
+        for name in tsgroup_meta.metadata_columns:
+            if name != "rate":
+                np.testing.assert_array_equal(loaded[name], tsgroup_meta[name])
         # cleaning
         Path(fname).unlink()
 
@@ -1678,13 +1713,17 @@ class TestMetadata:
         """
         obj.set_info(label1=[1] * obj_len, label2=[2] * obj_len)
         obj.save("obj.npz")
-        file = np.load("obj.npz", allow_pickle=True)
 
-        # only test that metadata is saved correctly
-        assert "_metadata" in file.keys()
-        metadata = file["_metadata"].item()
+        with np.load("obj.npz", allow_pickle=False) as file:
+            assert "_metadata" in file.keys()
+            metadata = _deserialize_metadata(file["_metadata"].item())
+
         for k in ["label1", "label2"]:
-            assert k in metadata.keys()
+            assert k in metadata
+            np.testing.assert_array_equal(
+                metadata[k],
+                np.asarray(obj._metadata[k]),
+            )
             np.testing.assert_array_almost_equal(obj._metadata[k], metadata[k])
 
         # test pynapple loading
@@ -2782,3 +2821,151 @@ def test_getattr_before_init(cls):
         with pytest.raises(AttributeError, match=f"no attribute '{name}'"):
             getattr(obj, name)
     assert not hasattr(obj, "index")
+
+
+def test_json_metadata_mixed_types():
+    from pynapple.core.utils import (
+        _deserialize_metadata,
+        _serialize_metadata,
+    )
+
+    original = {"mixed": np.array([1, "left", None], dtype=object)}
+
+    encoded = _serialize_metadata(original)
+    restored = _deserialize_metadata(encoded)
+
+    assert restored["mixed"].dtype == object
+    np.testing.assert_array_equal(
+        restored["mixed"],
+        original["mixed"],
+    )
+
+
+@pytest.mark.parametrize(
+    "original",
+    [
+        np.array(
+            [np.str_("left"), np.float64(1.5), np.int64(2)],
+            dtype=object,
+        ),
+        np.array(
+            ["2026-01-01", "NaT", "2026-01-03"],
+            dtype="datetime64[ns]",
+        ),
+        np.array([b"left", b"\xff\x00", b"right"], dtype="S5"),
+    ],
+    ids=["numpy-scalars", "datetime64", "bytes"],
+)
+def test_json_metadata_additional_dtypes(original):
+    """Preserve supported metadata types without pickle."""
+    encoded = _serialize_metadata({"test": original})
+    restored = _deserialize_metadata(encoded)["test"]
+
+    np.testing.assert_array_equal(restored, original)
+    assert restored.dtype == original.dtype
+    assert restored.shape == original.shape
+
+
+@pytest.mark.parametrize(
+    "dtype, data",
+    [
+        ("<i8", [1.7]),
+        ("|b1", [2]),
+        ("<U2", ["long_string"]),
+    ],
+)
+def test_json_metadata_rejects_lossy_conversion(dtype, data):
+    import json
+
+    from pynapple.core.utils import _deserialize_metadata
+
+    encoded = json.dumps(
+        {
+            "test": {
+                "dtype": dtype,
+                "shape": [1],
+                "data": data,
+            }
+        }
+    )
+
+    with pytest.raises(ValueError):
+        _deserialize_metadata(encoded)
+
+
+def test_json_metadata_rejects_float_overflow():
+    import json
+
+    from pynapple.core.utils import _deserialize_metadata
+
+    encoded = json.dumps(
+        {
+            "test": {
+                "dtype": "<f8",
+                "shape": [1],
+                "data": ["1e9999"],
+            }
+        }
+    )
+
+    with pytest.raises(ValueError):
+        _deserialize_metadata(encoded)
+
+
+def test_json_metadata_rejects_oversized_unicode_dtype():
+    """Reject oversized Unicode dtypes before allocating an array."""
+    import json
+
+    encoded = json.dumps(
+        {
+            "label": {
+                "dtype": "<U100000000",
+                "shape": [1],
+                "data": ["test"],
+            }
+        }
+    )
+
+    with pytest.raises(ValueError, match="Unicode dtype too large"):
+        _deserialize_metadata(encoded)
+
+
+def test_json_metadata_rejects_oversized_array():
+    """Reject metadata arrays whose declared size exceeds 256 MiB."""
+    import json
+
+    encoded = json.dumps(
+        {
+            "large_array": {
+                "dtype": "<f8",
+                "shape": [40_000_000],
+                "data": [],
+            }
+        }
+    )
+
+    with pytest.raises(ValueError, match="Metadata array too large"):
+        _deserialize_metadata(encoded)
+
+
+def test_json_metadata_object_special_floats():
+    """Preserve non-finite floats in object metadata without pickle."""
+    original = {
+        "mixed": np.array(
+            ["left", np.nan, np.inf, -np.inf, None, "right"],
+            dtype=object,
+        )
+    }
+
+    encoded = _serialize_metadata(original)
+    restored = _deserialize_metadata(encoded)["mixed"]
+
+    assert restored.dtype == object
+    assert restored.shape == original["mixed"].shape
+
+    for expected, actual in zip(original["mixed"], restored):
+        if isinstance(expected, float) and np.isnan(expected):
+            assert isinstance(actual, float)
+            assert np.isnan(actual)
+        else:
+            assert actual == expected
