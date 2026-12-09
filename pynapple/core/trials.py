@@ -537,6 +537,9 @@ class TsTrials(_TrialMetadataMixin):
                 │ 20      0.5        │─┘
                 └────────────────────┘
 
+        align: 'start', duration: 1 sec
+        unbinned, shape: (trial: 2, unit: 2)
+
     Parameters
     ----------
     source : TsGroup
@@ -594,6 +597,17 @@ class TsTrials(_TrialMetadataMixin):
 
     Notes
     -----
+    .. warning::
+
+       With a lazy source, operations that read events access disk again,
+       which can slow repeated analyses. Load the source into memory
+       **before constructing TsTrials** to avoid repeated disk reads:
+
+       .. code-block:: python
+
+           source = source.load()
+           trials = nap.TsTrials(source, intervals)
+
     Indexing follows the axis order (trial, unit).
     Scalar and list selectors use original trial identifiers and unit keys.
     Slices are positional, with an exclusive stop.
@@ -616,11 +630,6 @@ class TsTrials(_TrialMetadataMixin):
     Materialized events are sorted by aligned time, then trial position and
     unit key. Each array access reads again; results are not cached.
     Modifying returned arrays does not modify this object or its source.
-
-    A disk-backed source must remain readable while the object is in use.
-    The object is not a snapshot: changes to source data may affect later
-    reads. Explicit array access and :meth:`to_tsdframe` materialize the
-    complete selected result.
 
     Use :meth:`realign_to` to express times relative to an event stored
     in trial metadata. Use :meth:`count` to create a :class:`TsdTrials`
@@ -1114,6 +1123,9 @@ class TsdTrials(_TrialMetadataMixin, NDArrayOperatorsMixin):
                 │ 0.5        2  3 │ │
                 │ 1.0        4  5 │─┘
                 └─────────────────┘
+
+        align: 'start', duration: 1 sec, sampling interval: 0.5 sec
+        dtype: float64, shape: (trial: 2, time: 3, feature: 2), size: 96 B
 
     Parameters
     ----------

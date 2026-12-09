@@ -1177,6 +1177,22 @@ class TsGroup(_MetadataMixin):
         """
         return self._metadata["rate"]
 
+    def load_in_memory(self) -> TsGroup:
+        """Return a TsGroup with its timestamps in memory.
+
+        For a lazy group, read all timestamps and return a regular TsGroup.
+        The original group stays lazy. Its source must still be open when
+        this method is called.
+
+        For an in-memory group, return the group itself.
+
+        Returns
+        -------
+        TsGroup
+            An in-memory group with the same keys, time support and metadata.
+        """
+        return self._load_in_memory()
+
     def copy(self) -> TsGroup:
         """
         Make a deep copy of the TsGroup.
