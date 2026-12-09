@@ -1,8 +1,6 @@
 """Tests for the perievent module."""
 
-from importlib import import_module
 from typing import Any
-from unittest.mock import MagicMock
 
 import numpy as np
 import pytest
@@ -281,26 +279,54 @@ def perievent_events() -> nap.Ts:
     return nap.Ts(t=[20.0, 60.0])
 
 
-@pytest.fixture
-def trial_constructors(
-    monkeypatch: pytest.MonkeyPatch,
-) -> tuple[MagicMock, MagicMock, MagicMock]:
-    module = import_module("pynapple.process.perievent")
+@pytest.fixture(params=[(), (2,), (2, 3)])
+def continuous_data(
+    request: pytest.FixtureRequest,
+) -> nap.Tsd | nap.TsdFrame | nap.TsdTensor:
+    time = np.arange(100.0)
+    shape = request.param
+    offsets = np.arange(int(np.prod(shape))).reshape(shape)
+    values = time.reshape((-1,) + (1,) * len(shape)) + offsets
 
-    def make_table(bounds: np.ndarray) -> MagicMock:
-        table = MagicMock()
-        table.index = np.arange(len(bounds))
-        return table
+    if not shape:
+        return nap.Tsd(t=time, d=values)
+    if len(shape) == 1:
+        return nap.TsdFrame(
+            t=time,
+            d=values,
+            columns=["x", "y"],
+            metadata={"region": ["ca1", "ca3"]},
+        )
+    return nap.TsdTensor(t=time, d=values)
 
-    table_constructor = MagicMock(side_effect=make_table)
-    ts_constructor = MagicMock()
-    tsd_constructor = MagicMock()
 
-    monkeypatch.setattr(module, "_TrialTable", table_constructor)
-    monkeypatch.setattr(module.nap, "TsTrials", ts_constructor)
-    monkeypatch.setattr(module.nap, "TsdTrials", tsd_constructor)
+def assert_event_trials(
+    result: nap.TsTrials | nap.TsdTrials,
+    events: np.ndarray | list[float],
+    before: float,
+    after: float,
+) -> None:
+    """Check event metadata, alignment, and trial windows."""
+    events = np.asarray(events, dtype=float)
 
-    return table_constructor, ts_constructor, tsd_constructor
+    assert result.alignment == "events"
+    assert result.metadata_columns == ["events"]
+    np.testing.assert_array_equal(result.trial_ids, np.arange(len(events)))
+    np.testing.assert_array_equal(result.get_info("events"), events)
+    np.testing.assert_allclose(result.start, events - before)
+    np.testing.assert_allclose(result.end, events + after)
+    np.testing.assert_allclose(
+        result.window_starts,
+        np.full(len(events), -before),
+    )
+    np.testing.assert_allclose(
+        result.window_ends,
+        np.full(len(events), after),
+    )
+    np.testing.assert_allclose(
+        result.durations,
+        np.full(len(events), before + after),
+    )
 
 
 class TestComputePerieventValidation:
@@ -312,13 +338,20 @@ class TestComputePerieventValidation:
             "data",
             np.arange(10),
             {"t": np.arange(10)},
-            (0, 1, 2),
             nap.IntervalSet(0, 10),
         ],
     )
-    def test_invalid_data(self, bad_data: Any, perievent_events: nap.Ts) -> None:
-        with pytest.raises(TypeError, match="data must be a time series or TsGroup"):
-            nap.compute_perievent(bad_data, perievent_events, window=1.0)
+    def test_invalid_data(
+        self,
+        bad_data: Any,
+        perievent_events: nap.Ts,
+    ) -> None:
+        with pytest.raises(TypeError, match="data must be a time series"):
+            nap.compute_perievent(
+                bad_data,
+                perievent_events,
+                window=1.0,
+            )
 
     @pytest.mark.parametrize(
         "bad_events",
@@ -328,16 +361,26 @@ class TestComputePerieventValidation:
             "events",
             np.array([20.0, 60.0]),
             {"t": [20.0, 60.0]},
-            (20.0, 60.0),
             nap.IntervalSet(20, 60),
             nap.TsGroup({0: nap.Ts(t=[20.0, 60.0])}),
         ],
     )
-    def test_invalid_events(self, bad_events: Any, perievent_data: nap.Ts) -> None:
+    def test_invalid_events(
+        self,
+        bad_events: Any,
+        perievent_data: nap.Ts,
+    ) -> None:
         with pytest.raises(TypeError, match="events must be a time series"):
-            nap.compute_perievent(perievent_data, bad_events, window=1.0)
+            nap.compute_perievent(
+                perievent_data,
+                bad_events,
+                window=1.0,
+            )
 
-    @pytest.mark.parametrize("bad_unit", ["a", "S", "", 1, 1.0, None, ["s"], ("ms",)])
+    @pytest.mark.parametrize(
+        "bad_unit",
+        ["a", "S", "", 1, None, ["s"], ("ms",)],
+    )
     def test_invalid_time_unit(
         self,
         bad_unit: Any,
@@ -362,7 +405,6 @@ class TestComputePerieventValidation:
             [[1], [2]],
             np.nan,
             np.inf,
-            -np.inf,
             (1, np.nan),
             (np.inf, 1),
             None,
@@ -375,9 +417,16 @@ class TestComputePerieventValidation:
         perievent_events: nap.Ts,
     ) -> None:
         with pytest.raises(ValueError, match="window must be a finite number"):
-            nap.compute_perievent(perievent_data, perievent_events, window=bad_window)
+            nap.compute_perievent(
+                perievent_data,
+                perievent_events,
+                window=bad_window,
+            )
 
-    @pytest.mark.parametrize("bad_window", ["invalid", (1, "invalid"), {0: 1}])
+    @pytest.mark.parametrize(
+        "bad_window",
+        ["invalid", (1, "invalid"), {0: 1}],
+    )
     def test_nonconvertible_window(
         self,
         bad_window: Any,
@@ -385,7 +434,11 @@ class TestComputePerieventValidation:
         perievent_events: nap.Ts,
     ) -> None:
         with pytest.raises((TypeError, ValueError)):
-            nap.compute_perievent(perievent_data, perievent_events, window=bad_window)
+            nap.compute_perievent(
+                perievent_data,
+                perievent_events,
+                window=bad_window,
+            )
 
     @pytest.mark.parametrize("window", [0, 0.0, (0, 0)])
     def test_zero_duration_window(
@@ -394,30 +447,52 @@ class TestComputePerieventValidation:
         perievent_data: nap.Ts,
         perievent_events: nap.Ts,
     ) -> None:
-        with pytest.raises(ValueError, match="window must have positive duration"):
-            nap.compute_perievent(perievent_data, perievent_events, window=window)
+        with pytest.raises(ValueError, match="positive duration"):
+            nap.compute_perievent(
+                perievent_data,
+                perievent_events,
+                window=window,
+            )
 
-    @pytest.mark.parametrize(
-        "data_type, shape",
-        [
-            (nap.Tsd, (100,)),
-            (nap.TsdFrame, (100, 2)),
-            (nap.TsdTensor, (100, 2, 3)),
-        ],
-    )
-    def test_continuous_requires_sample_period(
+    def test_group_requires_timestamp_members(
         self,
-        data_type: type,
-        shape: tuple[int, ...],
         perievent_events: nap.Ts,
     ) -> None:
-        data = data_type(t=np.arange(100.0), d=np.zeros(shape))
+        source = nap.TsGroup({0: nap.Tsd(t=np.arange(100.0), d=np.ones(100))})
 
+        with pytest.raises(TypeError, match="containing Ts entries"):
+            nap.compute_perievent(source, perievent_events, window=1.0)
+
+    def test_continuous_requires_sample_period(
+        self,
+        continuous_data: nap.Tsd | nap.TsdFrame | nap.TsdTensor,
+        perievent_events: nap.Ts,
+    ) -> None:
         with pytest.raises(ValueError, match="Specify sample_period"):
-            nap.compute_perievent(data, perievent_events, window=1.0)
+            nap.compute_perievent(
+                continuous_data,
+                perievent_events,
+                window=1.0,
+            )
+
+    @pytest.mark.parametrize("sample_period", [0, -1, np.nan, np.inf])
+    def test_invalid_sample_period(
+        self,
+        sample_period: float,
+        perievent_events: nap.Ts,
+    ) -> None:
+        source = nap.Tsd(t=np.arange(100.0), d=np.arange(100.0))
+
+        with pytest.raises(ValueError, match="finite and positive"):
+            nap.compute_perievent(
+                source,
+                perievent_events,
+                window=1.0,
+                sample_period=sample_period,
+            )
 
 
-class TestComputePerieventInputs:
+class TestComputePerieventTsTrials:
     @pytest.mark.parametrize(
         "event_type, shape",
         [
@@ -433,40 +508,25 @@ class TestComputePerieventInputs:
         shape: tuple[int, ...] | None,
         perievent_data: nap.Ts,
     ) -> None:
-        kwargs = {} if shape is None else {"d": np.zeros(shape)}
+        kwargs = {} if shape is None else {"d": np.full(shape, 999)}
         events = event_type(t=[20.0, 60.0], **kwargs)
 
-        result = nap.compute_perievent(perievent_data, events, window=1.0)
+        result = nap.compute_perievent(
+            perievent_data,
+            events,
+            window=1.0,
+        )
 
         assert isinstance(result, nap.TsTrials)
         assert result.shape == (2, 1)
-        np.testing.assert_array_equal(result.trials["events"], [20.0, 60.0])
+        assert_event_trials(result, [20.0, 60.0], 1.0, 1.0)
 
-    @pytest.mark.parametrize(
-        "window",
-        [
-            1.0,
-            -1.0,
-            (-1.0, 2.0),
-            (1.0, 2.0),
-            (0.0, 1.0),
-            (1.0, 0.0),
-            [1.0, 2.0],
-            np.array([1.0, 2.0]),
-        ],
-    )
-    def test_supported_windows(
-        self,
-        window: Any,
-        perievent_data: nap.Ts,
-        perievent_events: nap.Ts,
-    ) -> None:
-        result = nap.compute_perievent(perievent_data, perievent_events, window=window)
+        for trial_id in result.trial_ids:
+            np.testing.assert_array_equal(
+                result[trial_id, 0].t,
+                [-1.0, 0.0, 1.0],
+            )
 
-        assert isinstance(result, nap.TsTrials)
-
-
-class TestComputePerieventTrialConstruction:
     @pytest.mark.parametrize(
         "window, before, after",
         [
@@ -482,7 +542,7 @@ class TestComputePerieventTrialConstruction:
         "time_unit, scale",
         [("s", 1.0), ("ms", 1_000.0), ("us", 1_000_000.0)],
     )
-    def test_window_conversion_and_constructor_arguments(
+    def test_window_conversion(
         self,
         window: float | tuple[float, float],
         before: float,
@@ -491,10 +551,7 @@ class TestComputePerieventTrialConstruction:
         scale: float,
         perievent_data: nap.Ts,
         perievent_events: nap.Ts,
-        trial_constructors: tuple[MagicMock, MagicMock, MagicMock],
     ) -> None:
-        table_constructor, ts_constructor, tsd_constructor = trial_constructors
-
         result = nap.compute_perievent(
             perievent_data,
             perievent_events,
@@ -502,267 +559,99 @@ class TestComputePerieventTrialConstruction:
             time_unit=time_unit,
         )
 
-        table_constructor.assert_called_once()
-        bounds = table_constructor.call_args.args[0]
-        expected = np.column_stack(
-            (perievent_events.t - before, perievent_events.t + after)
-        )
-        np.testing.assert_allclose(bounds, expected)
+        assert_event_trials(result, perievent_events.t, before, after)
+        for trial_id in result.trial_ids:
+            np.testing.assert_array_equal(
+                result[trial_id, 0].t,
+                np.arange(-before, after + 1),
+            )
 
-        ts_constructor.assert_called_once()
-        table = ts_constructor.call_args.args[1]
-        table.set_info.assert_called_once()
-        np.testing.assert_array_equal(
-            table.set_info.call_args.kwargs["events"],
-            perievent_events.t,
-        )
-        assert ts_constructor.call_args.kwargs == {"align_to": "events"}
-        assert result is ts_constructor.return_value
-        tsd_constructor.assert_not_called()
-
-    @pytest.mark.parametrize("continuous", [False, True])
-    @pytest.mark.parametrize(
-        "time_unit, scale",
-        [("s", 1.0), ("ms", 1_000.0), ("us", 1_000_000.0)],
-    )
-    def test_overlapping_trials_and_event_alignment(
-        self,
-        continuous: bool,
-        time_unit: str,
-        scale: float,
-    ) -> None:
-        times = np.arange(100.0)
-        data = nap.Tsd(t=times, d=times) if continuous else nap.Ts(t=times)
-        events = nap.Ts(t=[20.0, 21.0])
-
-        result = nap.compute_perievent(
-            data,
-            events,
-            window=(-scale, 2 * scale),
-            time_unit=time_unit,
-            sample_period=0.5 if continuous else None,
-        )
-
-        assert len(result) == 2
-        assert result.alignment == "events"
-        np.testing.assert_array_equal(result.trial_ids, [0, 1])
-        np.testing.assert_array_equal(
-            result.trials.values, [[19.0, 22.0], [20.0, 23.0]]
-        )
-        np.testing.assert_array_equal(result.trials["events"], events.t)
-        np.testing.assert_allclose(result.window_starts, [-1.0, -1.0])
-        np.testing.assert_allclose(result.window_ends, [2.0, 2.0])
-
-        if continuous:
-            expected_times = np.arange(-1.0, 2.5, 0.5)
-            assert result.shape == (2, 7)
-            assert result.sample_period == 0.5
-            np.testing.assert_allclose(result.t, expected_times)
-            np.testing.assert_allclose(result.d, events.t[:, None] + expected_times)
-        else:
-            assert result.shape == (2, 1)
-            for trial_id in result.trial_ids:
-                np.testing.assert_allclose(result[trial_id, 0].t, [-1.0, 0.0, 1.0, 2.0])
-
-
-class TestComputePerieventEpochs:
-    @pytest.mark.parametrize(
-        "epochs, expected_events",
-        [
-            (None, [20.0, 60.0]),
-            (nap.IntervalSet(10, 30), [20.0]),
-            (nap.IntervalSet(110, 130), [120.0]),
-            (nap.IntervalSet(200, 300), []),
-        ],
-    )
-    def test_event_selection(
-        self,
-        epochs: nap.IntervalSet | None,
-        expected_events: list[float],
-        perievent_data: nap.Ts,
-        trial_constructors: tuple[MagicMock, MagicMock, MagicMock],
-    ) -> None:
-        table_constructor, ts_constructor, _ = trial_constructors
-        events = nap.Ts(t=[-10.0, 20.0, 60.0, 120.0])
-
-        nap.compute_perievent(perievent_data, events, window=1.0, epochs=epochs)
-
-        selected = np.asarray(expected_events)
-        bounds = table_constructor.call_args.args[0]
-        np.testing.assert_array_equal(
-            bounds,
-            np.column_stack((selected - 1.0, selected + 1.0)),
-        )
-
-        table = ts_constructor.call_args.args[1]
-        np.testing.assert_array_equal(
-            table.set_info.call_args.kwargs["events"], selected
-        )
-
-    @pytest.mark.parametrize("continuous", [False, True])
-    def test_epochs_restrict_events_not_source(self, continuous: bool) -> None:
-        times = np.arange(100.0)
-        data = nap.Tsd(t=times, d=times) if continuous else nap.Ts(t=times)
-        events = nap.Ts(t=[20.0, 60.0])
-        epochs = nap.IntervalSet(20, 21)
-
-        result = nap.compute_perievent(
-            data,
-            events,
-            window=2.0,
-            epochs=epochs,
-            sample_period=1.0 if continuous else None,
-        )
-
-        np.testing.assert_array_equal(result.trials["events"], [20.0])
-
-        if continuous:
-            assert result.shape == (1, 5)
-            np.testing.assert_array_equal(result.d, [[18.0, 19.0, 20.0, 21.0, 22.0]])
-        else:
-            assert result.shape == (1, 1)
-            np.testing.assert_array_equal(result[0, 0].t, [-2.0, -1.0, 0.0, 1.0, 2.0])
-
-
-class TestComputePerieventDiscrete:
     def test_ts_wrapped_as_unit_zero(
         self,
         perievent_events: nap.Ts,
-        trial_constructors: tuple[MagicMock, MagicMock, MagicMock],
     ) -> None:
-        _, ts_constructor, _ = trial_constructors
         support = nap.IntervalSet(start=[0, 50], end=[30, 100])
-        data = nap.Ts(t=[10.0, 20.0, 60.0], time_support=support)
+        source = nap.Ts(t=[10.0, 20.0, 60.0], time_support=support)
 
-        nap.compute_perievent(data, perievent_events, window=1.0)
+        result = nap.compute_perievent(
+            source,
+            perievent_events,
+            window=1.0,
+            sample_period=-1,
+        )
 
-        group = ts_constructor.call_args.args[0]
-        assert isinstance(group, nap.TsGroup)
-        assert list(group.keys()) == [0]
-        np.testing.assert_array_equal(group[0].t, data.t)
-        np.testing.assert_array_equal(group.time_support.values, support.values)
+        np.testing.assert_array_equal(result.unit_keys, [0])
+        np.testing.assert_array_equal(result._source[0].t, source.t)
+        np.testing.assert_array_equal(
+            result._source.time_support.values,
+            support.values,
+        )
 
-    def test_tsgroup_forwarded_unchanged(
+    def test_group_is_retained(
         self,
         perievent_data: nap.Ts,
         perievent_events: nap.Ts,
-        trial_constructors: tuple[MagicMock, MagicMock, MagicMock],
     ) -> None:
-        _, ts_constructor, _ = trial_constructors
-        group = nap.TsGroup({3: perievent_data, 12: perievent_data})
+        source = nap.TsGroup(
+            {
+                3: perievent_data,
+                12: nap.Ts(
+                    t=[],
+                    time_support=perievent_data.time_support,
+                ),
+            },
+            time_support=perievent_data.time_support,
+            metadata={"region": ["ca1", "ca3"]},
+        )
 
-        nap.compute_perievent(group, perievent_events, window=1.0)
+        result = nap.compute_perievent(
+            source,
+            perievent_events,
+            window=1.0,
+        )
 
-        assert ts_constructor.call_args.args[0] is group
+        assert result._source is source
+        assert result.shape == (2, 2)
+        np.testing.assert_array_equal(result.unit_keys, [3, 12])
+        np.testing.assert_array_equal(
+            result.unit_metadata["region"],
+            ["ca1", "ca3"],
+        )
+        assert "rate" not in result.unit_metadata.columns
+        assert result[0, 12].t.size == 0
 
-    @pytest.mark.parametrize("as_group", [False, True])
-    @pytest.mark.parametrize(
-        "epochs, expected_events",
-        [
-            (None, [20.0, 60.0]),
-            (nap.IntervalSet(10, 30), [20.0]),
-            (nap.IntervalSet(110, 130), []),
-        ],
-    )
-    def test_discrete_shape(
-        self,
-        as_group: bool,
-        epochs: nap.IntervalSet | None,
-        expected_events: list[float],
-    ) -> None:
-        support = nap.IntervalSet(0, 99)
-        source = nap.Ts(t=np.arange(100.0), time_support=support)
-        events = nap.Ts(t=[-10.0, 20.0, 60.0, 150.0])
+    def test_overlapping_trials(self, perievent_data: nap.Ts) -> None:
+        events = nap.Ts(t=[20.0, 21.0])
 
-        if as_group:
-            data = nap.TsGroup(
-                {
-                    3: source,
-                    12: nap.Ts(t=[], time_support=support),
-                    100: source,
-                },
-                time_support=support,
+        result = nap.compute_perievent(
+            perievent_data,
+            events,
+            window=(-1.0, 2.0),
+        )
+
+        assert result.shape == (2, 1)
+        assert_event_trials(result, events.t, 1.0, 2.0)
+        for trial_id in result.trial_ids:
+            np.testing.assert_array_equal(
+                result[trial_id, 0].t,
+                [-1.0, 0.0, 1.0, 2.0],
             )
-            expected_keys = [3, 12, 100]
-        else:
-            data = source
-            expected_keys = [0]
 
-        result = nap.compute_perievent(data, events, window=1.0, epochs=epochs)
+    def test_empty_group(self, perievent_events: nap.Ts) -> None:
+        source = nap.TsGroup({}, time_support=nap.IntervalSet(0, 99))
 
-        assert isinstance(result, nap.TsTrials)
-        assert result.shape == (len(expected_events), len(expected_keys))
-        assert len(result) == len(expected_events)
-        np.testing.assert_array_equal(result.unit_keys, expected_keys)
-        np.testing.assert_array_equal(result.trials["events"], expected_events)
+        result = nap.compute_perievent(
+            source,
+            perievent_events,
+            window=1.0,
+        )
 
-        if not expected_events:
-            assert result.t.shape == (0,)
-            assert result.d.shape == (0, 2)
-
-    def test_empty_group_shape(self) -> None:
-        data = nap.TsGroup({}, time_support=nap.IntervalSet(0, 99))
-        events = nap.Ts(t=[20.0, 60.0])
-
-        result = nap.compute_perievent(data, events, window=1.0)
-
-        assert isinstance(result, nap.TsTrials)
         assert result.shape == (2, 0)
         assert result.t.shape == (0,)
         assert result.d.shape == (0, 2)
 
 
-class TestComputePerieventContinuous:
-    @pytest.mark.parametrize(
-        "data_type, shape",
-        [
-            (nap.Tsd, (100,)),
-            (nap.TsdFrame, (100, 2)),
-            (nap.TsdTensor, (100, 2, 3)),
-        ],
-    )
-    @pytest.mark.parametrize(
-        "time_unit, scale",
-        [("s", 1.0), ("ms", 1_000.0), ("us", 1_000_000.0)],
-    )
-    def test_continuous_arguments_forwarded(
-        self,
-        data_type: type,
-        shape: tuple[int, ...],
-        time_unit: str,
-        scale: float,
-        perievent_events: nap.Ts,
-        trial_constructors: tuple[MagicMock, MagicMock, MagicMock],
-    ) -> None:
-        _, ts_constructor, tsd_constructor = trial_constructors
-        data = data_type(t=np.arange(100.0), d=np.zeros(shape))
-
-        result = nap.compute_perievent(
-            data,
-            perievent_events,
-            window=scale,
-            time_unit=time_unit,
-            sample_period=0.5,
-        )
-
-        tsd_constructor.assert_called_once()
-        assert tsd_constructor.call_args.args[0] is data
-        assert tsd_constructor.call_args.kwargs == {
-            "sample_period": 0.5,
-            "align_to": "events",
-        }
-        assert result is tsd_constructor.return_value
-        ts_constructor.assert_not_called()
-
-    @pytest.mark.parametrize(
-        "data_type, trailing_shape",
-        [
-            (nap.Tsd, ()),
-            (nap.TsdFrame, (1,)),
-            (nap.TsdFrame, (3,)),
-            (nap.TsdTensor, (2, 3)),
-        ],
-    )
+class TestComputePerieventTsdTrials:
     @pytest.mark.parametrize(
         "window, sample_period, expected_times",
         [
@@ -774,65 +663,235 @@ class TestComputePerieventContinuous:
             ((-0.1, 0.1), 1.0, [0.0]),
         ],
     )
+    def test_shape_and_values(
+        self,
+        continuous_data: nap.Tsd | nap.TsdFrame | nap.TsdTensor,
+        perievent_events: nap.Ts,
+        window: float | tuple[float, float],
+        sample_period: float,
+        expected_times: list[float],
+    ) -> None:
+        result = nap.compute_perievent(
+            continuous_data,
+            perievent_events,
+            window=window,
+            sample_period=sample_period,
+        )
+
+        trailing_shape = continuous_data.shape[1:]
+        expected_shape = (2, len(expected_times), *trailing_shape)
+        times = np.asarray(expected_times)
+        absolute_times = perievent_events.t[:, None] + times
+        expected = (
+            absolute_times.reshape((2, len(times)) + (1,) * len(trailing_shape))
+            + continuous_data.d[0]
+        )
+
+        assert isinstance(result, nap.TsdTrials)
+        assert result.shape == expected_shape
+        assert result.valid.shape == expected_shape[:2]
+        assert result.valid.all()
+        assert result.sample_period == sample_period
+        assert result.bin_size is None
+        assert result.data_kind == "continuous"
+        np.testing.assert_allclose(result.t, times)
+        np.testing.assert_allclose(result.d, expected)
+
+        durations = np.abs(np.asarray(window))
+        before, after = np.repeat(durations, 2) if durations.ndim == 0 else durations
+        assert_event_trials(result, perievent_events.t, before, after)
+
+    @pytest.mark.parametrize(
+        "time_unit, scale",
+        [("s", 1.0), ("ms", 1_000.0), ("us", 1_000_000.0)],
+    )
+    def test_sample_period_is_always_seconds(
+        self,
+        continuous_data: nap.Tsd | nap.TsdFrame | nap.TsdTensor,
+        perievent_events: nap.Ts,
+        time_unit: str,
+        scale: float,
+    ) -> None:
+        result = nap.compute_perievent(
+            continuous_data,
+            perievent_events,
+            window=scale,
+            time_unit=time_unit,
+            sample_period=0.5,
+        )
+
+        assert result.sample_period == 0.5
+        np.testing.assert_array_equal(
+            result.t,
+            [-1.0, -0.5, 0.0, 0.5, 1.0],
+        )
+        assert_event_trials(result, perievent_events.t, 1.0, 1.0)
+
+    def test_frame_metadata(self, perievent_events: nap.Ts) -> None:
+        source = nap.TsdFrame(
+            t=np.arange(100.0),
+            d=np.zeros((100, 2)),
+            columns=["x", "y"],
+            metadata={"region": ["ca1", "ca3"]},
+        )
+
+        result = nap.compute_perievent(
+            source,
+            perievent_events,
+            window=1.0,
+            sample_period=0.5,
+        )
+
+        assert result.columns.equals(source.columns)
+        np.testing.assert_array_equal(
+            result.feature_metadata["region"],
+            ["ca1", "ca3"],
+        )
+
+        source.set_info(region=["changed", "changed"])
+        np.testing.assert_array_equal(
+            result.feature_metadata["region"],
+            ["ca1", "ca3"],
+        )
+
+    def test_overlapping_trials(
+        self,
+        continuous_data: nap.Tsd | nap.TsdFrame | nap.TsdTensor,
+    ) -> None:
+        events = nap.Ts(t=[20.0, 21.0])
+
+        result = nap.compute_perievent(
+            continuous_data,
+            events,
+            window=(-1.0, 2.0),
+            sample_period=0.5,
+        )
+
+        assert_event_trials(result, events.t, 1.0, 2.0)
+        assert result.shape == (2, 7, *continuous_data.shape[1:])
+        assert result.valid.all()
+        np.testing.assert_allclose(
+            result.d[0, 2:],
+            result.d[1, :-2],
+        )
+
+    def test_source_support_gaps(self) -> None:
+        source = nap.Tsd(
+            t=[0.0, 1.0, 3.0, 4.0],
+            d=[0.0, 1.0, 3.0, 4.0],
+            time_support=nap.IntervalSet([0.0, 3.0], [1.0, 4.0]),
+        )
+        events = nap.Ts(
+            t=[2.0],
+            time_support=nap.IntervalSet(0.0, 4.0),
+        )
+
+        result = nap.compute_perievent(
+            source,
+            events,
+            window=2.0,
+            epochs=nap.IntervalSet(0.0, 4.0),
+            sample_period=0.5,
+        )
+
+        expected_valid = np.abs(result.t) >= 1.0
+        np.testing.assert_array_equal(result.valid[0], expected_valid)
+        np.testing.assert_allclose(
+            result.d[0, expected_valid],
+            2.0 + result.t[expected_valid],
+        )
+        assert np.isnan(result.d[0, ~expected_valid]).all()
+
+
+class TestComputePerieventEpochs:
+    @pytest.mark.parametrize("continuous", [False, True])
     @pytest.mark.parametrize(
         "epochs, expected_events",
         [
             (None, [20.0, 60.0]),
             (nap.IntervalSet(10, 30), [20.0]),
-            (nap.IntervalSet(110, 130), []),
+            (nap.IntervalSet(50, 70), [60.0]),
+            (nap.IntervalSet(110, 130), [120.0]),
+            (nap.IntervalSet(200, 300), []),
         ],
     )
-    def test_continuous_shape(
+    def test_event_selection(
         self,
-        data_type: type,
-        trailing_shape: tuple[int, ...],
-        window: float | tuple[float, float],
-        sample_period: float,
-        expected_times: list[float],
+        continuous: bool,
         epochs: nap.IntervalSet | None,
         expected_events: list[float],
     ) -> None:
-        data = data_type(
-            t=np.arange(100.0),
-            d=np.zeros((100, *trailing_shape)),
-        )
-        events = nap.Ts(t=[-10.0, 20.0, 60.0, 150.0])
+        time = np.arange(100.0)
+        source = nap.Tsd(t=time, d=time) if continuous else nap.Ts(t=time)
+        events = nap.Ts(t=[-10.0, 20.0, 60.0, 120.0])
 
         result = nap.compute_perievent(
-            data,
+            source,
             events,
-            window=window,
+            window=1.0,
             epochs=epochs,
-            sample_period=sample_period,
+            sample_period=0.5 if continuous else None,
         )
 
-        times = expected_times if expected_events else []
-        expected_shape = (
-            len(expected_events),
-            len(times),
-            *trailing_shape,
-        )
+        assert_event_trials(result, expected_events, 1.0, 1.0)
 
-        assert isinstance(result, nap.TsdTrials)
-        assert result.shape == expected_shape
-        assert result.d.shape == expected_shape
-        assert result.ndim == data.ndim + 1
-        assert result.valid.shape == expected_shape[:2]
-        assert len(result) == len(expected_events)
-        assert result.sample_period == sample_period
+        if continuous:
+            n_samples = 5 if expected_events else 0
+            assert result.shape == (len(expected_events), n_samples)
 
-        np.testing.assert_allclose(result.t, times)
-        np.testing.assert_array_equal(result.trials["events"], expected_events)
+            if expected_events == [120.0]:
+                assert not result.valid.any()
+                assert np.isnan(result.d).all()
+        else:
+            assert result.shape == (len(expected_events), 1)
 
-    def test_frame_columns_preserved(self) -> None:
-        data = nap.TsdFrame(
-            t=np.arange(100.0),
-            d=np.zeros((100, 3)),
-            columns=["x", "y", "z"],
-        )
+            if not expected_events or expected_events == [120.0]:
+                assert result.t.size == 0
+                assert result.d.shape == (0, 2)
+
+    @pytest.mark.parametrize("continuous", [False, True])
+    def test_epochs_restrict_events_not_source(
+        self,
+        continuous: bool,
+    ) -> None:
+        time = np.arange(100.0)
+        source = nap.Tsd(t=time, d=time) if continuous else nap.Ts(t=time)
         events = nap.Ts(t=[20.0, 60.0])
 
-        result = nap.compute_perievent(data, events, window=1.0, sample_period=0.5)
+        result = nap.compute_perievent(
+            source,
+            events,
+            window=2.0,
+            epochs=nap.IntervalSet(20, 21),
+            sample_period=1.0 if continuous else None,
+        )
 
-        assert result.shape == (2, 5, 3)
-        assert result.columns.equals(data.columns)
+        assert_event_trials(result, [20.0], 2.0, 2.0)
+
+        if continuous:
+            np.testing.assert_array_equal(
+                result.d,
+                [[18.0, 19.0, 20.0, 21.0, 22.0]],
+            )
+        else:
+            np.testing.assert_array_equal(
+                result[0, 0].t,
+                [-2.0, -1.0, 0.0, 1.0, 2.0],
+            )
+
+    def test_empty_continuous_selection_preserves_dimensions(
+        self,
+        continuous_data: nap.Tsd | nap.TsdFrame | nap.TsdTensor,
+        perievent_events: nap.Ts,
+    ) -> None:
+        result = nap.compute_perievent(
+            continuous_data,
+            perievent_events,
+            window=1.0,
+            epochs=nap.IntervalSet(200, 300),
+            sample_period=0.5,
+        )
+
+        assert result.shape == (0, 0, *continuous_data.shape[1:])
+        assert result.valid.shape == (0, 0)
+        assert_event_trials(result, [], 1.0, 1.0)

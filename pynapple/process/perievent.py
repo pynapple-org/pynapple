@@ -377,7 +377,7 @@ def compute_perievent(
             └─────────────────────────────────┘
     <BLANKLINE>
     align: 'events', duration: 1 sec
-    unbinned, shape: (trial: 2, unit: 1), 5 timestamps, size: 120B
+    unbinned, shape: (trial: 2, unit: 1)
 
     Align multiple units using an asymmetric window in milliseconds:
 
@@ -400,7 +400,7 @@ def compute_perievent(
             └─────────────────────────────────┘
     <BLANKLINE>
     align: 'events', duration: 1.5 sec
-    unbinned, shape: (trial: 2, unit: 2), 7 timestamps, size: 168B
+    unbinned, shape: (trial: 2, unit: 2)
 
     Align a continuous signal with an explicit sampling interval:
 
