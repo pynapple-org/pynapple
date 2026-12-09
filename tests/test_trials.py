@@ -325,6 +325,34 @@ class TestTrialMetadata:
         assert result.get_info("condition").tolist() == ["b", "c", "a"]
 
     @pytest.mark.parametrize("kind", ["timestamps", "sampled"])
+    def test_intervalset_identifiers(
+        self,
+        kind: str,
+        spike_source: nap.TsGroup,
+    ) -> None:
+        intervals = nap.IntervalSet(
+            start=[0.0, 2.0, 4.0],
+            end=[1.0, 3.0, 5.0],
+            metadata={"condition": ["a", "b", "c"]},
+        )[[0, 2]]
+
+        result = make_trials(kind, spike_source, intervals)
+
+        np.testing.assert_array_equal(result.trial_ids, intervals.index)
+        np.testing.assert_array_equal(result.metadata.index, intervals.index)
+        assert result.get_info("condition").tolist() == ["a", "c"]
+
+        last_id = intervals.index[-1]
+        selected = result[[last_id]]
+
+        np.testing.assert_array_equal(selected.trial_ids, [last_id])
+        assert selected.get_info("condition").tolist() == ["c"]
+        np.testing.assert_array_equal(
+            result.groupby("condition")["c"].trial_ids,
+            [last_id],
+        )
+
+    @pytest.mark.parametrize("kind", ["timestamps", "sampled"])
     def test_interval_metadata_override_and_copy(
         self,
         kind: str,

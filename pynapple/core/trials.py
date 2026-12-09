@@ -334,9 +334,14 @@ class _TrialMetadataMixin:
         if metadata is not None:
             columns.update(dict(metadata))
 
+        ids = (
+            np.asarray(intervals.index)
+            if intervals is not None
+            else np.arange(len(bounds))
+        )
         order = np.argsort(bounds[:, 0], kind="stable")
         self._trial_bounds = bounds[order]
-        self._trial_ids = order.copy()
+        self._trial_ids = ids[order].copy()
         self._trial_metadata = _Metadata(self._trial_ids)
 
         ordered = {}
@@ -771,7 +776,7 @@ class TsTrials(_TrialMetadataMixin):
     def _materialize_events(
         self,
     ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-        """Collect parallel event arrays without sorting."""
+        """Collect events sorted by aligned time, trial position, and unit key."""
         parts = list(self._iter_trial_events())
         if not parts:
             return (
@@ -781,7 +786,8 @@ class TsTrials(_TrialMetadataMixin):
             )
 
         times, trials, units = (np.concatenate(arrays) for arrays in zip(*parts))
-        return times, trials, units
+        order = np.lexsort((self.unit_keys[units], trials, times))
+        return times[order], trials[order], units[order]
 
     @property
     def timestamps(self) -> np.ndarray:
