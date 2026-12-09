@@ -464,7 +464,7 @@ def compute_perievent(
             └─────────────────────────────────┘
     <BLANKLINE>
     align: 'events', duration: 1 sec
-    unbinned, shape: (trial: 1, unit: 1), 3 timestamps, size: 72B
+    unbinned, shape: (trial: 1, unit: 1)
     """
 
     if not isinstance(
