@@ -136,7 +136,7 @@ Spike times of a units table (`data['units']`) are lazy-loaded as well. Accessin
 A selection gives a regular `TsGroup` in memory. To work several times on the same units or the same epochs, select them once and keep the result:
 
 ```python
-units = data['units']
+units = data["units"]
 spikes = units[[0, 1]]  # reads only units 0 and 1
 spikes_ep = units.restrict(ep)  # keeps only the spikes in ep
 ```
