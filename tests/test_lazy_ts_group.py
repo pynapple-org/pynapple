@@ -289,6 +289,7 @@ OPERATIONS = {
     "to_tsd(metadata)": lambda g: g.to_tsd("rate"),
     "subsample": lambda g: g.subsample(0.5, seed=1),
     "copy": lambda g: g.copy(),
+    "load_in_memory": lambda g: g.load_in_memory(),
     "pickle": lambda g: pickle.loads(pickle.dumps(g)),
     "save": save_and_load,
     "merge": lambda g: g.merge(other_group(g), ignore_metadata=True),
@@ -1053,3 +1054,19 @@ def test_metadata_index_without_keys():
 def test_from_arrays_errors(make, message):
     with pytest.raises(ValueError, match=message):
         make()
+
+
+def test_load_in_memory(make_lazy) -> None:
+    lazy = make_lazy(SPIKES)
+    loaded = lazy.load_in_memory()
+
+    assert type(loaded) is nap.TsGroup
+    assert type(lazy) is _LazyTsGroup
+    assert loaded is not lazy
+    assert loaded.load_in_memory() is loaded
+
+    lazy._source.close()
+
+    assert_same(loaded, make_eager(SPIKES))
+    with pytest.raises(RuntimeError, match="The file is closed"):
+        lazy.load_in_memory()
