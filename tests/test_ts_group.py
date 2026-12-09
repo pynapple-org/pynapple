@@ -11,6 +11,7 @@ import pandas as pd
 import pytest
 
 import pynapple as nap
+from pynapple.core.utils import _deserialize_metadata
 
 
 @pytest.fixture
@@ -897,15 +898,15 @@ class TestTsGroup1:
         tsgroup.save("tsgroup2")
         assert "tsgroup2.npz" in [f.name for f in Path(".").iterdir()]
 
-        file = np.load("tsgroup.npz", allow_pickle=True)
+        file = np.load("tsgroup.npz", allow_pickle=False)
 
         keys = list(file.keys())
         for k in ["t", "d", "start", "end", "index", "_metadata"]:
             assert k in keys
 
-        metadata = pd.DataFrame.from_dict(file["_metadata"].item())
+        metadata = _deserialize_metadata(file["_metadata"].item())
         for k in ["meta", "meta2"]:
-            assert k in metadata.keys()
+            assert k in metadata
 
         times = []
         index = []
