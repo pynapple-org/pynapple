@@ -409,6 +409,18 @@ class _TrialMetadataMixin:
                 raise ValueError(
                     f"Metadata column {name!r} must have one value per trial."
                 )
+
+            if values.dtype.kind == "U":
+                values = values.astype(object)
+            elif values.dtype.kind == "O":
+                values = np.array(
+                    [
+                        str(value) if isinstance(value, np.str_) else value
+                        for value in values
+                    ],
+                    dtype=object,
+                )
+
             updates[name] = values.copy()
 
         self._trial_metadata.update(updates)
