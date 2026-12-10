@@ -18,7 +18,6 @@ from .metadata_class import _Metadata
 from .time_index import TsIndex
 from .time_series import Ts, Tsd, TsdFrame, TsdTensor
 from .ts_group import TsGroup
-from .utils import _format_bytes
 
 REPR_WIDTH = 100
 REPR_COLUMN_GAP = 2
@@ -1982,7 +1981,6 @@ class TsdTrials(_TrialMetadataMixin, NDArrayOperatorsMixin):
         sampling_label = (
             "bin_size" if self.data_kind == "count" else "sampling interval"
         )
-        nbytes = prod(self.shape) * self.dtype.itemsize
 
         return (
             f"{stack}\n\n"
@@ -1990,8 +1988,7 @@ class TsdTrials(_TrialMetadataMixin, NDArrayOperatorsMixin):
             f"{self._window_label()}: {self._window_summary()}, "
             f"{sampling_label}: {self._sample_size_summary()}\n"
             f"dtype: {self.dtype}, "
-            f"shape: {self._shape_axes()}, "
-            f"size: {_format_bytes(nbytes)}"
+            f"shape: {self._shape_axes()}"
         )
 
     def _sample_size_summary(self) -> str:

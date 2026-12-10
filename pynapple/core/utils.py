@@ -676,19 +676,6 @@ def take(array, idx):
     return out
 
 
-def _format_bytes(size: int) -> str:
-    """Return a compact decimal byte size."""
-    units = ("B", "kB", "MB", "GB", "TB")
-    value = float(size)
-
-    for unit in units:
-        if value < 1000 or unit == units[-1]:
-            return f"{value:g}{unit}"
-        value /= 1000
-
-    return f"{value:g}TB"
-
-
 def _serialize_metadata(metadata):
     """Serialize metadata arrays as JSON text without pickle."""
     encoded = {}
