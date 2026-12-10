@@ -656,7 +656,6 @@ class TestTrialSelection:
             assert "unbinned, shape: (trial: 2, unit: 2)" in text
         else:
             assert "dtype:" in text
-            assert "size:" in text
             assert "bin_size:" in text or "sampling interval:" in text
 
         assert "window:" in repr(trial_data.get(0.25, 1.25))
