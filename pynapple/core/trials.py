@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterator
 from inspect import signature
+from math import ceil, log, prod
 from typing import Any
 
 import numpy as np
@@ -9,6 +10,7 @@ import pandas as pd
 from numba import njit
 from numpy.lib.mixins import NDArrayOperatorsMixin
 from numpy.typing import ArrayLike
+from scipy.ndimage import convolve1d
 
 from ._core_functions import _restrict_arrays, _sort_merged
 from .interval_set import IntervalSet
@@ -1126,10 +1128,14 @@ class TsdTrials(_TrialMetadataMixin, NDArrayOperatorsMixin):
 
     Each interval defines a trial. Time zero marks the selected alignment
     reference, which defaults to the trial start.
-    Data are stored with axes ``(trial, time)`` for a scalar signal,
+    Data have axes ``(trial, time)`` for a scalar signal,
     ``(trial, time, feature)`` for a frame, or
     ``(trial, time, *tensor_shape)`` for tensor data.
     Shorter trials are padded with NaN.
+
+    Construction retains the source by reference without reading its values.
+    Selection remains lazy while both trial and time axes are retained.
+    Values are materialized on access and are read-only.
 
     ::
 
@@ -1149,14 +1155,15 @@ class TsdTrials(_TrialMetadataMixin, NDArrayOperatorsMixin):
     ----------
     source : Tsd, TsdFrame, or TsdTensor
         Source data containing at least two samples.
-        Values are resampled onto a uniform grid, with antialias filtering
-        when downsampling uniformly sampled source intervals.
-        Columns and column metadata are retained for a TsdFrame source.
+        Values are resampled onto a uniform grid when requested, with
+        antialias filtering when downsampling uniformly sampled source
+        intervals. The source is retained by reference.
+        Columns and column metadata are copied for a TsdFrame source.
         Tensor dimensions are positional and have no labels or metadata.
     trials : IntervalSet or array-like of shape (n_trials, 2)
         Trial intervals in the source recording time reference.
-        IntervalSet bounds and metadata are copied. Array rows contain start and
-        end times in seconds and may overlap. Rows are sorted stably by
+        IntervalSet bounds and metadata are copied. Array rows contain start
+        and end times in seconds and may overlap. Rows are sorted stably by
         start time, preserving original row positions as trial identifiers.
         Array input initially has no trial metadata.
     sample_period : float
@@ -1179,23 +1186,26 @@ class TsdTrials(_TrialMetadataMixin, NDArrayOperatorsMixin):
         Copy of trial metadata, indexed by original trial identifiers.
         Use ``set_info`` to add or update columns.
     trial_ids : numpy.ndarray
-        Original trial identifiers, preserved through selection.
+        Read-only original trial identifiers, preserved through selection.
     values : numpy.ndarray
-        Dense data with leading axes ``(trial, time)`` followed by any
-        feature or tensor dimensions.
+        Read-only dense data with leading axes ``(trial, time)`` followed
+        by any feature or tensor dimensions. For source-backed objects,
+        each access materializes the current selection without caching it.
     d : numpy.ndarray
         Alias for ``values``.
     t : numpy.ndarray
-        Shared aligned timestamps in seconds.
+        Read-only shared aligned timestamps in seconds.
     valid : numpy.ndarray
-        Boolean mask with shape ``(trial, time)`` indicating which
-        timestamps lie within the trial window and have source coverage.
-        Validity applies to all trailing dimensions and does not imply
-        that the corresponding values are finite.
+        Read-only boolean mask with shape ``(trial, time)`` indicating
+        which timestamps lie within the trial window and have source
+        coverage. Validity applies to all trailing dimensions and does
+        not imply that the corresponding values are finite.
     shape : tuple of int
-        Dimensions of the data array.
+        Dimensions of the aligned data, available without reading values.
     ndim : int
         Number of data dimensions, at least two.
+    dtype : numpy.dtype
+        Data type of the aligned values.
     columns : pandas.Index
         Feature names for three-dimensional data. Not available for
         scalar or higher-dimensional tensor trial data.
@@ -1217,24 +1227,30 @@ class TsdTrials(_TrialMetadataMixin, NDArrayOperatorsMixin):
         Alignment reference selected by ``align_to``. Data created by
         :meth:`TsTrials.count` inherit the timestamp object's alignment.
     window_starts, window_ends : numpy.ndarray
-        Current window boundaries for each trial, in aligned seconds.
+        Read-only current window boundaries for each trial, in aligned
+        seconds.
     durations : numpy.ndarray
-        Current window duration for each trial, in seconds.
+        Read-only current window duration for each trial, in seconds.
 
     Notes
     -----
-    Construction resamples source values onto a shared grid of integer
-    multiples of ``sample_period`` relative to the selected alignment
-    reference. The grid spans the earliest aligned trial start through
-    the latest aligned trial end. Samples outside an individual trial's
-    window are invalid and contain NaN. Trial endpoints are included only
-    when they lie on the grid, within numerical tolerance.
+    Construction plans a shared grid of integer multiples of
+    ``sample_period`` relative to the selected alignment reference.
+    The grid spans the earliest aligned trial start through the latest
+    aligned trial end. Samples outside an individual trial's window are
+    invalid and contain NaN. Trial endpoints are included only when they
+    lie on the grid, within numerical tolerance.
+
+    Timestamps, trial information, and the validity mask are held in
+    memory. Construction does not read source values or allocate the
+    aligned value matrix.
 
     Resampling is performed independently within each source time-support
     interval. The source sampling interval is estimated from the median
-    difference between consecutive timestamps. Sampling is considered
-    uniform when these differences match the estimate within a relative
-    tolerance of ``1e-6`` and an absolute tolerance of ``1e-12`` seconds.
+    difference between consecutive timestamps in that interval. Sampling
+    is considered uniform when these differences match the estimate
+    within a relative tolerance of ``1e-6`` and an absolute tolerance of
+    ``1e-12`` seconds.
 
     For uniformly sampled intervals, if ``sample_period`` exceeds the
     source sampling interval by more than a relative tolerance of ``1e-6``,
@@ -1242,14 +1258,29 @@ class TsdTrials(_TrialMetadataMixin, NDArrayOperatorsMixin):
     resampling. The filter has 0.05 dB passband ripple and a critical
     frequency of ``0.8 / ratio``, normalized to the source Nyquist
     frequency, where ``ratio = sample_period / source_sampling_interval``.
-    Forward-backward filtering gives zero phase shift. Short intervals
-    use reduced filter padding and may exhibit stronger boundary artifacts.
+    Forward-backward filtering gives zero phase shift.
+
+    Filtering reads a block covering the original trial and an automatic
+    context halo, clipped to the source time-support interval. Halo length
+    is conservatively estimated from the filter-pole decay, with a minimum
+    proportional to the downsampling ratio. This approximates filtering
+    the full support interval; it is not an exact equivalence or a
+    guaranteed error bound. Short support intervals may be read in full.
+    Short processing blocks use reduced filter padding and may exhibit
+    stronger boundary artifacts.
+
+    Filtering context remains anchored to the original trial boundaries
+    after selection. Selecting a smaller time window therefore does not
+    change the definition of retained values. Overlapping trials may
+    differ slightly at the same absolute timestamp because their filtering
+    blocks differ.
 
     Filtered values are linearly interpolated onto the exact trial grid.
     This supports noninteger sampling ratios and trial starts between
     source timestamps. With an integer ratio and matching grid origins,
-    this is equivalent to selecting every ``ratio``-th filtered sample.
-    Note that interpolation will be incorrect for circular data.
+    this is equivalent to selecting every ``ratio``-th filtered sample
+    from the processing block. Interpolation is incorrect for circular
+    data.
 
     Equal-rate sampling, upsampling, and irregularly sampled source
     intervals use linear interpolation without antialias filtering.
@@ -1261,7 +1292,7 @@ class TsdTrials(_TrialMetadataMixin, NDArrayOperatorsMixin):
     coordinate. Source NaNs are not removed or filled. Without filtering,
     evaluating a source NaN or interpolating between samples with a NaN
     endpoint produces NaN. With filtering, a source NaN can propagate
-    throughout its trailing coordinate within that source support interval.
+    throughout its trailing coordinate within the processing block.
 
     Filtering and interpolation may use source samples outside the trial
     boundaries, but never cross separate source time-support intervals.
@@ -1269,10 +1300,10 @@ class TsdTrials(_TrialMetadataMixin, NDArrayOperatorsMixin):
     from clipping numerical roundoff at the boundaries.
 
     All trial intervals are retained, including those partially or entirely
-    outside source coverage. The shared grid is determined by the aligned trial
-    boundaries, not by source coverage. Unavailable samples have
-    ``valid=False`` and contain NaN. Samples affected by source NaNs
-    remain valid but contain NaN.
+    outside source coverage. The shared grid is determined by the aligned
+    trial boundaries, not by source coverage. Unavailable samples have
+    ``valid=False`` and contain NaN. Samples affected by source NaNs remain
+    valid but contain NaN.
 
     Indexing follows the axis order ``(trial, time, ...)``.
     Trial scalar/list selectors use original trial identifiers.
@@ -1282,33 +1313,49 @@ class TsdTrials(_TrialMetadataMixin, NDArrayOperatorsMixin):
     Lists on different axes select independently rather than pairwise.
     Adding axes with ``None`` is not supported.
 
-    Selecting one trial returns a :class:`~pynapple.Tsd`,
-    :class:`~pynapple.TsdFrame`, or :class:`~pynapple.TsdTensor`,
-    depending on the remaining dimensions, with invalid samples removed.
+    Selecting one trial materializes an independent
+    :class:`~pynapple.Tsd`, :class:`~pynapple.TsdFrame`, or
+    :class:`~pynapple.TsdTensor`, depending on the remaining dimensions,
+    with invalid samples removed. These returned time-series objects
+    retain their normal mutability without affecting this object.
     Keeping both trial and time axes returns a :class:`TsdTrials`.
-    Selecting a single time position returns a NumPy array or scalar.
+    Selecting a single time position returns a read-only NumPy array
+    or a scalar.
 
     When slicing or reducing tensor dimensions leaves one trailing
     dimension, the result is frame-like and receives integer feature
     names and empty feature metadata.
 
-    Arithmetic and shape-preserving NumPy ufuncs retain the axes and
-    metadata. Supported NumPy reductions return different objects
-    depending on the reduced axes:
+    Arithmetic and shape-preserving NumPy ufuncs materialize their inputs
+    and return read-only, in-memory results with the axes and metadata.
+    Supported NumPy reductions return different objects depending on the
+    reduced axes:
 
     - Reducing the trial axis while retaining time returns a
       :class:`~pynapple.Tsd`, :class:`~pynapple.TsdFrame`, or
       :class:`~pynapple.TsdTensor`, depending on the remaining dimensions.
       Times invalid in every trial are omitted.
-    - Reducing only feature or tensor axes returns a
+    - Reducing only feature or tensor axes returns an in-memory
       :class:`TsdTrials` with the remaining dimensions.
     - Reducing the time axis or all axes returns a NumPy result.
-      Reductions over nonempty axes with ``keepdims=True`` also
-      return NumPy results.
+      Reductions over nonempty axes with ``keepdims=True`` also return
+      NumPy results.
 
-    Use ``np.asarray(data)`` to access the dense array for operations
-    that are not supported directly. Use :meth:`replace_data` to attach
-    transformed values to the existing trial and time axes.
+    Use ``np.asarray(data)`` to materialize the current selection for
+    operations that are not supported directly. Use :meth:`replace_data`
+    to attach transformed values to the existing trial and time axes.
+    Use :meth:`load_in_memory` to retain the aligned matrix and avoid
+    repeated source reads and resampling.
+
+    The representation reads only the first selected trial. Its reported
+    size is the logical size of the aligned matrix, not resident memory.
+
+    Source-backed access is read-only but is not a snapshot: changes to
+    source values can affect subsequent reads. Source shape, timestamps,
+    and time support must remain unchanged, and its backing store must
+    remain open. An object returned by :meth:`load_in_memory` is independent
+    of the source. Objects created by :meth:`TsTrials.count` are already
+    fully materialized.
 
     Examples
     --------
@@ -1345,7 +1392,7 @@ class TsdTrials(_TrialMetadataMixin, NDArrayOperatorsMixin):
     >>> data[1].d
     array([2. , 2.5])
 
-    Use a slice to retain the trial axis:
+    Use a slice to retain the trial axis without reading values:
 
     >>> data[1:].shape
     (1, 3)
@@ -1406,6 +1453,12 @@ class TsdTrials(_TrialMetadataMixin, NDArrayOperatorsMixin):
     True
     >>> average.shape
     (3, 2, 3)
+
+    Retain a selected aligned matrix in memory:
+
+    >>> loaded = data.get(0.0, 0.5).load_in_memory()
+    >>> loaded.values.flags.writeable
+    False
     """
 
     __array_priority__ = 1000
@@ -1419,21 +1472,18 @@ class TsdTrials(_TrialMetadataMixin, NDArrayOperatorsMixin):
         align_to: str = "start",
         metadata: pd.DataFrame | dict[str, ArrayLike] | None = None,
     ) -> None:
-
         if not isinstance(source, (Tsd, TsdFrame, TsdTensor)):
             raise TypeError("source must be a Tsd, TsdFrame, or TsdTensor.")
 
         self._init_trials(trials, metadata)
         references = self._alignment_times(align_to)
-
-        starts = self.start
-        ends = self.end
+        self._freeze_trials()
 
         sample_period = float(sample_period)
         if not np.isfinite(sample_period) or sample_period <= 0:
             raise ValueError("sample_period must be finite and positive.")
 
-        timestamps = np.asarray(source.t, dtype=float)
+        timestamps = np.array(source.t, dtype=float, copy=True)
         if len(timestamps) < 2:
             raise ValueError("source must contain at least two samples.")
         if not np.isfinite(timestamps).all() or np.any(np.diff(timestamps) <= 0):
@@ -1444,29 +1494,312 @@ class TsdTrials(_TrialMetadataMixin, NDArrayOperatorsMixin):
         self.sample_period = sample_period
         self.bin_size = None
         self.data_kind = "continuous"
-
         self.alignment = align_to
+        self._windowed = False
 
-        self.window_starts = starts - references
-        self.window_ends = ends - references
-        self.durations = ends - starts
+        self._source = source
+        self._values = None
+        self._references = self._readonly(references)
+        self._source_timestamps = self._readonly(timestamps)
+        self._source_intervals = self._plan_source_intervals(
+            timestamps,
+            source.time_support,
+            sample_period,
+        )
+        self._source_selectors = tuple(
+            self._readonly(np.arange(size, dtype=np.int64)) for size in source.shape[1:]
+        )
 
-        if isinstance(source, TsdFrame):
-            self.feature_names = pd.Index(source.columns)
-            self.feature_metadata = _copy_metadata(source)
+        self._window_starts = self._readonly(self.start - references)
+        self._window_ends = self._readonly(self.end - references)
+        self._durations = self._readonly(self.end - self.start)
+
+        tolerance = self._time_tolerance()
+        if len(self.trial_ids):
+            first = int(np.ceil((self.window_starts.min() - tolerance) / sample_period))
+            last = int(np.floor((self.window_ends.max() + tolerance) / sample_period))
+            time = np.arange(first, last + 1) * sample_period
         else:
+            time = np.empty(0, dtype=float)
+
+        self._set_time(time)
+        self._shape = (
+            len(self.trial_ids),
+            len(self._time),
+            *source.shape[1:],
+        )
+        self._dtype = np.dtype(np.result_type(source.dtype, float))
+        self._valid = self._readonly(self._compute_valid())
+
+        self._set_features(
+            pd.Index(source.columns) if isinstance(source, TsdFrame) else None,
+            _copy_metadata(source) if isinstance(source, TsdFrame) else None,
+        )
+
+    @staticmethod
+    def _readonly(values: np.ndarray) -> np.ndarray:
+        """Copy values into read-only storage."""
+        result = np.array(values, copy=True)
+        result.setflags(write=False)
+        return result
+
+    @staticmethod
+    def _readonly_view(values: np.ndarray) -> np.ndarray:
+        """Expose a read-only view."""
+        result = values.view()
+        result.setflags(write=False)
+        return result
+
+    def _freeze_trials(self) -> None:
+        """Protect copied trial identifiers and bounds."""
+        self._trial_ids.setflags(write=False)
+        self._trial_bounds.setflags(write=False)
+
+    def _set_time(self, time: np.ndarray) -> None:
+        self._time = TsIndex(np.array(time, dtype=float, copy=True))
+        self._time.setflags(write=False)
+
+    def _set_features(
+        self,
+        names: pd.Index | None,
+        metadata: _Metadata | None,
+    ) -> None:
+        if self.ndim != 3:
             self.feature_names = None
             self.feature_metadata = None
+            return
 
-        self.values, self.time, self.valid = self._align_source(
-            timestamps=timestamps,
-            source_values=np.asarray(source.d),
-            references=references,
-            window_starts=self.window_starts,
-            window_ends=self.window_ends,
-            sample_period=sample_period,
-            time_support=source.time_support,
+        self.feature_names = (
+            pd.RangeIndex(self.shape[2]) if names is None else names.copy()
         )
+        self.feature_metadata = (
+            _Metadata(self.feature_names) if metadata is None else metadata.copy()
+        )
+
+    def _time_tolerance(self) -> float:
+        period = self.sample_period
+        return max(
+            abs(period) * 1e-6 if period is not None else 0.0,
+            np.finfo(float).eps * 32,
+        )
+
+    @staticmethod
+    def _plan_source_intervals(
+        timestamps: np.ndarray,
+        time_support: IntervalSet,
+        sample_period: float,
+    ) -> tuple[tuple[int, int, np.ndarray | None, int], ...]:
+        """Plan support ranges, filters, and automatic halos."""
+        from scipy import signal
+
+        intervals = []
+
+        for start, end in zip(time_support.start, time_support.end):
+            left = int(np.searchsorted(timestamps, start, side="left"))
+            right = int(np.searchsorted(timestamps, end, side="right"))
+            if left == right:
+                continue
+
+            sos = None
+            halo = 0
+
+            if right - left > 1:
+                differences = np.diff(timestamps[left:right])
+                source_period = float(np.median(differences))
+                uniform = np.allclose(
+                    differences,
+                    source_period,
+                    rtol=1e-6,
+                    atol=1e-12,
+                )
+                ratio = sample_period / source_period
+
+                if uniform and ratio > 1.0 + 1e-6:
+                    sos = signal.cheby1(
+                        8,
+                        0.05,
+                        0.8 / ratio,
+                        output="sos",
+                    )
+                    radius = max(
+                        float(np.max(np.abs(np.roots(section[3:])))) for section in sos
+                    )
+                    radius = np.clip(
+                        radius,
+                        np.finfo(float).tiny,
+                        1.0 - np.finfo(float).eps,
+                    )
+                    settling = ceil(log(1e-12) / log(float(radius)))
+                    padding = 3 * (2 * len(sos) + 1)
+                    halo = max(ceil(64 * ratio), 2 * settling, padding)
+
+            intervals.append((left, right, sos, halo))
+
+        return tuple(intervals)
+
+    def _compute_valid(self) -> np.ndarray:
+        """Compute temporal coverage without reading source values."""
+        valid = np.zeros(self.shape[:2], dtype=bool)
+        tolerance = self._time_tolerance()
+        timestamps = self._source_timestamps
+        time = self.t
+
+        for trial, reference in enumerate(self._references):
+            inside = (time >= self._window_starts[trial] - tolerance) & (
+                time <= self._window_ends[trial] + tolerance
+            )
+            absolute = reference + time
+
+            for left, right, _, _ in self._source_intervals:
+                valid[trial] |= (
+                    inside
+                    & (absolute >= timestamps[left] - tolerance)
+                    & (absolute <= timestamps[right - 1] + tolerance)
+                )
+
+        return valid
+
+    def _read_source_block(
+        self,
+        left: int,
+        right: int,
+    ) -> np.ndarray:
+        """Read basic slices, then apply remaining axis selections."""
+        keys = [slice(left, right)]
+        selections = []
+
+        for selector in self._source_selectors:
+            if isinstance(selector, int):
+                keys.append(selector)
+                continue
+
+            first = int(selector.min())
+            stop = int(selector.max()) + 1
+            keys.append(slice(first, stop))
+            selections.append((selector - first, stop - first))
+
+        values = np.asarray(self._source.values[tuple(keys)])
+
+        for axis, (positions, size) in enumerate(selections, start=1):
+            if len(positions) != size or not np.array_equal(
+                positions,
+                np.arange(size),
+            ):
+                values = np.take(values, positions, axis=axis)
+
+        return values
+
+    def _read_selection(self) -> np.ndarray:
+        """Materialize selected aligned values one trial at a time."""
+        from scipy import signal
+
+        values = np.full(self.shape, np.nan, dtype=self.dtype)
+        if not values.size or not self._valid.any():
+            return values
+
+        timestamps = self._source_timestamps
+        tolerance = self._time_tolerance()
+        n_features = prod(self.shape[2:])
+        output = values.reshape(self.shape[0], self.shape[1], n_features)
+        time = self.t
+
+        for trial, reference in enumerate(self._references):
+            if not self._valid[trial].any():
+                continue
+
+            absolute = reference + time
+
+            for left, right, sos, halo in self._source_intervals:
+                available = (
+                    self._valid[trial]
+                    & (absolute >= timestamps[left] - tolerance)
+                    & (absolute <= timestamps[right - 1] + tolerance)
+                )
+                if not available.any():
+                    continue
+
+                query = np.clip(
+                    absolute[available],
+                    timestamps[left],
+                    timestamps[right - 1],
+                )
+
+                if sos is None:
+                    block_left = max(
+                        left,
+                        int(
+                            np.searchsorted(
+                                timestamps,
+                                query.min(),
+                                side="right",
+                            )
+                        )
+                        - 1,
+                    )
+                    block_right = min(
+                        right,
+                        int(
+                            np.searchsorted(
+                                timestamps,
+                                query.max(),
+                                side="left",
+                            )
+                        )
+                        + 1,
+                    )
+                else:
+                    start, end = self._trial_bounds[trial]
+                    block_left = max(
+                        left,
+                        int(
+                            np.searchsorted(
+                                timestamps,
+                                start - tolerance,
+                                side="right",
+                            )
+                        )
+                        - 1
+                        - halo,
+                    )
+                    block_right = min(
+                        right,
+                        int(
+                            np.searchsorted(
+                                timestamps,
+                                end + tolerance,
+                                side="left",
+                            )
+                        )
+                        + 1
+                        + halo,
+                    )
+
+                source_time = timestamps[block_left:block_right]
+                source_data = self._read_source_block(
+                    block_left,
+                    block_right,
+                ).reshape(len(source_time), n_features)
+
+                if sos is not None:
+                    padlen = min(
+                        3 * (2 * len(sos) + 1),
+                        len(source_time) - 1,
+                    )
+                    source_data = signal.sosfiltfilt(
+                        sos,
+                        source_data,
+                        axis=0,
+                        padlen=padlen,
+                    )
+
+                for feature in range(n_features):
+                    output[trial, available, feature] = np.interp(
+                        query,
+                        source_time,
+                        source_data[:, feature],
+                    )
+
+        return values
 
     @classmethod
     def _from_arrays(
@@ -1488,30 +1821,34 @@ class TsdTrials(_TrialMetadataMixin, NDArrayOperatorsMixin):
         alignment: str = "start",
         windowed: bool = False,
     ) -> TsdTrials:
+        """Construct an owned, fully materialized result."""
         obj = cls.__new__(cls)
-        obj.values = np.asarray(values)
-        obj.time = TsIndex(np.asarray(time, dtype=float))
-        obj.valid = np.asarray(valid, dtype=bool)
-        obj.durations = np.asarray(durations, dtype=float)
-        obj.window_starts = np.asarray(window_starts, dtype=float)
-        obj.window_ends = np.asarray(window_ends, dtype=float)
+        obj._source = None
+        obj._set_time(time)
+        obj._valid = cls._readonly(np.asarray(valid, dtype=bool))
+        obj._durations = cls._readonly(np.asarray(durations, dtype=float))
+        obj._window_starts = cls._readonly(np.asarray(window_starts, dtype=float))
+        obj._window_ends = cls._readonly(np.asarray(window_ends, dtype=float))
         obj._windowed = windowed
         obj._copy_trials_from(trial_source, trial_positions)
+        obj._freeze_trials()
 
-        if obj.values.ndim == 3:
-            obj.feature_names = (
-                pd.RangeIndex(obj.values.shape[2])
-                if feature_names is None
-                else feature_names
-            )
-            obj.feature_metadata = (
-                _Metadata(obj.feature_names)
-                if feature_metadata is None
-                else feature_metadata
-            )
-        else:
-            obj.feature_names = None
-            obj.feature_metadata = None
+        values = np.asarray(values)
+        has_invalid = not obj._valid.all()
+        dtype = values.dtype
+
+        if has_invalid and not np.issubdtype(dtype, np.inexact):
+            dtype = np.result_type(dtype, float)
+
+        owned = np.array(values, dtype=dtype, copy=True)
+        if has_invalid:
+            owned[~obj._valid] = np.nan
+        owned.setflags(write=False)
+
+        obj._values = owned
+        obj._shape = owned.shape
+        obj._dtype = owned.dtype
+        obj._set_features(feature_names, feature_metadata)
 
         obj.sample_period = sample_period
         obj.bin_size = bin_size
@@ -1523,6 +1860,213 @@ class TsdTrials(_TrialMetadataMixin, NDArrayOperatorsMixin):
     def _broadcast_valid(valid: np.ndarray, ndim: int) -> np.ndarray:
         """Broadcast a trial/time mask over trailing dimensions."""
         return valid.reshape(valid.shape + (1,) * (ndim - 2))
+
+    @property
+    def trial_ids(self) -> np.ndarray:
+        """Read-only original identifiers of the selected trials."""
+        return self._readonly_view(self._trial_ids)
+
+    @property
+    def window_starts(self) -> np.ndarray:
+        """Read-only current window starts in aligned seconds."""
+        return self._readonly_view(self._window_starts)
+
+    @property
+    def window_ends(self) -> np.ndarray:
+        """Read-only current window ends in aligned seconds."""
+        return self._readonly_view(self._window_ends)
+
+    @property
+    def durations(self) -> np.ndarray:
+        """Read-only current window durations in seconds."""
+        return self._readonly_view(self._durations)
+
+    @property
+    def valid(self) -> np.ndarray:
+        """Read-only temporal coverage mask."""
+        return self._readonly_view(self._valid)
+
+    @property
+    def shape(self) -> tuple[int, ...]:
+        """Shape of the aligned trial tensor."""
+        return self._shape
+
+    @property
+    def ndim(self) -> int:
+        """Number of tensor dimensions."""
+        return len(self._shape)
+
+    @property
+    def dtype(self) -> np.dtype:
+        """Data type of the aligned values."""
+        return self._dtype
+
+    @property
+    def time(self) -> TsIndex:
+        """Read-only shared relative time index."""
+        return self._time.view()
+
+    @property
+    def t(self) -> np.ndarray:
+        """Read-only shared relative time axis."""
+        return self._readonly_view(self._time.values)
+
+    @property
+    def values(self) -> np.ndarray:
+        """Return read-only values, materializing without caching if needed."""
+        if self._values is not None:
+            return self._readonly_view(self._values)
+
+        values = self._read_selection()
+        values.setflags(write=False)
+        return self._readonly_view(values)
+
+    @property
+    def d(self) -> np.ndarray:
+        """Read-only dense trial values."""
+        return self.values
+
+    @property
+    def columns(self) -> pd.Index:
+        """Feature names for three-dimensional trial data."""
+        if self.feature_names is None:
+            raise AttributeError("Only three-dimensional TsdTrials has columns.")
+        return self.feature_names
+
+    def __len__(self) -> int:
+        return self.shape[0]
+
+    def _shape_axes(self) -> str:
+        """Return labeled tensor dimensions."""
+        names = ["trial", "time"]
+        if self.ndim == 3:
+            names.append("unit" if self.data_kind == "count" else "feature")
+        else:
+            names.extend(f"axis_{axis}" for axis in range(2, self.ndim))
+        return (
+            "("
+            + ", ".join(f"{name}: {size}" for name, size in zip(names, self.shape))
+            + ")"
+        )
+
+    def __repr__(self) -> str:
+        """Preview only the first selected trial and summarize the tensor."""
+        if len(self):
+            values = self[:1].values[0]
+            column_label = "unit →" if self.data_kind == "count" else "feature →"
+
+            if self.ndim == 2:
+                values = values[:, None]
+                columns = ["value"]
+            elif self.ndim == 3:
+                columns = self.feature_names
+            else:
+                size = prod(self.shape[2:])
+                values = values.reshape(self.shape[1], size)
+                columns = pd.RangeIndex(size)
+                column_label = "tensor (flattened) →"
+
+            preview = pd.DataFrame(
+                values,
+                index=pd.Index(
+                    [f"{time:.6g}" for time in self.t],
+                    name="time ↓",
+                ),
+                columns=columns,
+            )
+            preview.columns.name = column_label
+        else:
+            preview = pd.DataFrame()
+
+        stack = _format_trial_stack(preview, self.trial_ids)
+        sampling_label = (
+            "bin_size" if self.data_kind == "count" else "sampling interval"
+        )
+        nbytes = prod(self.shape) * self.dtype.itemsize
+
+        return (
+            f"{stack}\n\n"
+            f"align: {self.alignment!r}, "
+            f"{self._window_label()}: {self._window_summary()}, "
+            f"{sampling_label}: {self._sample_size_summary()}\n"
+            f"dtype: {self.dtype}, "
+            f"shape: {self._shape_axes()}, "
+            f"size: {_format_bytes(nbytes)}"
+        )
+
+    def _sample_size_summary(self) -> str:
+        """Return the sampling interval or bin size."""
+        size = self.bin_size if self.bin_size is not None else self.sample_period
+        return "unknown" if size is None else f"{size:g} sec"
+
+    def __array__(
+        self,
+        dtype: np.dtype | type | None = None,
+        copy: bool | None = None,
+    ) -> np.ndarray:
+        requested_dtype = self.dtype if dtype is None else np.dtype(dtype)
+
+        if copy is False and (self._values is None or requested_dtype != self.dtype):
+            raise ValueError(
+                "A copy is required to materialize or convert trial values."
+            )
+
+        values = self.values
+        if requested_dtype != values.dtype:
+            values = values.astype(requested_dtype)
+        elif copy:
+            values = values.copy()
+
+        values.setflags(write=False)
+        return self._readonly_view(values)
+
+    def __array_ufunc__(
+        self,
+        ufunc: np.ufunc,
+        method: str,
+        *inputs: Any,
+        **kwargs: Any,
+    ) -> Any:
+        if method != "__call__" or "out" in kwargs:
+            return NotImplemented
+
+        arrays = []
+        materialized = {}
+
+        for value in inputs:
+            if isinstance(value, TsdTrials):
+                if (
+                    value.shape != self.shape
+                    or not np.array_equal(value.t, self.t)
+                    or not np.array_equal(value.valid, self.valid)
+                    or not np.array_equal(value.trial_ids, self.trial_ids)
+                    or not np.array_equal(value._trial_bounds, self._trial_bounds)
+                    or not np.array_equal(value.feature_names, self.feature_names)
+                    or value.alignment != self.alignment
+                    or not np.array_equal(
+                        value.window_starts,
+                        self.window_starts,
+                    )
+                    or not np.array_equal(
+                        value.window_ends,
+                        self.window_ends,
+                    )
+                ):
+                    return NotImplemented
+
+                identity = id(value)
+                if identity not in materialized:
+                    materialized[identity] = value.values
+                arrays.append(materialized[identity])
+            else:
+                arrays.append(value)
+
+        result = ufunc(*arrays, **kwargs)
+
+        if not isinstance(result, np.ndarray) or result.shape != self.shape:
+            return result
+
+        return self._new(values=result)
 
     def __array_function__(
         self,
@@ -1592,7 +2136,7 @@ class TsdTrials(_TrialMetadataMixin, NDArrayOperatorsMixin):
         if 0 not in axes:
             return self._new(values=values)
 
-        valid = self.valid.any(axis=0)
+        valid = self._valid.any(axis=0)
         time = self.t[valid]
         values = values[valid]
 
@@ -1616,258 +2160,12 @@ class TsdTrials(_TrialMetadataMixin, NDArrayOperatorsMixin):
             d=values,
             time_support=support,
             columns=self.feature_names,
-            metadata=self.feature_metadata,
+            metadata=(
+                self.feature_metadata.copy()
+                if self.feature_metadata is not None
+                else None
+            ),
         )
-
-    @staticmethod
-    def _align_source(
-        *,
-        timestamps: np.ndarray,
-        source_values: np.ndarray,
-        references: np.ndarray,
-        window_starts: np.ndarray,
-        window_ends: np.ndarray,
-        sample_period: float,
-        time_support: IntervalSet,
-    ) -> tuple[np.ndarray, TsIndex, np.ndarray]:
-        """Antialias downsampling and interpolate onto the aligned grid."""
-        from scipy import signal
-
-        tolerance = max(sample_period * 1e-6, np.finfo(float).eps * 32)
-        n_trials = len(references)
-
-        if n_trials:
-            first = int(np.ceil((window_starts.min() - tolerance) / sample_period))
-            last = int(np.floor((window_ends.max() + tolerance) / sample_period))
-            time = TsIndex(np.arange(first, last + 1) * sample_period)
-        else:
-            time = TsIndex(np.empty(0, dtype=float))
-
-        relative_time = time.values
-        n_samples = len(relative_time)
-
-        absolute_time = references[:, None] + relative_time[None, :]
-        inside_trials = (
-            relative_time[None, :] >= window_starts[:, None] - tolerance
-        ) & (relative_time[None, :] <= window_ends[:, None] + tolerance)
-
-        trailing_shape = source_values.shape[1:]
-        n_features = int(np.prod(trailing_shape))
-        source_flat = source_values.reshape(len(timestamps), n_features)
-
-        values = np.full(
-            (n_trials, n_samples, n_features),
-            np.nan,
-            dtype=np.result_type(source_values.dtype, float),
-        )
-        valid = np.zeros((n_trials, n_samples), dtype=bool)
-
-        for start, end in zip(time_support.start, time_support.end):
-            left = np.searchsorted(timestamps, start, side="left")
-            right = np.searchsorted(timestamps, end, side="right")
-            if left == right:
-                continue
-
-            source_time = timestamps[left:right]
-            available = (
-                inside_trials
-                & (absolute_time >= source_time[0] - tolerance)
-                & (absolute_time <= source_time[-1] + tolerance)
-            )
-            if not available.any():
-                continue
-
-            source_data = source_flat[left:right]
-            if len(source_time) > 1 and n_features:
-                differences = np.diff(source_time)
-                source_period = float(np.median(differences))
-                uniform = np.allclose(
-                    differences,
-                    source_period,
-                    rtol=1e-6,
-                    atol=1e-12,
-                )
-                ratio = sample_period / source_period
-
-                if uniform and ratio > 1.0 + 1e-6:
-                    sos = signal.cheby1(
-                        8,
-                        0.05,
-                        0.8 / ratio,
-                        output="sos",
-                    )
-                    # Default padding for this filter, bounded for short inputs.
-                    padlen = min(3 * (2 * len(sos) + 1), len(source_time) - 1)
-                    source_data = signal.sosfiltfilt(
-                        sos,
-                        source_data,
-                        axis=0,
-                        padlen=padlen,
-                    )
-
-            query = np.clip(
-                absolute_time[available],
-                source_time[0],
-                source_time[-1],
-            )
-
-            for feature in range(n_features):
-                values[:, :, feature][available] = np.interp(
-                    query,
-                    source_time,
-                    source_data[:, feature],
-                )
-
-            valid |= available
-
-        return (
-            values.reshape(n_trials, n_samples, *trailing_shape),
-            time,
-            valid,
-        )
-
-    @property
-    def shape(self) -> tuple[int, ...]:
-        """Shape of the dense trial tensor."""
-        return self.values.shape
-
-    @property
-    def ndim(self) -> int:
-        """Number of tensor dimensions."""
-        return self.values.ndim
-
-    @property
-    def t(self) -> np.ndarray:
-        """Shared relative time axis."""
-        return self.time.values
-
-    @property
-    def d(self) -> np.ndarray:
-        """Dense trial values."""
-        return self.values
-
-    @property
-    def columns(self) -> pd.Index:
-        """Feature names for three-dimensional trial data."""
-        if self.feature_names is None:
-            raise AttributeError("Only three-dimensional TsdTrials has columns.")
-        return self.feature_names
-
-    def __len__(self) -> int:
-        return self.shape[0]
-
-    def _shape_axes(self) -> str:
-        """Return labeled tensor dimensions."""
-        names = ["trial", "time"]
-        if self.ndim == 3:
-            names.append("unit" if self.data_kind == "count" else "feature")
-        else:
-            names.extend(f"axis_{axis}" for axis in range(2, self.ndim))
-        return (
-            "("
-            + ", ".join(f"{name}: {size}" for name, size in zip(names, self.shape))
-            + ")"
-        )
-
-    def __repr__(self) -> str:
-        """Return a stacked data preview and tensor summary."""
-        if len(self):
-            values = self.values[0]
-            column_label = "unit →" if self.data_kind == "count" else "feature →"
-
-            if self.ndim == 2:
-                values = values[:, None]
-                columns = ["value"]
-            elif self.ndim == 3:
-                columns = self.feature_names
-            else:
-                size = int(np.prod(self.shape[2:]))
-                values = values.reshape(self.shape[1], size)
-                columns = pd.RangeIndex(size)
-                column_label = "tensor (flattened) →"
-
-            preview = pd.DataFrame(
-                values,
-                index=pd.Index(
-                    [f"{time:.6g}" for time in self.t],
-                    name="time ↓",
-                ),
-                columns=columns,
-            )
-            preview.columns.name = column_label
-        else:
-            preview = pd.DataFrame()
-
-        stack = _format_trial_stack(preview, self.trial_ids)
-        sampling_label = (
-            "bin_size" if self.data_kind == "count" else "sampling interval"
-        )
-
-        return (
-            f"{stack}\n\n"
-            f"align: {self.alignment!r}, "
-            f"{self._window_label()}: {self._window_summary()}, "
-            f"{sampling_label}: {self._sample_size_summary()}\n"
-            f"dtype: {self.values.dtype}, "
-            f"shape: {self._shape_axes()}, "
-            f"size: {_format_bytes(self.values.nbytes)}"
-        )
-
-    def _sample_size_summary(self) -> str:
-        """Return the sampling interval or bin size."""
-        size = self.bin_size if self.bin_size is not None else self.sample_period
-        return f"{size:g} sec"
-
-    def __array__(
-        self,
-        dtype: np.dtype | type | None = None,
-        copy: bool | None = None,
-    ) -> np.ndarray:
-        values = np.asarray(self.values, dtype=dtype)
-        if copy:
-            values = values.copy()
-        return values
-
-    def __array_ufunc__(
-        self,
-        ufunc: np.ufunc,
-        method: str,
-        *inputs: Any,
-        **kwargs: Any,
-    ) -> Any:
-        if method != "__call__" or "out" in kwargs:
-            return NotImplemented
-
-        arrays = []
-        for value in inputs:
-            if isinstance(value, TsdTrials):
-                if (
-                    value.shape != self.shape
-                    or not np.array_equal(value.t, self.t)
-                    or not np.array_equal(value.valid, self.valid)
-                    or not np.array_equal(value.trial_ids, self.trial_ids)
-                    or not np.array_equal(value._trial_bounds, self._trial_bounds)
-                    or not np.array_equal(value.feature_names, self.feature_names)
-                    or value.alignment != self.alignment
-                    or not np.array_equal(value.window_starts, self.window_starts)
-                    or not np.array_equal(value.window_ends, self.window_ends)
-                ):
-                    return NotImplemented
-
-                arrays.append(value.values)
-            else:
-                arrays.append(value)
-
-        result = ufunc(*arrays, **kwargs)
-
-        if not isinstance(result, np.ndarray) or result.shape != self.shape:
-            return result
-
-        if not self.valid.all():
-            valid = self._broadcast_valid(self.valid, self.ndim)
-            result = np.where(valid, result, np.nan)
-
-        return self._new(values=result)
 
     def __getitem__(
         self,
@@ -1883,10 +2181,16 @@ class TsdTrials(_TrialMetadataMixin, NDArrayOperatorsMixin):
                 raise IndexError("Adding axes with None is not supported.")
 
             if axis == 0:
-                selected, scalar = _normalize_labels(selector, self.trial_ids, "trial")
+                selected, scalar = _normalize_labels(
+                    selector,
+                    self.trial_ids,
+                    "trial",
+                )
             elif axis == 2 and self.feature_names is not None:
                 selected, scalar = _normalize_labels(
-                    selector, self.feature_names, "feature"
+                    selector,
+                    self.feature_names,
+                    "feature",
                 )
             else:
                 name = "time" if axis == 1 else f"axis {axis}"
@@ -1902,62 +2206,101 @@ class TsdTrials(_TrialMetadataMixin, NDArrayOperatorsMixin):
             positions.append(selected)
             scalars.append(scalar)
 
-        trial_positions, time_positions = positions[:2]
+        selected = self._subset(positions, scalars)
         trial_scalar, time_scalar = scalars[:2]
 
-        values = self.values
-        for axis, selected in enumerate(positions):
-            values = np.take(values, selected, axis=axis)
+        if not trial_scalar and not time_scalar:
+            return selected
 
-        valid = np.take(self.valid, trial_positions, axis=0)
-        valid = np.take(valid, time_positions, axis=1)
-
-        trailing_scalars = tuple(axis for axis in range(2, self.ndim) if scalars[axis])
-        if trailing_scalars:
-            values = np.squeeze(values, axis=trailing_scalars)
-
-        feature_positions = positions[2] if self.feature_names is not None else None
+        values = selected.values
 
         if time_scalar:
             values = values[:, 0]
             return values[0] if trial_scalar else values
 
-        if trial_scalar:
-            return self._single_trial(
-                trial=trial_positions[0],
-                time_positions=time_positions,
-                values=values[0],
-                valid=valid[0],
-                feature_positions=feature_positions,
-            )
-
-        if feature_positions is not None and not scalars[2]:
-            feature_names = self.feature_names.take(feature_positions)
-            feature_metadata = self.feature_metadata.loc[feature_names]
-        else:
-            feature_names = None
-            feature_metadata = None
-
-        return self._from_arrays(
-            values=values,
-            time=self.t[time_positions],
-            valid=valid,
-            durations=self.durations[trial_positions],
-            window_starts=self.window_starts[trial_positions],
-            window_ends=self.window_ends[trial_positions],
-            windowed=self._windowed,
-            trial_source=self,
-            trial_positions=trial_positions,
-            feature_names=feature_names,
-            feature_metadata=feature_metadata,
-            sample_period=self.sample_period,
-            bin_size=self.bin_size,
-            data_kind=self.data_kind,
-            alignment=self.alignment,
+        return self._single_trial(
+            trial=int(positions[0][0]),
+            time_positions=positions[1],
+            values=values[0],
+            valid=selected._valid[0],
+            feature_positions=(
+                positions[2] if self.feature_names is not None else None
+            ),
         )
 
     def _split_key(self, key: object) -> tuple[object, ...]:
         return _expand_key(key, self.ndim)
+
+    def _subset(
+        self,
+        positions: list[np.ndarray],
+        scalars: list[bool],
+    ) -> TsdTrials:
+        """Select retained trial/time axes without reading a lazy source."""
+        trial_positions, time_positions = positions[:2]
+        obj = type(self).__new__(type(self))
+
+        obj._copy_trials_from(self, trial_positions)
+        obj._freeze_trials()
+        obj._set_time(self.t[time_positions])
+        obj._valid = self._readonly(
+            self._valid[np.ix_(trial_positions, time_positions)]
+        )
+        obj._window_starts = self._readonly(self._window_starts[trial_positions])
+        obj._window_ends = self._readonly(self._window_ends[trial_positions])
+        obj._durations = self._readonly(self._durations[trial_positions])
+        obj._windowed = self._windowed
+
+        obj._shape = tuple(
+            len(selected)
+            for axis, selected in enumerate(positions)
+            if axis < 2 or not scalars[axis]
+        )
+        obj._dtype = self.dtype
+        obj.sample_period = self.sample_period
+        obj.bin_size = self.bin_size
+        obj.data_kind = self.data_kind
+        obj.alignment = self.alignment
+        obj._source = self._source
+
+        if self._values is None:
+            obj._values = None
+            obj._source_timestamps = self._source_timestamps
+            obj._source_intervals = self._source_intervals
+            obj._references = self._readonly(self._references[trial_positions])
+
+            selectors = []
+            axis = 2
+            for selector in self._source_selectors:
+                if isinstance(selector, int):
+                    selectors.append(selector)
+                    continue
+
+                selected = selector[positions[axis]]
+                selectors.append(
+                    int(selected[0]) if scalars[axis] else self._readonly(selected)
+                )
+                axis += 1
+
+            obj._source_selectors = tuple(selectors)
+        else:
+            values = self._values[np.ix_(*positions)]
+            trailing_scalars = tuple(
+                axis for axis in range(2, self.ndim) if scalars[axis]
+            )
+            if trailing_scalars:
+                values = np.squeeze(values, axis=trailing_scalars)
+            obj._values = self._readonly(values)
+
+        if self.feature_names is not None and not scalars[2]:
+            names = self.feature_names.take(positions[2])
+            metadata = self.feature_metadata.loc[names]
+        else:
+            names = None
+            metadata = None
+
+        obj._set_features(names, metadata)
+        return obj
 
     def _single_trial(
         self,
@@ -1968,9 +2311,8 @@ class TsdTrials(_TrialMetadataMixin, NDArrayOperatorsMixin):
         valid: np.ndarray,
         feature_positions: np.ndarray | None,
     ) -> Tsd | TsdFrame | TsdTensor:
-        time = self.t[time_positions]
-        time = time[valid]
-        values = values[valid]
+        time = self.t[time_positions][valid].copy()
+        values = values[valid].copy()
 
         support = IntervalSet(
             start=self.window_starts[trial],
@@ -1993,7 +2335,7 @@ class TsdTrials(_TrialMetadataMixin, NDArrayOperatorsMixin):
 
         if feature_positions is not None:
             feature_names = self.feature_names.take(feature_positions)
-            feature_metadata = self.feature_metadata.loc[feature_names]
+            feature_metadata = self.feature_metadata.loc[feature_names].copy()
         else:
             feature_names = None
             feature_metadata = None
@@ -2013,22 +2355,70 @@ class TsdTrials(_TrialMetadataMixin, NDArrayOperatorsMixin):
         return self[self.trial_ids[positions]]
 
     def _new(self, *, values: np.ndarray) -> TsdTrials:
+        """Attach computed values to the current trial/time axes."""
+        preserve_features = (
+            values.ndim == 3
+            and self.feature_names is not None
+            and values.shape[2] == len(self.feature_names)
+        )
+
         return self._from_arrays(
             values=values,
             time=self.t,
-            valid=self.valid,
-            durations=self.durations,
-            window_starts=self.window_starts,
-            window_ends=self.window_ends,
+            valid=self._valid,
+            durations=self._durations,
+            window_starts=self._window_starts,
+            window_ends=self._window_ends,
             windowed=self._windowed,
             trial_source=self,
-            feature_names=self.feature_names,
-            feature_metadata=self.feature_metadata,
+            feature_names=(self.feature_names if preserve_features else None),
+            feature_metadata=(self.feature_metadata if preserve_features else None),
             sample_period=self.sample_period,
             bin_size=self.bin_size,
             data_kind=self.data_kind,
             alignment=self.alignment,
         )
+
+    def load_in_memory(self) -> TsdTrials:
+        """
+        Return an independent, materialized copy of the current selection.
+
+        Returns
+        -------
+        TsdTrials
+            Read-only aligned values held in memory, with the same trial
+            and time axes, validity, windows, and metadata. The original
+            object is unchanged.
+
+        Notes
+        -----
+        This loads the selected aligned matrix, not the full source
+        recording. Source blocks needed for interpolation and filtering
+        are temporary and are not retained.
+
+        The returned object does not depend on the source or its backing
+        store. Repeated value access does not reread or resample data.
+        Calling this method on an already materialized object returns
+        an independent copy.
+
+        Examples
+        --------
+        Select before loading to limit the aligned matrix size:
+
+        >>> import numpy as np
+        >>> import pynapple as nap
+        >>> source = nap.Tsd(t=np.arange(9) / 2, d=np.arange(9))
+        >>> intervals = nap.IntervalSet(
+        ...     start=[0.0, 2.0], end=[1.0, 3.0]
+        ... )
+        >>> data = nap.TsdTrials(source, intervals, sample_period=0.5)
+        >>> loaded = data.get(0.0, 0.5).load_in_memory()
+        >>> loaded.shape
+        (2, 2)
+        >>> loaded.values.flags.writeable
+        False
+        """
+        return self._new(values=self.values)
 
     def replace_data(
         self,
@@ -2050,6 +2440,7 @@ class TsdTrials(_TrialMetadataMixin, NDArrayOperatorsMixin):
             Replacement data with shape ``(trial, time, ...)``.
             The first two dimensions must match the original data.
             The number and sizes of trailing dimensions may change.
+            Values are copied into owned, read-only storage.
         columns : pandas.Index or list of str, optional
             Names for replacement features. Only supported for
             three-dimensional values and must match the feature
@@ -2064,9 +2455,9 @@ class TsdTrials(_TrialMetadataMixin, NDArrayOperatorsMixin):
         Returns
         -------
         TsdTrials
-            Replacement values with the original time axis, validity
-            mask, trial metadata, alignment, and window boundaries.
-            The original object is unchanged.
+            Materialized replacement values with the original time axis,
+            validity mask, trial metadata, alignment, and window
+            boundaries. The original object is unchanged.
 
         Raises
         ------
@@ -2078,7 +2469,8 @@ class TsdTrials(_TrialMetadataMixin, NDArrayOperatorsMixin):
         Notes
         -----
         Invalid samples are set to NaN regardless of the supplied values.
-        NaNs at valid samples are preserved.
+        NaNs at valid samples are preserved. Existing source values are
+        not read.
 
         For three-dimensional values without explicit ``columns``,
         feature names and metadata are retained when the original data
@@ -2160,13 +2552,24 @@ class TsdTrials(_TrialMetadataMixin, NDArrayOperatorsMixin):
             names = pd.RangeIndex(values.shape[2])
             metadata = _Metadata(names)
 
-        valid = self._broadcast_valid(self.valid, values.ndim)
-        result = self._new(values=np.where(valid, values, np.nan))
-        result.feature_names = names
-        result.feature_metadata = metadata
-        if data_kind is not None:
-            result.data_kind = data_kind
-        return result
+        valid = self._broadcast_valid(self._valid, values.ndim)
+
+        return self._from_arrays(
+            values=np.where(valid, values, np.nan),
+            time=self.t,
+            valid=self._valid,
+            durations=self._durations,
+            window_starts=self._window_starts,
+            window_ends=self._window_ends,
+            windowed=self._windowed,
+            trial_source=self,
+            feature_names=names,
+            feature_metadata=metadata,
+            sample_period=self.sample_period,
+            bin_size=self.bin_size,
+            data_kind=self.data_kind if data_kind is None else data_kind,
+            alignment=self.alignment,
+        )
 
     def get(self, start: float, end: float) -> TsdTrials:
         """
@@ -2174,6 +2577,7 @@ class TsdTrials(_TrialMetadataMixin, NDArrayOperatorsMixin):
 
         For continuous data, samples at both boundaries are included.
         For count data, only bins fully contained in the window are selected.
+        Source-backed selection does not read values.
 
         Parameters
         ----------
@@ -2210,8 +2614,11 @@ class TsdTrials(_TrialMetadataMixin, NDArrayOperatorsMixin):
         within the window. Counts are not recomputed or split.
 
         Selected timestamps keep their existing reference; the window
-        start does not become time zero. Original intervals and metadata
-        in ``trials`` are unchanged.
+        start does not become time zero. Original trial intervals and
+        metadata are unchanged.
+
+        For source-backed data, filtering context remains anchored to the
+        original trial boundaries, not the selected window.
 
         Examples
         --------
@@ -2239,7 +2646,6 @@ class TsdTrials(_TrialMetadataMixin, NDArrayOperatorsMixin):
         >>> selected.durations
         array([0.5, 0.5])
         """
-
         start = float(start)
         end = float(end)
 
@@ -2248,10 +2654,7 @@ class TsdTrials(_TrialMetadataMixin, NDArrayOperatorsMixin):
         if start >= end:
             raise ValueError("start must be less than end.")
 
-        tolerance = max(
-            abs(self.sample_period) * 1e-6 if self.sample_period is not None else 0.0,
-            np.finfo(float).eps * 32,
-        )
+        tolerance = self._time_tolerance()
 
         if self.data_kind == "count":
             half_bin = self.bin_size / 2
@@ -2261,21 +2664,19 @@ class TsdTrials(_TrialMetadataMixin, NDArrayOperatorsMixin):
         else:
             selected = (self.t >= start - tolerance) & (self.t <= end + tolerance)
 
-        time_positions = np.flatnonzero(selected)
-        time = self.t[time_positions]
-        values = np.take(self.values, time_positions, axis=1)
-        valid = np.take(self.valid, time_positions, axis=1)
-
+        obj = self[:, selected]
         window_starts = np.clip(
             start,
-            self.window_starts,
-            self.window_ends,
+            self._window_starts,
+            self._window_ends,
         )
         window_ends = np.clip(
             end,
-            self.window_starts,
-            self.window_ends,
+            self._window_starts,
+            self._window_ends,
         )
+        time = obj.t
+        valid = obj._valid.copy()
 
         if self.data_kind == "count":
             half_bin = self.bin_size / 2
@@ -2287,28 +2688,22 @@ class TsdTrials(_TrialMetadataMixin, NDArrayOperatorsMixin):
                 time[None, :] <= window_ends[:, None] + tolerance
             )
 
-        values = np.where(
-            self._broadcast_valid(valid, values.ndim),
-            values,
-            np.nan,
-        )
+        if obj._values is not None and not np.array_equal(valid, obj._valid):
+            obj._values = self._readonly(
+                np.where(
+                    self._broadcast_valid(valid, obj.ndim),
+                    obj._values,
+                    np.nan,
+                )
+            )
+            obj._dtype = obj._values.dtype
 
-        return self._from_arrays(
-            values=values,
-            time=time,
-            valid=valid,
-            durations=window_ends - window_starts,
-            window_starts=window_starts,
-            window_ends=window_ends,
-            windowed=True,
-            trial_source=self,
-            feature_names=self.feature_names,
-            feature_metadata=self.feature_metadata,
-            sample_period=self.sample_period,
-            bin_size=self.bin_size,
-            data_kind=self.data_kind,
-            alignment=self.alignment,
-        )
+        obj._valid = self._readonly(valid)
+        obj._window_starts = self._readonly(window_starts)
+        obj._window_ends = self._readonly(window_ends)
+        obj._durations = self._readonly(window_ends - window_starts)
+        obj._windowed = True
+        return obj
 
     def recompute_support(self) -> TsdTrials:
         """
@@ -2331,16 +2726,15 @@ class TsdTrials(_TrialMetadataMixin, NDArrayOperatorsMixin):
 
         This method only trims existing time points. It does not resample,
         restore removed samples, or change the validity of retained samples.
+        Source-backed selection does not read values or alter filtering
+        context.
         """
         if not len(self):
             return self[:, :0]
 
         start = float(self.window_starts.min())
         end = float(self.window_ends.max())
-        tolerance = max(
-            abs(self.sample_period) * 1e-6 if self.sample_period is not None else 0.0,
-            np.finfo(float).eps * 32,
-        )
+        tolerance = self._time_tolerance()
 
         if self.data_kind == "count":
             half_bin = self.bin_size / 2
@@ -2371,14 +2765,16 @@ class TsdTrials(_TrialMetadataMixin, NDArrayOperatorsMixin):
         Returns
         -------
         TsdTrials
-            Standardized data with the original axes and metadata.
-            The original object is unchanged.
+            Materialized, read-only standardized data with the original
+            axes and metadata. The original object is unchanged.
 
         Notes
         -----
         Invalid samples and NaNs are excluded from the statistics and
         remain NaN in the result. Constant groups become zero. The
         standard deviation is calculated with ``ddof=0``.
+
+        Source-backed inputs are materialized once for this operation.
 
         Examples
         --------
@@ -2398,7 +2794,7 @@ class TsdTrials(_TrialMetadataMixin, NDArrayOperatorsMixin):
 
         >>> normalized = data.normalize(axes=1)
         """
-        valid = self._broadcast_valid(self.valid, self.ndim)
+        valid = self._broadcast_valid(self._valid, self.ndim)
         values = np.where(valid, self.values, np.nan)
 
         mean = np.nanmean(values, axis=axes, keepdims=True)
@@ -2406,6 +2802,23 @@ class TsdTrials(_TrialMetadataMixin, NDArrayOperatorsMixin):
         std = np.where(std == 0, 1.0, std)
 
         return self._new(values=(values - mean) / std)
+
+    def _require_uniform_time(self, operation: str) -> float:
+        """Return the sampling period of a uniform selected time axis."""
+        period = self.sample_period
+        if (
+            period is None
+            or not np.isfinite(period)
+            or period <= 0
+            or not np.allclose(
+                np.diff(self.t),
+                period,
+                rtol=1e-6,
+                atol=1e-12,
+            )
+        ):
+            raise ValueError(f"{operation} requires a uniformly sampled time axis.")
+        return period
 
     def convolve(
         self,
@@ -2433,8 +2846,9 @@ class TsdTrials(_TrialMetadataMixin, NDArrayOperatorsMixin):
         Returns
         -------
         TsdTrials
-            Convolved values with the original axes, validity mask,
-            and metadata. The original object is unchanged.
+            Materialized, read-only convolved values with the original
+            axes, validity mask, and metadata. The original object is
+            unchanged.
 
         Raises
         ------
@@ -2458,6 +2872,10 @@ class TsdTrials(_TrialMetadataMixin, NDArrayOperatorsMixin):
         ``(len(array) - 1) // 2`` samples from the left and the remainder
         from the right.
 
+        Source-backed inputs are materialized once for this operation.
+        Convolution uses only the selected aligned samples, not the
+        source filtering halo.
+
         Use :meth:`smooth` to construct and apply a Gaussian kernel.
 
         Examples
@@ -2478,44 +2896,32 @@ class TsdTrials(_TrialMetadataMixin, NDArrayOperatorsMixin):
         >>> averaged.t
         array([0., 1., 2., 3., 4.])
         """
-        from scipy import signal
-
         kernel = np.asarray(array)
         if kernel.ndim != 1 or not kernel.size:
             raise ValueError("array must be a nonempty one-dimensional kernel.")
         if trim not in ("both", "left", "right"):
             raise ValueError("trim must be 'both', 'left', or 'right'.")
 
-        period = self.sample_period
-        if (
-            period is None
-            or period <= 0
-            or not np.allclose(np.diff(self.t), period, rtol=1e-6, atol=1e-12)
-        ):
-            raise ValueError("Convolution requires a uniformly sampled time axis.")
+        self._require_uniform_time("Convolution")
 
-        valid = self._broadcast_valid(self.valid, self.ndim)
+        valid = self._broadcast_valid(self._valid, self.ndim)
         values = np.where(valid, self.values, 0.0)
-
         if values.size:
             length = len(kernel)
-            kernel_shape = (1, length) + (1,) * (self.ndim - 2)
-            values = signal.convolve(
+            origins = {
+                "both": -1 if length % 2 == 0 else 0,
+                "left": (length - 1) // 2,
+                "right": -(length // 2),
+            }
+            values = convolve1d(
                 values,
-                kernel.reshape(kernel_shape),
-                mode="full",
-                method="direct",
+                kernel,
+                axis=1,
+                mode="constant",
+                cval=0.0,
+                origin=origins[trim],
+                output=np.result_type(values.dtype, kernel.dtype),
             )
-
-            if trim == "left":
-                start = length - 1
-            elif trim == "right":
-                start = 0
-            else:
-                start = (length - 1) // 2
-
-            values = values[:, start : start + self.shape[1]]
-
         return self._new(values=np.where(valid, values, np.nan))
 
     def smooth(
@@ -2555,8 +2961,9 @@ class TsdTrials(_TrialMetadataMixin, NDArrayOperatorsMixin):
         Returns
         -------
         TsdTrials
-            Smoothed values with the original axes, validity mask,
-            and metadata. The original object is unchanged.
+            Materialized, read-only smoothed values with the original
+            axes, validity mask, and metadata. The original object is
+            unchanged.
 
         Raises
         ------
@@ -2581,6 +2988,10 @@ class TsdTrials(_TrialMetadataMixin, NDArrayOperatorsMixin):
         No edge correction is applied, so values near trial boundaries
         may be attenuated. A kernel much longer than a trial can affect
         every sample through zero padding.
+
+        Source-backed inputs are materialized once for this operation.
+        Smoothing uses only selected aligned samples, not the source
+        filtering halo.
 
         Smoothing does not convert counts to rates or change
         ``data_kind``. Use :meth:`convolve` to supply a custom kernel.
@@ -2619,22 +3030,19 @@ class TsdTrials(_TrialMetadataMixin, NDArrayOperatorsMixin):
         if not isinstance(size_factor, int) or size_factor <= 0:
             raise ValueError("size_factor must be a positive integer.")
 
-        period = self.sample_period
-        if (
-            period is None
-            or period <= 0
-            or not np.allclose(np.diff(self.t), period, rtol=1e-6, atol=1e-12)
-        ):
-            raise ValueError("Smoothing requires a uniformly sampled time axis.")
-
-        std_seconds = TsIndex.format_timestamps(np.array([std]), time_units)[0]
+        period = self._require_uniform_time("Smoothing")
+        std_seconds = TsIndex.format_timestamps(
+            np.array([std]),
+            time_units,
+        )[0]
         std_samples = std_seconds / period
 
         if windowsize is None:
             length = int(std_samples * size_factor)
         else:
             window_seconds = TsIndex.format_timestamps(
-                np.array([windowsize]), time_units
+                np.array([windowsize]),
+                time_units,
             )[0]
             length = int(window_seconds / period)
 
@@ -2645,16 +3053,4 @@ class TsdTrials(_TrialMetadataMixin, NDArrayOperatorsMixin):
         if norm:
             kernel /= kernel.sum()
 
-        valid = self._broadcast_valid(self.valid, self.ndim)
-        values = np.where(valid, self.values, 0.0)
-
-        if values.size:
-            kernel_shape = (1, length) + (1,) * (self.ndim - 2)
-            values = signal.convolve(
-                values,
-                kernel.reshape(kernel_shape),
-                mode="same",
-                method="direct",
-            )
-
-        return self._new(values=np.where(valid, values, np.nan))
+        return self.convolve(kernel)

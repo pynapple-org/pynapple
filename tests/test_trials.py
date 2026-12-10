@@ -155,6 +155,58 @@ def lazy_source(
         yield source, file
 
 
+@pytest.fixture
+def lazy_sampled_source(
+    sampled_source: nap.Tsd | nap.TsdFrame | nap.TsdTensor,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> Iterator[tuple[Any, Any, list[Any]]]:
+    h5py = pytest.importorskip("h5py")
+    calls = []
+    original = h5py.Dataset.__getitem__
+
+    def tracked(dataset: Any, key: Any) -> Any:
+        if dataset.name == "/values":
+            calls.append(key)
+        return original(dataset, key)
+
+    monkeypatch.setattr(h5py.Dataset, "__getitem__", tracked)
+
+    with h5py.File(tmp_path / "sampled.h5", "w") as file:
+        dataset = file.create_dataset("values", data=sampled_source.d)
+        kwargs = {}
+        if isinstance(sampled_source, nap.TsdFrame):
+            kwargs = {
+                "columns": sampled_source.columns,
+                "metadata": sampled_source.metadata,
+            }
+
+        source = type(sampled_source)(
+            t=sampled_source.t,
+            d=dataset,
+            time_support=sampled_source.time_support,
+            load_array=False,
+            **kwargs,
+        )
+        calls.clear()
+        yield source, file, calls
+
+
+@pytest.fixture
+def lazy_tsd_trials(
+    lazy_sampled_source: tuple[Any, Any, list[Any]],
+    trial_bounds: np.ndarray,
+    trial_metadata: dict[str, list[Any]],
+) -> nap.TsdTrials:
+    source, _, _ = lazy_sampled_source
+    return nap.TsdTrials(
+        source,
+        trial_bounds,
+        sample_period=0.5,
+        metadata=trial_metadata,
+    )
+
+
 def make_trials(
     kind: str,
     source: nap.TsGroup,
@@ -1398,8 +1450,13 @@ class TestTsdTrials:
             valid = data.valid.any(axis=0)
             assert_series(result, data.t[valid], expected[valid])
         else:
-            np.testing.assert_allclose(result.d, expected, equal_nan=True)
-            assert_sampled_axes(result, data.replace_data(expected))
+            expected_trials = data.replace_data(expected)
+            np.testing.assert_allclose(
+                result.d,
+                expected_trials.d,
+                equal_nan=True,
+            )
+            assert_sampled_axes(result, expected_trials)
 
     def test_reduction_arguments(self, tsd_trials: nap.TsdTrials) -> None:
         expected = np.nansum(tsd_trials.d, axis=0, initial=2)
@@ -1491,15 +1548,22 @@ class TestTsdTrials:
         constant = tsd_trials.replace_data(np.ones(tsd_trials.shape)).normalize()
         assert np.all(constant.d[constant.valid] == 0)
 
+    @pytest.mark.parametrize("length", [1, 3, 4, 11])
     @pytest.mark.parametrize("trim", ["both", "left", "right"])
     def test_convolve(
         self,
         tsd_trials: nap.TsdTrials,
         trim: str,
+        length: int,
     ) -> None:
-        kernel = np.array([1, 2, 3, 4]) / 10
+        kernel = np.arange(1, length + 1, dtype=float)
+        kernel /= kernel.sum()
         expected = np.full_like(tsd_trials.d, np.nan)
-        start = {"both": 1, "left": 3, "right": 0}[trim]
+        start = {
+            "both": (length - 1) // 2,
+            "left": length - 1,
+            "right": 0,
+        }[trim]
 
         for trial in range(len(tsd_trials)):
             valid = tsd_trials.valid[trial]
@@ -1569,3 +1633,203 @@ class TestTsdTrials:
         if tsd_trials.ndim > 3:
             assert "tensor (flattened)" in text
             assert "axis_2:" in text
+
+
+# Lazy sampled trials
+
+
+class TestLazyTsdTrials:
+    def test_selection_does_not_read(
+        self,
+        lazy_tsd_trials: nap.TsdTrials,
+        lazy_sampled_source: tuple[Any, Any, list[Any]],
+    ) -> None:
+        source, _, calls = lazy_sampled_source
+        data = lazy_tsd_trials
+
+        results = (
+            data[:1],
+            data[:, [1, 3]],
+            data.get(0.5, 1.5),
+            data.groupby("condition")["a"],
+            data[[1]].recompute_support(),
+        )
+
+        assert data.shape[:2] == (2, 5)
+        assert data.dtype == np.dtype(float)
+        assert data.valid.sum() == 9
+        assert data.groupby_apply("condition", len) == {"a": 1, "b": 1}
+        assert data.t.size == 5
+
+        for result in results:
+            assert result._source is source
+
+        data.replace_data(np.zeros(data.shape))
+        assert calls == []
+
+    def test_materialized_equivalence(
+        self,
+        lazy_tsd_trials: nap.TsdTrials,
+    ) -> None:
+        lazy = lazy_tsd_trials
+        loaded = lazy.load_in_memory()
+        selections = [
+            lambda x: x,
+            lambda x: x[[1, 0], [3, 1]],
+            lambda x: x.get(0.5, 1.5),
+            lambda x: x[[1]].recompute_support(),
+            lambda x: x[:0],
+            lambda x: x[:, :0],
+        ]
+
+        if lazy.ndim == 3:
+            selections.append(lambda x: x[..., ["y", "x"]][..., "x"])
+        elif lazy.ndim > 3:
+            selections.append(lambda x: x[:, :, 1, :][..., [2, 0]])
+
+        for select in selections:
+            actual, expected = select(lazy), select(loaded)
+            assert_sampled_axes(actual, expected)
+            np.testing.assert_allclose(
+                actual.d,
+                expected.d,
+                equal_nan=True,
+            )
+
+    def test_reads_repeat_and_repr_uses_first_trial(
+        self,
+        lazy_tsd_trials: nap.TsdTrials,
+        lazy_sampled_source: tuple[Any, Any, list[Any]],
+    ) -> None:
+        _, _, calls = lazy_sampled_source
+        data = lazy_tsd_trials
+
+        first = data.values
+        first_calls = len(calls)
+        assert first_calls > 0
+
+        second = data.values
+        assert len(calls) == 2 * first_calls
+        np.testing.assert_array_equal(first, second)
+
+        calls.clear()
+        repr(data)
+
+        assert calls
+        for key in calls:
+            assert key[0].start == 0
+            assert key[0].stop <= 5
+
+    def test_empty_selection_does_not_read(
+        self,
+        lazy_tsd_trials: nap.TsdTrials,
+        lazy_sampled_source: tuple[Any, Any, list[Any]],
+    ) -> None:
+        _, _, calls = lazy_sampled_source
+        selections = [
+            lazy_tsd_trials[:0],
+            lazy_tsd_trials[:, :0],
+        ]
+        if lazy_tsd_trials.ndim > 2:
+            selections.append(lazy_tsd_trials[..., :0])
+
+        for selected in selections:
+            assert selected.values.size == 0
+
+        assert calls == []
+
+    def test_load_in_memory_detaches(
+        self,
+        lazy_tsd_trials: nap.TsdTrials,
+        lazy_sampled_source: tuple[Any, Any, list[Any]],
+    ) -> None:
+        _, file, calls = lazy_sampled_source
+        selected = lazy_tsd_trials.get(0.5, 1.5)
+        loaded = selected.load_in_memory()
+        expected = loaded.values.copy()
+
+        assert loaded._source is None
+        assert_sampled_axes(loaded, selected)
+
+        calls.clear()
+        file.close()
+
+        np.testing.assert_array_equal(loaded.values, expected)
+        loaded.smooth(0.5)
+        loaded.normalize()
+        assert calls == []
+
+        with pytest.raises((RuntimeError, ValueError, OSError)):
+            _ = selected.values
+
+
+class TestTsdTrialsStorage:
+    @pytest.mark.parametrize(
+        "name",
+        [
+            "values",
+            "d",
+            "t",
+            "time",
+            "valid",
+            "trial_ids",
+            "window_starts",
+            "window_ends",
+            "durations",
+        ],
+    )
+    def test_readonly(
+        self,
+        tsd_trials: nap.TsdTrials,
+        ts_trials: nap.TsTrials,
+        name: str,
+    ) -> None:
+        for data in (tsd_trials, ts_trials.count(0.5)):
+            array = getattr(data, name)
+            assert not array.flags.writeable
+
+            error = RuntimeError if name == "time" else ValueError
+            with pytest.raises(error):
+                array[...] = 0
+
+            with pytest.raises(AttributeError):
+                setattr(data, name, array.copy())
+
+    def test_replacement_owns_values(
+        self,
+        tsd_trials: nap.TsdTrials,
+    ) -> None:
+        values = np.ones(tsd_trials.shape)
+        result = tsd_trials.replace_data(values)
+        values[:] = 99
+
+        assert result._source is None
+        assert not np.shares_memory(result.values, values)
+        assert np.all(result.values[result.valid] == 1)
+
+    def test_single_trial_is_independent(
+        self,
+        tsd_trials: nap.TsdTrials,
+    ) -> None:
+        loaded = tsd_trials.load_in_memory()
+        expected = loaded.values.copy()
+        trial = loaded[0]
+        trial.values[...] = -999
+
+        np.testing.assert_array_equal(loaded.values, expected)
+
+    def test_count_results_are_eager(
+        self,
+        ts_trials: nap.TsTrials,
+    ) -> None:
+        counts = ts_trials.count(0.5)
+
+        for result in (
+            counts,
+            counts.smooth(0.5),
+            counts.normalize(),
+            counts + 1,
+        ):
+            assert result._source is None
+            assert result._values is not None
+            assert not result.values.flags.writeable
