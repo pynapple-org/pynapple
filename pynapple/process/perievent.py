@@ -422,7 +422,7 @@ def compute_perievent(
             └──────────────────┘
     <BLANKLINE>
     align: 'events', duration: 2 sec, sampling interval: 0.5 sec
-    dtype: float64, shape: (trial: 2, time: 5), size: 80B
+    dtype: float64, shape: (trial: 2, time: 5)
 
     Frame inputs retain their feature axis and column names:
 
@@ -447,7 +447,7 @@ def compute_perievent(
             └──────────────────────┘
     <BLANKLINE>
     align: 'events', duration: 2 sec, sampling interval: 0.5 sec
-    dtype: float64, shape: (trial: 2, time: 5, feature: 2), size: 160B
+    dtype: float64, shape: (trial: 2, time: 5, feature: 2)
 
     Use ``epochs`` to select reference events without clipping their
     trial windows. The spike at 1.5 seconds remains in the trial even
