@@ -292,9 +292,9 @@ def test_deserialize_metadata_rejects_invalid_values(
 @pytest.mark.parametrize(
     "dtype,value",
     [
-        ("S4", "!!!!"),  # Invalid base64 characters.
-        ("S4", "YQ"),  # Invalid base64 padding.
-        ("S1", "YWI="),  # Decodes to b"ab", exceeding S1.
+        ("S4", "!!!!"),  # Invalid base64 characters
+        ("S4", "YQ"),  # Invalid base64 padding
+        ("S1", "YWI="),  # Decodes to b"ab", exceeding S1
         ("f8", "not-a-float"),
     ],
 )
