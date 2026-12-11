@@ -121,7 +121,6 @@ def test_serialize_metadata_rejects_unsupported_dtypes(
 def test_serialize_metadata_rejects_unsupported_object_values(
     value: object,
 ) -> None:
-    # Assignment preserves nested values as individual objects.
     array = np.empty(1, dtype=object)
     array[0] = value
 
