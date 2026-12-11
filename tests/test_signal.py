@@ -354,3 +354,31 @@ def test_compute_hilbert_envelope(data):
     np.testing.assert_array_equal(data.times(), result.times())
 
     np.testing.assert_array_equal(result.values, expected)
+
+
+def test_apply_hilbert_transform_per_epoch_no_leakage():
+    fs = 1250
+    t = np.arange(0, 20, 1 / fs)
+    d = np.where(t < 10, np.sin(2 * np.pi * 150 * t), 0.0)
+    ep = nap.IntervalSet([0, 15], [5, 20])
+    tsd = nap.Tsd(t=t, d=d).restrict(ep)
+
+    env = nap.compute_hilbert_envelope(tsd)
+    assert env.restrict(nap.IntervalSet(15, 20)).max() == 0.0
+
+    frame = nap.TsdFrame(t=t, d=np.column_stack([d, d])).restrict(ep)
+    env_frame = nap.compute_hilbert_envelope(frame)
+    assert np.max(env_frame.restrict(nap.IntervalSet(15, 20)).values) == 0.0
+
+
+def test_apply_hilbert_transform_fast_len_and_float32():
+    from scipy.fft import next_fast_len
+
+    t = np.arange(1009, dtype=np.float64) / 100.0
+    d = np.sin(2 * np.pi * 5 * t).astype(np.float32)
+    tsd = nap.Tsd(t=t, d=d)
+
+    result = nap.apply_hilbert_transform(tsd)
+    expected = hilbert(d, N=next_fast_len(len(d)), axis=0)[: len(d)]
+    assert result.values.dtype == np.complex64
+    np.testing.assert_array_equal(result.values, expected)
