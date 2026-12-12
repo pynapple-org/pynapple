@@ -11,10 +11,10 @@ kernelspec:
   name: python3
 ---
 
-Numpy tutorial
-=======================
+Interaction with numpy
+======================
 
-This tutorial shows how pynapple interact with numpy.
+This tutorial shows how pynapple objects interact with numpy.
 
 ```{code-cell} ipython3
 :tags: [hide-cell]
@@ -23,12 +23,12 @@ import pynapple as nap
 import pandas as pd
 ```
 
-Multiple time series object are available depending on the shape of the data.
+Several time series objects are available, depending on the shape of the data.
 
-- `TsdTensor` : for data with of more than 2 dimensions, typically movies.
-- `TsdFrame` : for column-based data. It can be easily converted to a pandas.DataFrame. Columns can be labelled and selected similar to pandas.
-- `Tsd` : one-dimensional time series. It can be converted to a pandas.Series.
-- `Ts` : For timestamps data only.
+- `TsdTensor` : for data with more than 2 dimensions, typically movies.
+- `TsdFrame` : for column-based data. It can easily be converted to a `pandas.DataFrame`. Columns can be labelled and selected as in pandas.
+- `Tsd` : for one-dimensional time series. It can be converted to a `pandas.Series`.
+- `Ts` : for timestamps only.
 
 
 ```{contents}
@@ -60,7 +60,7 @@ print(tsdtensor)
 print(tsd.as_series())
 ```
 
-`TsdFrame` to a `pandas.DataFrame`.
+`TsdFrame` can be converted to a `pandas.DataFrame`.
 
 
 ```{code-cell} ipython3
@@ -69,9 +69,9 @@ print(tsdframe.as_dataframe())
 
 Attributes
 ----------
-The numpy array is accessible with the attributes `.values`, `.d` and functions [`as_array()`](pynapple.Tsd.as_array), [`to_numpy()`](pynapple.Tsd.to_numpy).
-The time index array is a `TsIndex` object accessible with `.index` or `.t`.
-`.shape` and `.ndim` are also accessible.
+The numpy array is accessible through the attributes `.values` and `.d`, and through the functions [`as_array()`](pynapple.Tsd.as_array) and [`to_numpy()`](pynapple.Tsd.to_numpy).
+The time index is a `TsIndex` object, accessible through `.index` or `.t`.
+The attributes `.shape` and `.ndim` are also available.
 
 
 ```{code-cell} ipython3
@@ -82,23 +82,23 @@ print(len(tsd))
 
 Slicing
 -------
-Slicing is very similar to numpy array. The first dimension is always time and time support is always passed on if a pynapple object is returned.
+Slicing works as it does for a numpy array. The first dimension is always time, and the time support is passed on whenever a pynapple object is returned.
 
-First 10 elements. Return a `TsdTensor`
+Slicing the first 10 elements returns a `TsdTensor`.
 
 
 ```{code-cell} ipython3
 print(tsdtensor[0:10])
 ```
 
-First column. Return a `Tsd`
+Selecting the first column returns a `Tsd`.
 
 
 ```{code-cell} ipython3
 print(tsdframe[:,0])
 ```
 
-First element. Return a numpy ndarray
+Selecting the first element returns a numpy ndarray.
 
 
 ```{code-cell} ipython3
@@ -136,7 +136,7 @@ but selects no timestamps. Scalar Boolean indices and multidimensional Boolean
 masks return the underlying array's result, since they insert a selection
 dimension or combine multiple input dimensions.
 
-The time support is never changing when slicing time down.
+Slicing along time never changes the time support.
 
 
 ```{code-cell} ipython3
@@ -146,7 +146,7 @@ print(tsd[0:20].time_support)
 
 `TsdFrame` offers special slicing similar to `pandas.DataFrame`.
 
-Only `TsdFrame` can have columns labelling and indexing.
+Only `TsdFrame` supports column labels and indexing by column label.
 
 
 ```{code-cell} ipython3
@@ -156,7 +156,7 @@ print(tsdframe.loc[['a', 'c']])
 
 Arithmetic
 ----------
-Arithmetical operations works similar to numpy
+Arithmetic operations work as they do in numpy.
 
 
 ```{code-cell} ipython3
@@ -164,15 +164,15 @@ tsd = nap.Tsd(t=np.arange(5), d=np.ones(5))
 print(tsd + 1)
 ```
 
-It is possible to do array operations on the time series provided that the dimensions matches.
-The output will still be a time series object.
+Array operations on a time series are possible, provided that the dimensions match.
+The output is still a time series object.
 
 
 ```{code-cell} ipython3
 print(tsd - np.ones(5))
 ```
 
-Nevertheless operations like this are not permitted :
+However, operations like this one are not permitted:
 
 
 ```{code-cell} ipython3
@@ -184,7 +184,7 @@ except Exception as error:
 
 Array operations
 ----------------
-The most common numpy functions will return a time series if the output first dimension matches the shape of the time index.
+The most common numpy functions return a time series if the first dimension of the output matches the length of the time index.
 
 Here the `TsdTensor` is averaged along the time axis. The output is a numpy array.
 
@@ -200,7 +200,7 @@ Here averaging across the second dimension returns a `TsdFrame`.
 print(np.mean(tsdtensor, 1))
 ```
 
-This is not true for FFT functions though.
+This is not the case for FFT functions.
 
 
 ```{code-cell} ipython3
@@ -212,7 +212,7 @@ except Exception as error:
 
 Concatenating
 -------------
-It is possible to concatenate time series providing than they don't overlap meaning time indexe should be already sorted through all time series to concatenate
+Time series can be concatenated, provided that they do not overlap: the time indexes must already be sorted across all the time series to concatenate.
 
 
 ```{code-cell} ipython3
@@ -223,7 +223,7 @@ tsd3 = nap.Tsd(t=np.arange(5)+20, d=np.ones(5)*3)
 print(np.concatenate((tsd1, tsd2, tsd3)))
 ```
 
-It's also possible to concatenate vertically if time indexes matches up to pynapple float precision
+It is also possible to concatenate along another axis if the time indexes match up to pynapple's float precision.
 
 
 ```{code-cell} ipython3
@@ -234,7 +234,7 @@ print(np.concatenate((tsdframe, tsdframe), 1))
 
 Splitting
 ---------
-Array split functions are also implemented
+Array split functions are also implemented.
 
 
 ```{code-cell} ipython3
@@ -243,7 +243,7 @@ print(np.array_split(tsdtensor[0:10], 2))
 
 Modifying
 ---------
-It is possible to modify a time series element wise
+It is possible to modify a time series element-wise.
 
 
 ```{code-cell} ipython3
@@ -254,7 +254,7 @@ tsd1[0] = np.pi
 print(tsd1)
 ```
 
-It is also possible to modify a time series with logical operations
+It is also possible to modify a time series with a Boolean mask.
 
 
 ```{code-cell} ipython3
@@ -265,7 +265,7 @@ print(tsd)
 
 Sorting
 ---------
-It is not possible to sort along the first dimension as it would break the sorting of the time index
+It is not possible to sort along the first dimension, as it would break the order of the time index.
 
 
 ```{code-cell} ipython3
