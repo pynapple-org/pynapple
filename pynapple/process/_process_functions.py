@@ -12,7 +12,6 @@ import numpy as np
 from numba import jit
 
 from .. import core as nap
-from ..core.utils import take
 
 
 @jit(nopython=True, cache=True)
@@ -223,37 +222,3 @@ def _perievent_triggered_average(
                 windows,
                 binsize,
             )
-
-
-def _perievent_continuous(
-    time_array, data_array, time_target_array, starts, ends, windowsize
-):
-    idx, slice_idx, N_target, w_starts = _jitcontinuous_perievent(
-        time_array, time_target_array, starts, ends, windowsize
-    )
-
-    data_array = take(data_array, idx)
-
-    if nap.utils.get_backend() == "jax":
-        from pynajax.jax_process_perievent import perievent_continuous
-
-        return perievent_continuous(
-            data_array, np.sum(windowsize) + 1, N_target, slice_idx, w_starts
-        )
-    else:
-        new_data_array = np.full(
-            (np.sum(windowsize) + 1, N_target, *data_array.shape[1:]), np.nan
-        )
-
-        w_sizes = slice_idx[:, 1] - slice_idx[:, 0]  # Different sizes
-
-        unique_pairs = np.unique(np.column_stack([w_sizes, w_starts]), axis=0)
-        for w_size, w_start in unique_pairs:
-            col_idx = (w_sizes == w_size) & (w_starts == w_start)
-            new_idx = np.zeros((w_size, np.sum(col_idx)), dtype=int)
-            for i, slc in enumerate(slice_idx[col_idx]):
-                new_idx[:, i] = np.arange(slc[0], slc[1])
-
-            new_data_array[w_start : w_start + w_size, col_idx] = data_array[new_idx]
-
-        return new_data_array
