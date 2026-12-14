@@ -92,16 +92,17 @@ def apply_hilbert_transform(data):
         raise TypeError("data should be a Tsd or TsdFrame.")
 
     values = data.values
+    starts = np.searchsorted(data.t, data.time_support.start, side="left")
+    ends = np.searchsorted(data.t, data.time_support.end, side="right")
     out = None
-    for ep in data.time_support:
-        slc = data.get_slice(start=ep.start[0], end=ep.end[0])
-        n = slc.stop - slc.start
+    for s, e in zip(starts, ends):
+        n = e - s
         if n == 0:
             continue
-        res = hilbert(values[slc], N=next_fast_len(n), axis=0)[:n]
+        res = hilbert(values[s:e], N=next_fast_len(n), axis=0)[:n]
         if out is None:
             out = np.zeros(values.shape, dtype=res.dtype)
-        out[slc] = res
+        out[s:e] = res
 
     if out is None:
         out = np.zeros(values.shape, dtype=np.complex128)

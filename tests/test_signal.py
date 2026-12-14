@@ -382,3 +382,14 @@ def test_apply_hilbert_transform_fast_len_and_float32():
     expected = hilbert(d, N=next_fast_len(len(d)), axis=0)[: len(d)]
     assert result.values.dtype == np.complex64
     np.testing.assert_array_equal(result.values, expected)
+
+
+def test_apply_hilbert_transform_repeated_boundary_timestamps():
+    ep = nap.IntervalSet([0, 3], [1, 4])
+    tsd = nap.Tsd(
+        t=np.array([0.0, 1.0, 1.0, 3.0, 4.0]),
+        d=np.array([1.0, 2.0, 3.0, 0.0, 0.0]),
+        time_support=ep,
+    )
+    result = nap.apply_hilbert_transform(tsd)
+    np.testing.assert_allclose(np.real(result.values), tsd.values)
