@@ -30,6 +30,7 @@ from ._core_functions import (
     _count,
     _dropna,
     _restrict,
+    _sort_merged,
     _threshold,
 )
 from .base_class import _Base
@@ -40,6 +41,7 @@ from .utils import (
     _concatenate_tsd,
     _convert_iter_to_str,
     _get_terminal_size,
+    _serialize_metadata,
     _split_tsd,
     _TsdFrameSliceHelper,
     add_docstring,
@@ -85,6 +87,30 @@ def _index_preserves_order(key):
     if isinstance(key, np.ndarray):
         return key.dtype == np.bool_
     return False
+
+
+def _index_requires_axis_tracking(key):
+    """Identify indexing that needs explicit axis tracking."""
+    keys = key if isinstance(key, tuple) else (key,)
+    for k in keys:
+        if isinstance(k, _BaseTsd):
+            k = k.values
+        if k is None or k is Ellipsis or isinstance(k, (bool, np.bool_)):
+            return True
+        if isinstance(k, (list, tuple)):
+            if not k:
+                return True
+            # Inspect nested masks without converting ordinary flat selectors.
+            if isinstance(k[0], (list, tuple, np.ndarray)):
+                try:
+                    k = np.asarray(k)
+                except (TypeError, ValueError):
+                    continue
+        if isinstance(k, np.ndarray) and (
+            k.size == 0 or (k.dtype == np.bool_ and k.ndim != 1)
+        ):
+            return True
+    return not keys
 
 
 def _initialize_tsd_output(
@@ -222,6 +248,112 @@ class _BaseTsd(_ReconstructMixin, _Base, NDArrayOperatorsMixin, abc.ABC):
     values: np.ndarray
     """An array of the time series data"""
 
+    def _getitem_with_axis_tracking(self, key):
+        """Keep timestamps only when indexing retains a leading time axis.
+
+        Axis identity, rather than matching lengths, matters for singleton and
+        empty dimensions. Advanced index groups can also move ahead of time.
+        """
+        keys = key if isinstance(key, tuple) else (key,)
+        for k in keys:
+            if isinstance(k, _BaseTsd) and not np.issubdtype(k.dtype, np.bool_):
+                raise ValueError("Time series used as indices must be boolean")
+        keys = tuple(k.values if isinstance(k, _BaseTsd) else k for k in keys)
+        native_key = keys if isinstance(key, tuple) else keys[0]
+        # Let the backing array validate the original index without converting
+        # the data or changing backend-specific indexing behavior.
+        output = self.values[native_key]
+
+        keys = tuple(
+            k if k is None or k is Ellipsis or isinstance(k, slice) else np.asarray(k)
+            for k in keys
+        )
+        # NumPy accepts empty Python lists as integer selectors, whereas
+        # np.asarray([]) defaults to a floating-point dtype.
+        keys = tuple(
+            (
+                k.astype(int)
+                if isinstance(k, np.ndarray) and k.size == 0 and k.dtype != np.bool_
+                else k
+            )
+            for k in keys
+        )
+        # Multidimensional masks combine input axes; scalar booleans introduce
+        # a selection axis without selecting timestamps. Keep their native result.
+        if any(
+            isinstance(k, np.ndarray) and k.dtype == np.bool_ and k.ndim != 1
+            for k in keys
+        ):
+            return output
+        missing = self.ndim - sum(k is not None and k is not Ellipsis for k in keys)
+        expanded = []
+        for k in keys:
+            if k is Ellipsis:
+                # Even a zero-width ellipsis separates advanced index groups.
+                expanded.append(Ellipsis)
+                expanded.extend([slice(None)] * missing)
+            else:
+                expanded.append(k)
+        if not any(k is Ellipsis for k in keys):
+            expanded.extend([slice(None)] * missing)
+
+        selectors = []
+        axes = []
+        positions = []
+        advanced = []
+        for pos, k in enumerate(expanded):
+            if k is None:
+                axes.append(None)
+            elif isinstance(k, slice):
+                axes.append(len(selectors))
+                selectors.append(k)
+            elif k is not Ellipsis:
+                positions.append((pos, len(axes)))
+                if k.ndim:
+                    advanced.append(np.flatnonzero(k) if k.dtype == np.bool_ else k)
+                selectors.append(k)
+
+        time_key = selectors[0]
+        if not isinstance(time_key, slice) and time_key.ndim != 1:
+            return output
+        if advanced:
+            shape = np.broadcast(*advanced).shape
+            first, last = positions[0][0], positions[-1][0]
+            contiguous = last - first + 1 == len(positions)
+            offset = positions[0][1] if contiguous else 0
+            axes[offset:offset] = ["advanced"] * len(shape)
+            if not isinstance(time_key, slice):
+                if len(shape) != 1 or axes[0] != "advanced":
+                    return output
+                time_positions = (
+                    np.flatnonzero(time_key) if time_key.dtype == np.bool_ else time_key
+                )
+                index = self.index[np.broadcast_to(time_positions, shape)]
+            elif axes[0] == 0:
+                index = self.index[time_key]
+            else:
+                return output
+        elif axes and axes[0] == 0:
+            index = self.index[time_key]
+        else:
+            return output
+
+        kwargs = {}
+        if isinstance(self, TsdFrame) and axes in (
+            [0, 1],
+            [0, "advanced"],
+            ["advanced", 1],
+        ):
+            column_key = selectors[1]
+            if isinstance(column_key, np.ndarray) and column_key.dtype == np.bool_:
+                column_key = np.flatnonzero(column_key)
+            columns = self.columns[column_key]
+            kwargs = {"columns": columns, "metadata": self._metadata.loc[columns]}
+        with trusted_construction(_index_preserves_order(time_key)):
+            return _initialize_tsd_output(
+                self, output, time_index=index, drop_metadata=True, kwargs=kwargs
+            )
+
     def __init__(self, t, d, time_units="s", time_support=None, load_array=True):
         super().__init__(t, time_units, time_support)
 
@@ -235,10 +367,10 @@ class _BaseTsd(_ReconstructMixin, _Base, NDArrayOperatorsMixin, abc.ABC):
                 )
             self.values = d
 
-        assert (
-            len(self.index) == self.values.shape[0]
-        ), "Length of values {} does not match length of index {}".format(
-            self.values.shape[0], len(self.index)
+        assert len(self.index) == self.values.shape[0], (
+            "Length of values {} does not match length of index {}".format(
+                self.values.shape[0], len(self.index)
+            )
         )
 
         # Clip data to time_support (drop samples outside it). Skipped entirely
@@ -650,7 +782,7 @@ class _BaseTsd(_ReconstructMixin, _Base, NDArrayOperatorsMixin, abc.ABC):
         window is longer than the number of samples of one of the epochs. `windowsize` and
         `size_factor` can be decreased to reduce the size of the window.
 
-        See the scipy documentation for the [gaussian window](https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.windows.gaussian.html)
+        See the scipy documentation for the `gaussian window <https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.windows.gaussian.html>`_
 
         Parameters
         ----------
@@ -1140,6 +1272,9 @@ class TsdTensor(_BaseTsd):
             return tabulate([], headers=headers) + "\n" + bottom
 
     def __getitem__(self, key):
+        if _index_requires_axis_tracking(key):
+            return self._getitem_with_axis_tracking(key)
+
         if isinstance(key, Tsd):
             if not np.issubdtype(key.dtype, np.bool_):
                 raise ValueError(
@@ -1680,9 +1815,9 @@ class TsdFrame(_BaseTsd, _MetadataMixin):
         if c is None or len(c) != self.values.shape[1]:
             c = np.arange(self.values.shape[1], dtype="int")
         else:
-            assert (
-                len(c) == self.values.shape[1]
-            ), "Number of columns should match the second dimension of d"
+            assert len(c) == self.values.shape[1], (
+                "Number of columns should match the second dimension of d"
+            )
 
         self.columns = pd.Index(c)
         self.nap_class = self.__class__.__name__
@@ -1900,6 +2035,9 @@ class TsdFrame(_BaseTsd, _MetadataMixin):
 
     @add_or_convert_metadata
     def __getitem__(self, key, *args, **kwargs):
+        if _index_requires_axis_tracking(key):
+            return self._getitem_with_axis_tracking(key)
+
         if isinstance(key, tuple):
             key = tuple(k.values if hasattr(k, "values") else k for k in key)
         if isinstance(key, (Tsd, TsdFrame)):
@@ -1965,7 +2103,9 @@ class TsdFrame(_BaseTsd, _MetadataMixin):
                     output = output[None, :]
 
                 kwargs["columns"] = columns
-                kwargs["metadata"] = self._metadata.loc[columns]
+                # A tuple column label is one metadata row, not two indexers.
+                metadata_columns = [columns] if isinstance(columns, tuple) else columns
+                kwargs["metadata"] = self._metadata.loc[metadata_columns]
                 with trusted_construction(_index_preserves_order(key)):
                     return _initialize_tsd_output(
                         self, output, time_index=index, kwargs=kwargs
@@ -2483,8 +2623,8 @@ class TsdFrame(_BaseTsd, _MetadataMixin):
         filename = self._get_filename(filename)
 
         cols_name = self.columns
-        if cols_name.dtype == np.dtype("O"):
-            cols_name = cols_name.astype(str)
+        if cols_name.dtype.kind in ("O", "U", "S"):
+            cols_name = np.asarray(cols_name, dtype=str)
 
         np.savez(
             filename,
@@ -2494,7 +2634,7 @@ class TsdFrame(_BaseTsd, _MetadataMixin):
             end=self.time_support.end,
             columns=cols_name,
             type=np.array(["TsdFrame"], dtype=np.str_),
-            _metadata=dict(self._metadata),  # save metadata as dictionary
+            _metadata=_serialize_metadata(self._metadata),
         )
 
         return
@@ -2883,12 +3023,12 @@ class TsdFrame(_BaseTsd, _MetadataMixin):
         Apply a custom function:
 
         >>> tsdframe.groupby_apply("l1", lambda x: x.shape)
-        {1: (5,), 2: (5, 2)}
+        {1: (5, 1), 2: (5, 2)}
 
         Apply a function with additional arguments:
 
         >>> tsdframe.groupby_apply("l1", np.sum, axis=0)
-        {1: np.float64(5.0), 2: array([5., 5.])}
+        {1: array([5.]), 2: array([5., 5.])}
         """
         return _MetadataMixin.groupby_apply(self, by, func, input_key, **func_kwargs)
 
@@ -3055,6 +3195,9 @@ class Tsd(_BaseTsd):
             raise IndexError
 
     def __getitem__(self, key, *args, **kwargs):
+        if _index_requires_axis_tracking(key):
+            return self._getitem_with_axis_tracking(key)
+
         if isinstance(key, Tsd):
             try:
                 assert np.issubdtype(key.dtype, np.bool_)
@@ -3506,16 +3649,20 @@ class Tsd(_BaseTsd):
 
         """
         ts_group = importlib.import_module(".ts_group", "pynapple.core")
-        t = self.index.values
-        d = self.values.astype("int")
-        idx = np.unique(d)
-
-        group = {}
-        for k in idx:
-            group[k] = Ts(t=t[d == k], time_support=self.time_support)
-
-        return ts_group.TsGroup(
-            group, time_support=self.time_support, bypass_check=True
+        # The timestamps of a Tsd are sorted and in its time support. Thus
+        # they are already the merged arrays of the group, with the values as
+        # keys. Only equal times can need a sort by key.
+        times, clusters = _sort_merged(
+            self.index.values, np.asarray(self.values).astype(np.int64)
+        )
+        keys = np.unique(clusters)
+        return ts_group.TsGroup._from_arrays(
+            times,
+            clusters,
+            None,
+            np.zeros(len(keys), dtype=bool),
+            keys,
+            self.time_support,
         )
 
     def find_peaks(self, epochs=None, return_prop=False, *args, **kwargs):

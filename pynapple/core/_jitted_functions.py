@@ -1,6 +1,8 @@
 import numpy as np
 from numba import jit  # , njit, prange
 
+from .utils import take
+
 
 ################################
 # Time only functions
@@ -92,111 +94,47 @@ def jitrestrict_with_count(time_array, starts, ends, dtype=np.int64):
 
 
 @jit(nopython=True, cache=True)
-def jitvaluefrom(
-    time_array,
-    time_target_array,
-    count,
-    count_target,
-    starts,
-    mode,
-):
+def jitcount_epochs(time_array, unit_pos, starts, ends, n_units, dtype=np.int64):
+    """Count timestamps per epoch and per unit.
+
+    ``time_array`` is sorted and may merge the timestamps of several units,
+    with ``unit_pos`` the column ``0..n_units-1`` of each timestamp. Returns a
+    ``(n_epochs, n_units)`` count matrix. Epoch ends are inclusive, as in
+    :func:`jitrestrict_with_count`. For a single series, pass ``n_units=1``
+    and ``unit_pos=np.broadcast_to(np.int64(0), len(time_array))``.
     """
-    Compute value_from in a loop.
-
-    Parameters
-    ----------
-    time_array : ndarray
-        The time array for the input.
-    time_target_array : ndarray
-        The time array for the target.
-    count : ndarray[int]
-        Count how many input time points are in each epoch. len(count) is the number of epochs.
-    count_target  ndarray[int]
-        Count how many target time points are in each epoch. len(count_target) is the number of epochs.
-    starts : ndarray[int]
-        Start time for each epoch.
-    mode : int
-        0 before, 1 closest, 2 after.
-    """
-    # Get the number of intervals, the length of time_array, and the length of time_target_array
-    m = starts.shape[0]
-    n = time_array.shape[0]
-    d = time_target_array.shape[0]
-
-    # Initialize an array to store indices with NaN as default values
-    idx = np.full(n, np.nan)
-
-    # Proceed only if both time arrays have elements
-    if n > 0 and d > 0:
-        for k in range(m):  # Iterate through each epoch
-            # Check if there are time stamps in both arrays
-            if count[k] > 0 and count_target[k] > 0:
-                t = np.sum(count[0:k])
-                i = np.sum(count_target[0:k])
-                maxt = (
-                    t + count[k]
-                )  # Maximum index for time_array in the current interval
-                maxi = i + count_target[k]  # Maximum index in the target array
-                while t < maxt:  # Iterate over the current interval in time_array
-                    # compute signed or abs temporal difference
-                    # abs for closest, signed for after or before
-                    if mode != 1:
-                        interval = time_target_array[i] - time_array[t]
-                    else:
-                        interval = abs(time_target_array[i] - time_array[t])
-
-                    idx[t] = float(i)  # Store the initial index
-
-                    i += 1
-                    while (
-                        i < maxi
-                    ):  # Iterate through time_target_array within the current interval
-                        # check the next temporal difference
-                        if mode != 1:
-                            new_interval = time_target_array[i] - time_array[t]
-                            break_cond = (
-                                ((new_interval > 0) and (interval <= 0))
-                                or (interval >= 0)
-                                if mode == 0
-                                else ((new_interval < 0) and (interval >= 0))
-                                or (interval >= 0)
-                            )
-                            nan_cond = interval > 0 if mode == 0 else new_interval < 0
-                        else:
-                            new_interval = abs(time_target_array[i] - time_array[t])
-                            break_cond = new_interval > interval
-                            nan_cond = False
-
-                        if break_cond:  # Break if the new interval is larger
-                            if nan_cond:
-                                idx[t] = np.nan
-                            break
-                        else:
-                            idx[t] = float(i)  # Update the index with the closer target
-                            interval = new_interval  # Update the interval
-                            i += 1
-
-                    if i == maxi:
-                        if mode == 2:
-                            new_interval = time_target_array[i - 1] - time_array[t]
-                            nan_cond = new_interval < 0
-                        elif mode == 0:
-                            nan_cond = interval > 0
-                        else:
-                            nan_cond = False
-                        if nan_cond:
-                            idx[t] = np.nan
-                    i -= 1  # Revert to the last valid index
-                    t += 1  # Move to the next time point
-
-    return idx  # Return the array of indices
+    n = len(time_array)
+    m = len(starts)
+    count = np.zeros((m, n_units), dtype=dtype)
+    t = 0
+    for k in range(m):
+        # Outside
+        while t < n and time_array[t] < starts[k]:
+            t += 1
+        # Inside
+        while t < n and time_array[t] <= ends[k]:
+            count[k, unit_pos[t]] += 1
+            t += 1
+    return count
 
 
 @jit(nopython=True, cache=True)
-def jitcount(time_array, starts, ends, bin_size, dtype):
-    idx, countin = jitrestrict_with_count(time_array, starts, ends)
-    time_array = time_array[idx]
+def jitcount(time_array, unit_pos, starts, ends, bin_size, n_units, dtype):
+    """Count timestamps per bin of ``bin_size`` within each epoch, per unit.
 
+    ``time_array`` is sorted and may merge the timestamps of several units,
+    with ``unit_pos`` the column ``0..n_units-1`` of each timestamp. Returns
+    the bin centers and a ``(n_bins, n_units)`` count matrix. For a single
+    series, pass ``n_units=1`` and
+    ``unit_pos=np.broadcast_to(np.int64(0), len(time_array))``.
+
+    The kernel walks the timestamps and the bins together in one sweep. It
+    does not restrict the timestamps first. It rounds the bin edges to 9
+    decimals. Each bin includes its left edge and excludes its right edge,
+    like ``np.histogram``. The kernel keeps a bin only if its center is at or
+    before the epoch end.
+    """
+    n = time_array.shape[0]
     m = starts.shape[0]
 
     nb_bins = np.zeros(m, dtype=np.int32)
@@ -208,15 +146,17 @@ def jitcount(time_array, starts, ends, bin_size, dtype):
 
     nb = np.sum(nb_bins)
     bins = np.zeros(nb, dtype=np.float64)
-    cnt = np.zeros(nb, dtype=dtype)
+    cnt = np.zeros((nb, n_units), dtype=dtype)
 
-    k = 0
     t = 0
     b = 0
 
-    while k < m:
+    for k in range(m):
+        # Outside
+        while t < n and time_array[t] < starts[k]:
+            t += 1
+
         maxb = b + nb_bins[k]
-        maxt = t + countin[k]
         lbound = starts[k]
 
         while b < maxb:
@@ -226,23 +166,269 @@ def jitcount(time_array, starts, ends, bin_size, dtype):
             else:
                 bins[b] = xpos
                 rbound = np.round(lbound + bin_size, 9)
-                while t < maxt:
-                    if time_array[t] < rbound:  # similar to numpy hisrogram
-                        cnt[b] += 1
-                        t += 1
-                    else:
-                        break
+                # similar to numpy histogram
+                while t < n and time_array[t] < rbound and time_array[t] <= ends[k]:
+                    cnt[b, unit_pos[t]] += 1
+                    t += 1
 
                 lbound += bin_size
                 lbound = np.round(lbound, 9)
                 b += 1
-        t = maxt
-        k += 1
 
-    new_time_array = bins[0:b]
-    new_data_array = cnt[0:b]
+        # Inside the epoch but past its last kept bin
+        while t < n and time_array[t] <= ends[k]:
+            t += 1
 
-    return (new_time_array, new_data_array)
+    return (bins[0:b], cnt[0:b])
+
+
+@jit(nopython=True, cache=True)
+def jittimediff_grouped(time_array, unit_pos, starts, ends, n_units, alpha):
+    """Differences between subsequent timestamps of each unit, within epochs.
+
+    Forward sweeps over the merged, globally sorted ``time_array``, keeping the
+    last timestamp seen per unit (and the epoch it was seen in): a difference is
+    emitted whenever a unit is seen again within the same epoch. A first sweep
+    only counts the differences of each unit, so that the second one writes
+    each unit's differences into its own contiguous block, in time order --
+    splitting the output by unit then needs no sort and no gather.
+
+    Returns
+    -------
+    (new_t, new_d, offsets)
+        ``new_t = last + alpha * diff`` and ``new_d = diff``, where
+        ``[offsets[i]:offsets[i + 1]]`` is the block of unit ``i``.
+    """
+    n = len(time_array)
+    m = len(starts)
+    last_time = np.zeros(n_units, dtype=np.float64)
+    last_epoch = np.full(n_units, -1, dtype=np.int64)
+    offsets = np.zeros(n_units + 1, dtype=np.int64)
+
+    for sweep in range(2):
+        if sweep == 1:
+            for u in range(n_units):
+                offsets[u + 1] += offsets[u]
+            fill = offsets[:-1].copy()
+            new_t = np.empty(offsets[n_units], dtype=np.float64)
+            new_d = np.empty(offsets[n_units], dtype=np.float64)
+            last_epoch[:] = -1
+
+        t = 0
+        k = 0
+        while k < m and t < n:
+            while t < n and time_array[t] < starts[k]:
+                t += 1
+            while t < n and time_array[t] <= ends[k]:
+                u = unit_pos[t]
+                if last_epoch[u] == k:
+                    if sweep == 0:
+                        offsets[u + 1] += 1
+                    else:
+                        diff = time_array[t] - last_time[u]
+                        new_d[fill[u]] = diff
+                        new_t[fill[u]] = last_time[u] + alpha * diff
+                        fill[u] += 1
+                last_time[u] = time_array[t]
+                last_epoch[u] = k
+                t += 1
+            k += 1
+
+    return new_t, new_d, offsets
+
+
+@jit(nopython=True, cache=True)
+def jitgroup_by_unit(unit_pos, n_units):
+    """Stable counting sort of dense unit positions.
+
+    Returns ``(order, offsets)`` such that ``order[offsets[i]:offsets[i + 1]]``
+    are the positions holding unit ``i``, in their original order. O(n), unlike
+    a comparison-based stable argsort.
+    """
+    n = unit_pos.shape[0]
+    offsets = np.zeros(n_units + 1, dtype=np.int64)
+    for i in range(n):
+        offsets[unit_pos[i] + 1] += 1
+    for u in range(n_units):
+        offsets[u + 1] += offsets[u]
+    fill = offsets[:-1].copy()
+    order = np.empty(n, dtype=np.int64)
+    for i in range(n):
+        u = unit_pos[i]
+        order[fill[u]] = i
+        fill[u] += 1
+    return order, offsets
+
+
+@jit(nopython=True, cache=True)
+def jitcount_clusters(clusters, lo, span):
+    """Number of timestamps of each cluster key, in one pass.
+
+    ``counts[k - lo]`` is the number of entries of ``clusters`` equal to ``k``,
+    for ``lo <= k < lo + span``. Assumes dense keys: memory is O(span).
+    """
+    counts = np.zeros(span, dtype=np.int64)
+    for i in range(clusters.shape[0]):
+        counts[clusters[i] - lo] += 1
+    return counts
+
+
+# The helper below is called once per timestamp from the innermost loop, so it
+# is declared inline="always". That makes numba paste its body into the caller
+# instead of emitting a call. Consequences are that: there is no longer a
+# function call per element, and because `mode` is the same on every iteration,
+# the compiler can test it once before the loop rather than on every timestamp.
+
+
+@jit(nopython=True, cache=True, inline="always")
+def _valuefrom_match(time_target_array, timestamp, first_after, start, stop, mode):
+    """Pick the target matching one timestamp, within one epoch's target slice.
+
+    All three modes are derived from a single pivot, so the caller only has to
+    locate that pivot once (with a merge scan) and this decides what it means.
+
+    Parameters
+    ----------
+    time_target_array : ndarray
+        Full, sorted target time array.
+    timestamp : float
+        The input timestamp to match.
+    first_after : int
+        Index of the first target in ``[start, stop)`` strictly greater than
+        ``timestamp`` (``stop`` if there is none). Its predecessor is therefore the
+        last target less than or equal to ``timestamp``.
+    start, stop : int
+        Half-open bounds of this epoch's slice of ``time_target_array``.
+    mode : int
+        0 before, 1 closest, 2 after.
+
+    Returns
+    -------
+    int
+        Index into ``time_target_array``, or -1 when no target qualifies.
+
+    Notes
+    -----
+    Tie-breaking reproduces the pre-rewrite kernel exactly, including two rules that
+    are inconsistent with each other but are existing, user-visible behaviour:
+
+    - on a run of identical target timestamps, ``before`` and ``after`` resolve to
+      the *first* of the run while ``closest`` resolves to the *last*;
+    - when the two neighbours are exactly equidistant, ``closest`` resolves to the
+      *later* one.
+
+    Runs of identical target timestamps are reachable: pynapple neither rejects
+    nor deduplicates duplicate timestamps, and a unit conversion can create them
+    (e.g. ``Ts(t=[1000.0, 1000.0], time_units="ms")``).
+    """
+    last_at_or_before = first_after - 1
+
+    if mode != 1:
+        # before and after: an exact hit resolves to the first target of its run
+        if (
+            last_at_or_before >= start
+            and time_target_array[last_at_or_before] == timestamp
+        ):
+            index = last_at_or_before
+            while (
+                index > start
+                and time_target_array[index - 1] == time_target_array[index]
+            ):
+                index -= 1
+            return index
+        if mode == 0:  # before: last target <= timestamp
+            return last_at_or_before if last_at_or_before >= start else -1
+        # after: first target >= timestamp
+        return first_after if first_after < stop else -1
+
+    # closest: whichever neighbour is nearer
+    if first_after >= stop:  # nothing above: only the lower neighbour
+        return last_at_or_before if last_at_or_before >= start else -1
+
+    # the upper neighbour is the last target of its run
+    upper = first_after
+    while upper + 1 < stop and time_target_array[upper + 1] == time_target_array[upper]:
+        upper += 1
+    if last_at_or_before < start:  # nothing at or below: only the upper neighbour
+        return upper
+    # `<=`, not `<`: on an exact distance tie the reference kernel keeps walking
+    # forward (its break test is `new_interval > interval`), landing on the later
+    # target. A strict `<` here silently disagrees on every equidistant match.
+    if (time_target_array[upper] - timestamp) <= (
+        timestamp - time_target_array[last_at_or_before]
+    ):
+        return upper
+    return last_at_or_before
+
+
+@jit(nopython=True, cache=True)
+def jitvaluefrom(
+    time_array, time_target_array, starts_in, ends_in, starts_tg, ends_tg, mode
+):
+    """Match each input timestamp to a target timestamp, in each epoch.
+
+    The function does one merge scan in each epoch. The input timestamps are
+    sorted, so the pivot (the first target after the timestamp) only moves
+    forward, and an epoch costs ``n_in + n_tg`` steps.
+
+    The function reads the full arrays through the bounds of each epoch, so
+    the caller does not have to restrict the arrays first.
+
+    Parameters
+    ----------
+    time_array : ndarray
+        The sorted input timestamps.
+    time_target_array : ndarray
+        The sorted target timestamps.
+    starts_in, ends_in : ndarray[int64]
+        The bounds ``[start, end)`` of each epoch in ``time_array``.
+    starts_tg, ends_tg : ndarray[int64]
+        The bounds ``[start, end)`` of each epoch in ``time_target_array``.
+    mode : int
+        0 before, 1 closest, 2 after.
+
+    Returns
+    -------
+    ndarray[int64]
+        For each input timestamp in the epochs, the index in
+        ``time_target_array`` of its target, or -1 if no target matches. The
+        epochs are in order.
+    """
+    n_epochs = starts_in.shape[0]
+
+    n_out = 0
+    for k in range(n_epochs):
+        n_out += ends_in[k] - starts_in[k]
+
+    idx = np.full(n_out, -1, dtype=np.int64)
+
+    out_offset = 0
+    for k in range(n_epochs):
+        in_start = starts_in[k]
+        n_in = ends_in[k] - in_start
+        target_start = starts_tg[k]
+        target_stop = ends_tg[k]
+        if target_stop > target_start:  # with no target in the epoch, nothing matches
+            first_after = target_start
+            for i in range(n_in):
+                timestamp = time_array[in_start + i]
+                # move the pivot forward, to the first target after timestamp
+                while (
+                    first_after < target_stop
+                    and time_target_array[first_after] <= timestamp
+                ):
+                    first_after += 1
+                idx[out_offset + i] = _valuefrom_match(
+                    time_target_array,
+                    timestamp,
+                    first_after,
+                    target_start,
+                    target_stop,
+                    mode,
+                )
+        out_offset += n_in
+
+    return idx
 
 
 @jit(nopython=True, cache=True)
@@ -406,7 +592,7 @@ def jitbin_array(time_array, data_array, starts, ends, bin_size):
     """Slice first for compatibility with lazy loading."""
     idx, countin = jitrestrict_with_count(time_array, starts, ends)
     return _jitbin_array(
-        countin, time_array[idx], data_array[idx], starts, ends, bin_size
+        countin, time_array[idx], take(data_array, idx), starts, ends, bin_size
     )
 
 

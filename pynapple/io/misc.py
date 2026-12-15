@@ -23,7 +23,7 @@ from .phy import Phy
 from .suite2p import Suite2P
 
 
-def load_file(path, lazy_loading=None):
+def load_file(path, lazy_loading=None, allow_pickle=False):
     """Load file. Current format supported is (npz,nwb,)
 
     .npz -> If the file is compatible with a pynapple format, the function will return a pynapple object.
@@ -38,6 +38,9 @@ def load_file(path, lazy_loading=None):
     lazy_loading : bool, optional default True
         Lazy loading of the data. If not specified, the function will use the defaults
         True. Works only with NWB files.
+    allow_pickle : bool, optional
+        Allow loading pickled object arrays from trusted NPZ files.
+        Only applies to NPZ files. Defaults to False for security.
 
     Returns
     -------
@@ -56,7 +59,7 @@ def load_file(path, lazy_loading=None):
     if path.suffix == ".npz":
         if lazy_loading:
             warnings.warn("Lazy loading is not supported for NPZ files")
-        return NPZFile(path).load()
+        return NPZFile(path, allow_pickle=allow_pickle).load()
 
     elif path.suffix == ".nwb":
         # preserves class init default:

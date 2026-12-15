@@ -14,6 +14,7 @@ from scipy.signal import decimate
 
 import pynapple as nap
 from pynapple.core.time_series import is_array_like
+from pynapple.core.utils import _deserialize_metadata
 
 from .helper_tests import skip_if_backend
 
@@ -1552,6 +1553,71 @@ class TestTsd:
 ####################################################
 # Test for tsdframe
 ####################################################
+@pytest.mark.parametrize("arity", [2, 3])
+@pytest.mark.parametrize("as_multiindex", [False, True])
+@pytest.mark.parametrize("with_metadata", [False, True])
+@pytest.mark.parametrize("column", [0, np.int64(1), -1, [0], [2, 0], slice(0, 2)])
+def test_tsdframe_positional_slicing_tuple_columns(
+    arity, as_multiindex, with_metadata, column
+):
+    columns = [("ca1", 1), ("ca1", 2), ("ca3", 1)]
+    if arity == 3:
+        columns = [label + ("recording",) for label in columns]
+    if as_multiindex:
+        columns = pd.MultiIndex.from_tuples(columns)
+    data = np.arange(15).reshape(5, 3)
+    quality = np.array([0.1, 0.2, 0.3])
+    frame = nap.TsdFrame(
+        t=np.array([0, 1, 3, 4, 5]),
+        d=data,
+        columns=columns,
+        time_support=nap.IntervalSet(start=[0, 3], end=[1, 6]),
+        metadata={"quality": quality} if with_metadata else None,
+    )
+
+    out = frame[:, column]
+
+    np.testing.assert_array_equal(out.values, data[:, column])
+    np.testing.assert_array_equal(out.t, frame.t)
+    np.testing.assert_array_equal(out.time_support.values, frame.time_support.values)
+    if isinstance(column, (int, np.integer)):
+        assert isinstance(out, nap.Tsd)
+    else:
+        assert isinstance(out, nap.TsdFrame)
+        assert list(out.columns) == list(frame.columns[column])
+        if with_metadata:
+            np.testing.assert_array_equal(out.get_info("quality"), quality[column])
+
+
+@pytest.mark.parametrize("as_list", [False, True], ids=["scalar", "list"])
+@pytest.mark.parametrize(
+    "columns, select, column",
+    [
+        (["a", "b", "c"], lambda frame, column: frame.loc[column], "b"),
+        (["a", "b", "c"], lambda frame, column: frame[column], "b"),
+        (["a", "b", "c"], lambda frame, column: frame[:, column], 1),
+        (
+            [("ca1", 1), ("ca1", 2), ("ca3", 1)],
+            lambda frame, column: frame.loc[column],
+            ("ca1", 2),
+        ),
+    ],
+    ids=["loc", "getitem", "positional", "loc-tuple"],
+)
+def test_tsdframe_column_selection(columns, select, column, as_list):
+    """
+    Test that a scalar key drops the column dimension and a list key keeps it, whatever the
+    number of columns it selects, for both label and positional selection.
+    """
+    data = np.arange(15).reshape(5, 3)
+    frame = nap.TsdFrame(t=np.arange(5), d=data, columns=columns)
+
+    out = select(frame, [column] if as_list else column)
+
+    assert isinstance(out, nap.TsdFrame if as_list else nap.Tsd)
+    np.testing.assert_array_equal(np.ravel(out.values), data[:, 1])
+
+
 @pytest.mark.parametrize(
     "tsdframe",
     [
@@ -1977,7 +2043,7 @@ class TestTsdFrame:
         tsdframe.save("tsdframe2")
         assert "tsdframe2.npz" in [f.name for f in Path(".").iterdir()]
 
-        file = np.load("tsdframe.npz", allow_pickle=True)
+        file = np.load("tsdframe.npz", allow_pickle=False)
 
         keys = list(file.keys())
         assert "t" in keys
@@ -1998,10 +2064,15 @@ class TestTsdFrame:
 
         if len(tsdframe.metadata_columns):
             assert "_metadata" in keys
-            metadata = file["_metadata"].item()
+            metadata = _deserialize_metadata(file["_metadata"].item())
+
             assert metadata.keys() == tsdframe._metadata.keys()
-            for key in metadata.keys():
-                assert np.all(metadata[key] == tsdframe._metadata[key])
+
+            for key in metadata:
+                np.testing.assert_array_equal(
+                    metadata[key],
+                    np.asarray(tsdframe._metadata[key]),
+                )
 
         Path("tsdframe.npz").unlink()
         Path("tsdframe2.npz").unlink()
@@ -3285,3 +3356,27 @@ def test_value_from_out_of_range(tsd, ts, mode, expected_data):
     assert np.issubdtype(tsd.d.dtype, np.integer)
     assert np.issubdtype(out.d.dtype, np.floating)
     np.testing.assert_array_equal(out.d, expected_data)
+
+
+@pytest.mark.parametrize(
+    "t, d, ep",
+    [
+        # equal times with different values, values not in key order
+        ([0.0, 1.0, 1.0, 1.0, 2.0], [5, 2, 0, 2, -1], None),
+        # float values are cut to integers
+        ([0.0, 1.0, 2.0, 3.0], [0.2, 1.7, -1.5, 1.0], None),
+        ([0.0, 1.0, 5.0, 6.0], [1, 0, 1, 0], nap.IntervalSet([0, 4], [2, 7])),
+        ([], [], nap.IntervalSet(0, 1)),
+    ],
+)
+def test_to_tsgroup_matches_dict_construction(t, d, ep):
+    tsd = nap.Tsd(t=np.array(t), d=np.array(d), time_support=ep)
+    values = tsd.values.astype(np.int64)
+    ref = nap.TsGroup(
+        {
+            k: nap.Ts(t=tsd.t[values == k], time_support=tsd.time_support)
+            for k in np.unique(values)
+        },
+        time_support=tsd.time_support,
+    )
+    assert tsd.to_tsgroup() == ref

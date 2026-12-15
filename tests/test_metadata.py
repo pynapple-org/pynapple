@@ -1,6 +1,7 @@
 """Tests for metadata in IntervalSet, TsdFrame, and TsGroup"""
 
 import inspect
+import json
 import re
 import warnings
 from contextlib import nullcontext as does_not_raise
@@ -13,6 +14,7 @@ import xarray
 
 import pynapple as nap
 from pynapple.core.metadata_class import _Metadata
+from pynapple.core.utils import _deserialize_metadata, _serialize_metadata
 
 
 @pytest.fixture
@@ -515,10 +517,18 @@ class TestIntervalSetMetadata:
             _metadata=iset_meta.metadata.to_dict(),
         )
 
-        data = nap.load_file(fname)
-        np.testing.assert_array_equal(
-            data._metadata["label"], iset_meta._metadata["label"]
-        )
+        # legacy files must be rejected by default
+        with pytest.raises(ValueError, match="allow_pickle=True"):
+            nap.load_file(fname)
+
+        # explicit opt-in restores compatibility with trusted legacy files
+        loaded = nap.load_file(fname, allow_pickle=True)
+
+        np.testing.assert_array_equal(loaded.values, iset_meta.values)
+
+        for name in iset_meta.metadata_columns:
+            np.testing.assert_array_equal(loaded[name], iset_meta[name])
+
         # cleaning
         Path(fname).unlink()
 
@@ -688,10 +698,19 @@ class TestTsdFrameMetadata:
             _metadata=tsdframe_meta.metadata.to_dict(),  # save metadata as dictionary
         )
 
-        data = nap.load_file(fname)
-        np.testing.assert_array_equal(
-            data._metadata["l2"], tsdframe_meta._metadata["l2"]
-        )
+        # legacy files must be rejected by default
+        with pytest.raises(ValueError, match="allow_pickle=True"):
+            nap.load_file(fname)
+
+        # explicit opt-in allows trusted legacy files
+        loaded = nap.load_file(fname, allow_pickle=True)
+
+        np.testing.assert_array_equal(loaded.index.values, tsdframe_meta.index.values)
+        np.testing.assert_array_equal(loaded.values, tsdframe_meta.values)
+        np.testing.assert_array_equal(loaded.columns, tsdframe_meta.columns)
+
+        for name in tsdframe_meta.metadata_columns:
+            np.testing.assert_array_equal(loaded[name], tsdframe_meta[name])
         # cleaning
         Path(fname).unlink()
 
@@ -808,12 +827,12 @@ class TestTsGroupMetadata:
         with get_key_exp:
             np.testing.assert_array_almost_equal(tsgroup_meta[name], np.ones(4))
 
-    def test_tsgroup_metadata_future_warnings(self):
+    def test_tsgroup_metadata_kwargs_removed(self):
         """
-        Test future warning when setting metadata as kwargs.
+        Test that setting metadata as kwargs (deprecated since 0.8) raises.
         """
-        with pytest.warns(FutureWarning, match="may be unsupported"):
-            tsgroup = nap.TsGroup(
+        with pytest.raises(TypeError, match="unexpected keyword argument 'label'"):
+            nap.TsGroup(
                 {
                     0: nap.Ts(t=np.arange(0, 200)),
                     1: nap.Ts(t=np.arange(0, 200, 0.5), time_units="s"),
@@ -881,10 +900,26 @@ class TestTsGroupMetadata:
 
         np.savez(fname, **dicttosave)
 
-        data = nap.load_file(fname)
+        # legacy files must be rejected by default
+        with pytest.raises(ValueError, match="allow_pickle=True"):
+            nap.load_file(fname)
+
+        # explicit opt-in allows trusted legacy files
+        loaded = nap.load_file(fname, allow_pickle=True)
+
+        np.testing.assert_array_equal(loaded.index, tsgroup_meta.index)
         np.testing.assert_array_equal(
-            data._metadata["label"], tsgroup_meta._metadata["label"]
+            loaded.time_support.values, tsgroup_meta.time_support.values
         )
+
+        for key in tsgroup_meta.index:
+            np.testing.assert_array_equal(
+                loaded[key].index.values, tsgroup_meta[key].index.values
+            )
+
+        for name in tsgroup_meta.metadata_columns:
+            if name != "rate":
+                np.testing.assert_array_equal(loaded[name], tsgroup_meta[name])
         # cleaning
         Path(fname).unlink()
 
@@ -1678,13 +1713,17 @@ class TestMetadata:
         """
         obj.set_info(label1=[1] * obj_len, label2=[2] * obj_len)
         obj.save("obj.npz")
-        file = np.load("obj.npz", allow_pickle=True)
 
-        # only test that metadata is saved correctly
-        assert "_metadata" in file.keys()
-        metadata = file["_metadata"].item()
+        with np.load("obj.npz", allow_pickle=False) as file:
+            assert "_metadata" in file.keys()
+            metadata = _deserialize_metadata(file["_metadata"].item())
+
         for k in ["label1", "label2"]:
-            assert k in metadata.keys()
+            assert k in metadata
+            np.testing.assert_array_equal(
+                metadata[k],
+                np.asarray(obj._metadata[k]),
+            )
             np.testing.assert_array_almost_equal(obj._metadata[k], metadata[k])
 
         # test pynapple loading
@@ -1734,16 +1773,19 @@ class TestMetadata:
                 # index same as pandas
                 assert all(idx == pd_groups[grp])
                 if isinstance(obj, nap.TsdFrame):
-                    if isinstance(obj_grp, nap.TsdFrame):
-                        # columns should be the same
-                        assert all(obj_grp.columns == obj.loc[idx].columns)
+                    # a group is always a TsdFrame, including groups holding a single column
+                    assert isinstance(obj_grp, nap.TsdFrame)
 
-                        # get_group should be the same as indexed object
-                        pd.testing.assert_frame_equal(
-                            obj_grp.metadata, obj.loc[idx].metadata
-                        )
+                    # columns should be the members of the group
+                    assert all(obj_grp.columns == idx)
+
+                    # get_group should carry the metadata of the group members
+                    pd.testing.assert_frame_equal(
+                        obj_grp.metadata, obj.metadata.loc[idx]
+                    )
+
                     # index should be the same for both objects
-                    assert all(obj_grp.index == obj.loc[idx].index)
+                    assert all(obj_grp.index == obj.index)
                 else:
                     # get_group should be the same as indexed object
                     pd.testing.assert_frame_equal(obj_grp.metadata, obj[idx].metadata)
@@ -1839,10 +1881,8 @@ class TestMetadata:
             grouped_out = obj.groupby_apply(group, func, ep, **func_kwargs)
 
             for grp, idx in groups.items():
-                if isinstance(obj, nap.TsdFrame):
-                    obj_idx = obj.loc[idx]
-                else:
-                    obj_idx = obj[idx]
+                # applying the function to the group should match groupby_apply
+                obj_idx = obj.groupby(group, get_group=grp)
                 if ep:
                     np.testing.assert_array_almost_equal(
                         func(**{ep: obj_idx, **func_kwargs}), grouped_out[grp]
@@ -2419,7 +2459,9 @@ class TestGroupbyApplyFunctions:
             3: np.geomspace(1, 100, 3000),
             4: np.geomspace(1, 100, 4000),
         }
-        return nap.TsGroup(units, metadata={"label": ["A", "A", "B", "B"]})
+        return nap.TsGroup(
+            units, metadata={"label": ["A", "A", "B", "B"], "depth": [10, 20, 30, 40]}
+        )
 
     @pytest.fixture
     def iset_gba(self):
@@ -2440,8 +2482,173 @@ class TestGroupbyApplyFunctions:
             t=np.linspace(1, 100, 1000),
             d=np.random.rand(1000, 4),
             time_units="s",
-            metadata={"label": ["x", "x", "y", "y"]},
+            metadata={"label": ["x", "x", "y", "z"], "region": ["a", "a", "b", "b"]},
         )
+
+    def test_groupby_apply_column_reduction_on_single_column_group(self, tsdframe_gba):
+        """
+        Test that a column-wise reduction works on a group holding a single column. If such a
+        group collapses to a Tsd, np.mean(..., axis=1) raises an AxisError.
+        """
+        groups = tsdframe_gba.groupby("label")
+
+        # the fixture is shared, so guard the property this test relies on
+        assert 1 in map(len, groups.values()), "fixture must hold a single-column group"
+
+        # column reduction should raise no error
+        tsdframe_gba.groupby_apply("label", np.mean, axis=1)
+
+    @pytest.mark.parametrize(
+        "by, func, func_kwargs, column_source",
+        [
+            ("label", np.mean, {"axis": 1}, "groups"),
+            (["label", "region"], np.mean, {"axis": 1}, "groups"),
+            ("label", lambda x: x - np.mean(x.values, 1, keepdims=True), {}, "input"),
+        ],
+        ids=["aggregate", "aggregate-two-keys", "transform"],
+    )
+    def test_metadata_groupby_apply_return_tsdframe(
+        self, tsdframe_gba, by, func, func_kwargs, column_source
+    ):
+        """
+        Test the return_tsdframe option when a TsdFrame is grouped. The columns of the result
+        come either from the groups or from the input:
+        1. aggregation gives one column per group, named after it, and one metadata column per
+           grouping name, holding that name's component of the group name
+        2. transformation gives back the input's columns, which keep their names and all of their
+           metadata
+        """
+        if column_source == "groups":
+            columns = list(tsdframe_gba.groupby(by).keys())
+            names = [c if isinstance(c, tuple) else (c,) for c in columns]
+            metadata = {
+                b: [n[i] for n in names]
+                for i, b in enumerate(by if isinstance(by, list) else [by])
+            }
+        else:
+            columns = list(tsdframe_gba.columns)
+            metadata = tsdframe_gba.metadata.to_dict("list")
+
+        out = tsdframe_gba.groupby_apply(by, func, return_tsdframe=True, **func_kwargs)
+        assert isinstance(out, nap.TsdFrame)
+        assert list(out.columns) == columns
+        assert out.metadata.to_dict("list") == metadata
+
+    def test_metadata_groupby_apply_return_tsdframe_tsgroup(self, tsgroup_gba):
+        """
+        Test the return_tsdframe option when a TsGroup is grouped. Counting each group gives one
+        column per unit, so the columns are the unit indices and they inherit the unit metadata.
+        `rate` is derived from the TsGroup rather than attached to it, and is not carried over.
+        """
+        out = tsgroup_gba.groupby_apply(
+            "label", lambda x: x.count(10), return_tsdframe=True
+        )
+        assert isinstance(out, nap.TsdFrame)
+        assert list(out.columns) == list(tsgroup_gba.index)
+        assert out.metadata.to_dict("list") == tsgroup_gba.metadata.drop(
+            columns="rate"
+        ).to_dict("list")
+
+    def test_metadata_groupby_apply_return_tsdframe_intervalset(
+        self, iset_gba, tsgroup_gba, tsdframe_gba
+    ):
+        """
+        Test the return_tsdframe option when an IntervalSet is grouped. Each group is a set of
+        epochs, and the applied function maps them onto a common axis, here the lags of an
+        event-triggered average, so the group results stack.
+        """
+        out = iset_gba.groupby_apply(
+            "label",
+            lambda x: nap.compute_event_triggered_average(
+                tsdframe_gba[:, 0], tsgroup_gba, binsize=1, window=(-2, 2), epochs=x
+            ),
+            return_tsdframe=True,
+        )
+        groups = list(iset_gba.groupby("label").keys())
+        units = list(tsgroup_gba.index)
+
+        assert isinstance(out, nap.TsdFrame)
+        assert list(out.columns) == [(g, u) for g in groups for u in units]
+
+    @pytest.mark.parametrize("column_name", [None, "name"])
+    @pytest.mark.parametrize(
+        "grouped, func, names",
+        [
+            # the function invents the names, so every group returns the same ones
+            (
+                "tsdframe_gba",
+                lambda x: nap.TsdFrame(
+                    t=x.index, d=np.ones((len(x), 2)), columns=["mean", "std"]
+                ),
+                ["mean", "std"],
+            ),
+            # the function returns the columns of another object, all of them for every group
+            (
+                "iset_gba",
+                lambda x: nap.TsdFrame(
+                    t=np.arange(3.0), d=np.ones((3, 2)), columns=["a", "b"]
+                ),
+                ["a", "b"],
+            ),
+        ],
+        ids=["invented-names", "other-object-columns"],
+    )
+    def test_metadata_groupby_apply_return_tsdframe_colliding_names(
+        self, request, grouped, func, names, column_name
+    ):
+        """
+        Test that column names repeating across groups are prefixed with the group they came from,
+        whichever object is grouped, and that the name they were given is recorded as metadata only
+        when column_name asks for it.
+        """
+        obj = request.getfixturevalue(grouped)
+        out = obj.groupby_apply(
+            "label", func, return_tsdframe=True, column_name=column_name
+        )
+        groups = list(obj.groupby("label").keys())
+
+        metadata = {"label": [g for g in groups for _ in names]}
+        if column_name:
+            metadata[column_name] = names * len(groups)
+
+        assert list(out.columns) == [(g, n) for g in groups for n in names]
+        assert out.metadata.to_dict("list") == metadata
+
+    @pytest.mark.parametrize(
+        "call, err",
+        [
+            (
+                lambda f, _: f.groupby_apply(
+                    "label", lambda x: x.shape[1], return_tsdframe=True
+                ),
+                pytest.raises(ValueError, match="did not preserve time"),
+            ),
+            (
+                lambda f, _: f.groupby_apply(
+                    "label", np.diff, axis=1, return_tsdframe=True
+                ),
+                pytest.raises(ValueError, match="returned no columns"),
+            ),
+            (  # restrict TsdFrame with different iset -> no shared time index
+                lambda f, iset: iset.groupby_apply(
+                    "label", lambda x: f.restrict(x), return_tsdframe=True
+                ),
+                pytest.raises(ValueError, match="not defined on the same timestamps"),
+            ),
+            (
+                lambda f, _: f.groupby_apply("label", np.mean, return_tsdframe="yes"),
+                pytest.raises(TypeError, match="return_tsdframe should be a boolean"),
+            ),
+        ],
+    )
+    def test_metadata_groupby_apply_return_tsdframe_errors(
+        self, tsdframe_gba, iset_gba, call, err
+    ):
+        """
+        Test that groupby_apply raises when the group results cannot be stacked into a TsdFrame.
+        """
+        with err:
+            call(tsdframe_gba, iset_gba)
 
     def test_metadata_groupby_apply_tuning_curves(self, tsgroup_gba, iset_gba):
         """
@@ -2600,3 +2807,165 @@ def test_no_conflict_between_class_and_metadatamixin(nap_class):
         f"Conflict detected! The following methods/attributes are "
         f"overwritten in IntervalSet: {conflicting_members}"
     )
+
+
+@pytest.mark.unbuilt_tsgroup
+@pytest.mark.parametrize("cls", [nap.TsGroup, nap.IntervalSet, nap.TsdFrame])
+def test_getattr_before_init(cls):
+    """An object that is not fully built has no metadata. A read of a missing
+    attribute raises AttributeError, not an infinite recursion. A debugger
+    reads attributes of such an object, and the recursion can crash it."""
+    obj = cls.__new__(cls)
+    obj.__dict__["_initialized"] = False
+    for name in ["index", "rate", "_metadata"]:
+        with pytest.raises(AttributeError, match=f"no attribute '{name}'"):
+            getattr(obj, name)
+    assert not hasattr(obj, "index")
+
+
+def test_json_metadata_mixed_types():
+    from pynapple.core.utils import (
+        _deserialize_metadata,
+        _serialize_metadata,
+    )
+
+    original = {"mixed": np.array([1, "left", None], dtype=object)}
+
+    encoded = _serialize_metadata(original)
+    restored = _deserialize_metadata(encoded)
+
+    assert restored["mixed"].dtype == object
+    np.testing.assert_array_equal(
+        restored["mixed"],
+        original["mixed"],
+    )
+
+
+@pytest.mark.parametrize(
+    "original",
+    [
+        np.array(
+            [np.str_("left"), np.float64(1.5), np.int64(2)],
+            dtype=object,
+        ),
+        np.array(
+            ["2026-01-01", "NaT", "2026-01-03"],
+            dtype="datetime64[ns]",
+        ),
+        np.array([b"left", b"\xff\x00", b"right"], dtype="S5"),
+    ],
+    ids=["numpy-scalars", "datetime64", "bytes"],
+)
+def test_json_metadata_additional_dtypes(original):
+    """Preserve supported metadata types without pickle."""
+    encoded = _serialize_metadata({"test": original})
+    restored = _deserialize_metadata(encoded)["test"]
+
+    np.testing.assert_array_equal(restored, original)
+    assert restored.dtype == original.dtype
+    assert restored.shape == original.shape
+
+
+@pytest.mark.parametrize(
+    "dtype, data",
+    [
+        ("<i8", [1.7]),
+        ("|b1", [2]),
+        ("<U2", ["long_string"]),
+    ],
+)
+def test_json_metadata_rejects_lossy_conversion(dtype, data):
+    import json
+
+    from pynapple.core.utils import _deserialize_metadata
+
+    encoded = json.dumps(
+        {
+            "test": {
+                "dtype": dtype,
+                "shape": [1],
+                "data": data,
+            }
+        }
+    )
+
+    with pytest.raises(ValueError):
+        _deserialize_metadata(encoded)
+
+
+def test_json_metadata_rejects_float_overflow():
+    import json
+
+    from pynapple.core.utils import _deserialize_metadata
+
+    encoded = json.dumps(
+        {
+            "test": {
+                "dtype": "<f8",
+                "shape": [1],
+                "data": ["1e9999"],
+            }
+        }
+    )
+
+    with pytest.raises(ValueError):
+        _deserialize_metadata(encoded)
+
+
+def test_json_metadata_rejects_oversized_unicode_dtype():
+    """Reject oversized Unicode dtypes before allocating an array."""
+    import json
+
+    encoded = json.dumps(
+        {
+            "label": {
+                "dtype": "<U100000000",
+                "shape": [1],
+                "data": ["test"],
+            }
+        }
+    )
+
+    with pytest.raises(ValueError, match="Unicode dtype too large"):
+        _deserialize_metadata(encoded)
+
+
+def test_json_metadata_rejects_oversized_array():
+    """Reject metadata arrays whose declared size exceeds 256 MiB."""
+    import json
+
+    encoded = json.dumps(
+        {
+            "large_array": {
+                "dtype": "<f8",
+                "shape": [40_000_000],
+                "data": [],
+            }
+        }
+    )
+
+    with pytest.raises(ValueError, match="Metadata array too large"):
+        _deserialize_metadata(encoded)
+
+
+def test_json_metadata_object_special_floats():
+    """Preserve non-finite floats in object metadata without pickle."""
+    original = {
+        "mixed": np.array(
+            ["left", np.nan, np.inf, -np.inf, None, "right"],
+            dtype=object,
+        )
+    }
+
+    encoded = _serialize_metadata(original)
+    restored = _deserialize_metadata(encoded)["mixed"]
+
+    assert restored.dtype == object
+    assert restored.shape == original["mixed"].shape
+
+    for expected, actual in zip(original["mixed"], restored):
+        if isinstance(expected, float) and np.isnan(expected):
+            assert isinstance(actual, float)
+            assert np.isnan(actual)
+        else:
+            assert actual == expected

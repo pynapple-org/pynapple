@@ -2,7 +2,10 @@
 Utility functions
 """
 
+import base64
+import binascii
 import inspect
+import json
 import os
 import warnings
 from collections.abc import Sequence
@@ -150,11 +153,7 @@ def is_array_like(obj):
     # not_tsd_type = not isinstance(obj, _AbstractTsd)
 
     return (
-        has_shape
-        and has_dtype
-        and has_ndim
-        and is_indexable
-        and is_iterable
+        has_shape and has_dtype and has_ndim and is_indexable and is_iterable
         # and not_tsd_type
     )
 
@@ -333,22 +332,18 @@ class _TsdFrameSliceHelper:
         self.tsdframe = tsdframe
 
     def __getitem__(self, key):
-        if hasattr(key, "__iter__") and not isinstance(key, str):
-            for k in key:
-                if k not in self.tsdframe.columns:
-                    raise IndexError(str(k))
-            index = self.tsdframe.columns.get_indexer(key)
-        else:
+        is_label = isinstance(key, tuple) and key in self.tsdframe.columns
+        if is_label or not hasattr(key, "__iter__") or isinstance(key, str):
             if key not in self.tsdframe.columns:
                 raise IndexError(str(key))
             index = self.tsdframe.columns.get_indexer([key])
-
-        if len(index) == 1:
             return self.tsdframe.__getitem__((slice(None, None, None), index[0]))
-        else:
-            return self.tsdframe.__getitem__(
-                (slice(None, None, None), index), columns=key
-            )
+
+        for k in key:
+            if k not in self.tsdframe.columns:
+                raise IndexError(str(k))
+        index = self.tsdframe.columns.get_indexer(key)
+        return self.tsdframe.__getitem__((slice(None, None, None), index), columns=key)
 
 
 class _IntervalSetSliceHelper:
@@ -618,3 +613,305 @@ def _is_regularly_sampled(data, tolerance=1e-6):
 
     relative_variation = np.abs(time_diffs - bin_size) / bin_size
     return np.all(relative_variation < tolerance)
+
+
+def is_lazy_array(array):
+    """Whether reads from `array` cost per access (disk-backed) rather than per element.
+
+    In-memory arrays are told apart by ``__array_namespace__``; ``np.memmap`` is
+    disk-backed despite subclassing ndarray.
+
+    Parameters
+    ----------
+    array : ndarray or array-like
+        Array to classify.
+
+    Returns
+    -------
+    bool
+        True for disk-backed arrays, which should be gathered as slice reads.
+    """
+    if isinstance(array, np.memmap):
+        return True
+    if isinstance(array, np.ndarray):
+        return False
+    return not hasattr(array, "__array_namespace__")
+
+
+def take(array, idx):
+    """Gather ``array[idx]``, as contiguous slice reads when `array` is disk-backed.
+
+    For indices that came from slicing epochs, which arrive as a handful of long
+    runs. A point selection on h5py/zarr is served element by element, so each run
+    is read as a slice instead; in-memory arrays use plain fancy indexing.
+
+    Not for arbitrary indices: an unstructured `idx` degenerates to one read per
+    element. Pass those to the array itself and let the backend decide.
+
+    Parameters
+    ----------
+    array : ndarray or array-like
+        Array to gather from.
+    idx : ndarray[int]
+        Strictly increasing indices along axis 0, grouped in runs (one per epoch).
+
+    Returns
+    -------
+    ndarray
+        ``array[idx]``.
+    """
+    n = len(idx)
+    if n == 0 or not is_lazy_array(array):
+        return array[idx]
+
+    # maximal stretches of indices increasing by exactly 1
+    breaks = np.flatnonzero(np.diff(idx) != 1) + 1
+
+    run_starts = np.concatenate(([0], breaks))
+    run_stops = np.concatenate((breaks, [n]))
+
+    out = np.empty((n, *array.shape[1:]), dtype=array.dtype)
+    for start, stop in zip(run_starts, run_stops):
+        out[start:stop] = array[idx[start] : idx[stop - 1] + 1]
+    return out
+
+
+def _serialize_metadata(metadata):
+    """Serialize metadata arrays as JSON text without pickle."""
+    encoded = {}
+
+    for key, values in metadata.items():
+        array = np.asarray(values)
+
+        if not isinstance(key, str):
+            raise TypeError("Metadata keys must be strings.")
+
+        if array.dtype.kind not in "biufUOMS":
+            raise TypeError(
+                f"Cannot serialize metadata column {key!r} with dtype {array.dtype}."
+            )
+
+        if array.dtype.kind == "O":
+            data = []
+            for value in array.flat:
+                if isinstance(value, np.generic):
+                    value = value.item()
+                if value is None or type(value) in (str, int, bool):
+                    data.append(value)
+                elif type(value) is float:
+                    if np.isfinite(value):
+                        data.append(value)
+                    else:
+                        data.append({"__float__": repr(value)})
+                else:
+                    raise TypeError(
+                        f"Unsupported object value in metadata column {key!r}: "
+                        f"{type(value).__name__}."
+                    )
+
+        elif array.dtype.kind == "S":
+            data = [base64.b64encode(value).decode("ascii") for value in array.flat]
+
+        elif array.dtype.kind == "M":
+            data = array.view(np.int64).ravel().tolist()
+
+        elif array.dtype.kind == "f":
+            if array.dtype.itemsize > 8:
+                raise TypeError(
+                    f"Unsupported floating-point dtype {array.dtype} "
+                    f"in metadata column {key!r}."
+                )
+            data = [repr(float(value)) for value in array.flat]
+
+        else:
+            data = array.ravel().tolist()
+
+        encoded[key] = {
+            "dtype": array.dtype.str,
+            "shape": list(array.shape),
+            "data": data,
+        }
+
+    return json.dumps(encoded, allow_nan=False)
+
+
+def _deserialize_metadata(text):
+    """Deserialize metadata from JSON text without pickle."""
+    if not isinstance(text, str):
+        raise ValueError("Metadata must be JSON text.")
+
+    metadata = json.loads(text)
+
+    if not isinstance(metadata, dict):
+        raise ValueError("Metadata must be a JSON object.")
+
+    decoded = {}
+
+    for key, entry in metadata.items():
+        if not isinstance(entry, dict):
+            raise ValueError(f"Invalid metadata entry {key!r}.")
+
+        if set(entry) != {"dtype", "shape", "data"}:
+            raise ValueError(f"Invalid metadata fields for {key!r}.")
+
+        dtype_str = entry["dtype"]
+        shape = entry["shape"]
+        data = entry["data"]
+
+        if not isinstance(dtype_str, str) or len(dtype_str) > 32:
+            raise ValueError(f"Invalid dtype for {key!r}.")
+
+        try:
+            dtype = np.dtype(dtype_str)
+        except TypeError as exc:
+            raise ValueError(f"Invalid dtype for {key!r}.") from exc
+
+        if dtype.kind not in "biufUOMS":
+            raise ValueError(f"Unsupported dtype for {key!r}.")
+
+        if dtype.kind == "U" and dtype.itemsize > 4 * 1024 * 1024:
+            raise ValueError(f"Unicode dtype too large for {key!r}.")
+
+        if dtype.kind == "f" and dtype.itemsize > 8:
+            raise ValueError(f"Unsupported floating-point dtype for {key!r}.")
+
+        if not isinstance(shape, list) or any(
+            type(dim) is not int or dim < 0 for dim in shape
+        ):
+            raise ValueError(f"Invalid shape for {key!r}.")
+
+        if not isinstance(data, list):
+            raise ValueError(f"Invalid data for {key!r}.")
+
+        expected_size = 1
+        for dim in shape:
+            expected_size *= dim
+
+        if expected_size * dtype.itemsize > 256 * 1024 * 1024:
+            raise ValueError(f"Metadata array too large for {key!r}.")
+
+        if expected_size != len(data):
+            raise ValueError(f"Metadata shape mismatch for {key!r}.")
+
+        if dtype.kind == "O":
+            special_floats = {
+                "nan": float("nan"),
+                "inf": float("inf"),
+                "-inf": float("-inf"),
+            }
+
+            decoded_data = []
+
+            for value in data:
+                if value is None or type(value) in (str, int, bool):
+                    decoded_data.append(value)
+
+                elif type(value) is float and np.isfinite(value):
+                    decoded_data.append(value)
+
+                elif (
+                    isinstance(value, dict)
+                    and set(value) == {"__float__"}
+                    and type(value["__float__"]) is str
+                    and value["__float__"] in special_floats
+                ):
+                    decoded_data.append(special_floats[value["__float__"]])
+
+                else:
+                    raise ValueError(
+                        f"Unsupported object value in metadata column {key!r}."
+                    )
+
+            data = decoded_data
+
+        # Validate values before NumPy can silently convert them.
+        if dtype.kind == "b":
+            if any(type(value) is not bool for value in data):
+                raise ValueError(f"Invalid boolean values for {key!r}.")
+
+        elif dtype.kind in "iu":
+            limits = np.iinfo(dtype)
+
+            for value in data:
+                if type(value) is not int or not limits.min <= value <= limits.max:
+                    raise ValueError(f"Invalid integer values for {key!r}.")
+
+        elif dtype.kind == "S":
+            if any(type(value) is not str for value in data):
+                raise ValueError(f"Invalid bytes values for {key!r}.")
+
+        elif dtype.kind == "M":
+            limits = np.iinfo(np.int64)
+
+            if any(
+                type(value) is not int or not limits.min <= value <= limits.max
+                for value in data
+            ):
+                raise ValueError(f"Invalid datetime values for {key!r}.")
+
+        elif dtype.kind == "U":
+            max_length = dtype.itemsize // np.dtype("U1").itemsize
+
+            if any(
+                not isinstance(value, str) or len(value) > max_length for value in data
+            ):
+                raise ValueError(f"Invalid string values for {key!r}.")
+
+        elif dtype.kind == "f":
+            if any(type(value) is not str for value in data):
+                raise ValueError(f"Invalid floating-point values for {key!r}.")
+
+        try:
+            if dtype.kind == "M":
+                array = np.asarray(data, dtype=np.int64).view(dtype).reshape(shape)
+
+            elif dtype.kind == "S":
+                raw = [base64.b64decode(value, validate=True) for value in data]
+
+                if any(len(value) > dtype.itemsize for value in raw):
+                    raise ValueError(f"Bytes value too long for {key!r}.")
+
+                array = np.asarray(raw, dtype=dtype).reshape(shape)
+
+            else:
+                array = np.asarray(data, dtype=dtype).reshape(shape)
+
+            if dtype.kind == "f":
+                for original, converted in zip(data, array.flat):
+                    if np.isinf(converted) and original.lower() not in ("inf", "-inf"):
+                        raise ValueError(
+                            f"Floating-point overflow in metadata column {key!r}."
+                        )
+
+            decoded[key] = array
+
+        except (TypeError, ValueError, OverflowError, binascii.Error) as exc:
+            raise ValueError(f"Invalid metadata values for {key!r}.") from exc
+
+    return decoded
+
+
+def _load_npz_metadata(file, allow_pickle=False):
+    """Read JSON metadata or explicitly trusted legacy pickled metadata."""
+    try:
+        value = file["_metadata"].item()
+    except ValueError as exc:
+        if "Object arrays cannot be loaded" in str(exc):
+            raise ValueError(
+                "This NPZ file contains legacy pickled metadata. "
+                "Only load trusted files with "
+                "nap.load_file(path, allow_pickle=True)."
+            ) from exc
+        raise
+
+    if isinstance(value, dict):
+        if not allow_pickle:
+            raise ValueError("Legacy pickled metadata requires allow_pickle=True.")
+
+        return {
+            key: np.asarray(list(column.values()))
+            if isinstance(column, dict)
+            else np.asarray(column)
+            for key, column in value.items()
+        }
+    return _deserialize_metadata(value)
