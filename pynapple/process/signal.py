@@ -9,7 +9,7 @@ import numpy as np
 import pynapple as nap
 
 
-def apply_hilbert_transform(data):
+def apply_hilbert_transform(data, pad=True):
     """
     Apply the Hilbert transform to a time-series.
 
@@ -21,11 +21,28 @@ def apply_hilbert_transform(data):
     ----------
     data : Tsd, TsdFrame
         The time-series to which the Hilbert transform will be applied.
+    pad : bool, optional
+        If ``True`` (default), zero-pad each epoch to
+        :func:`scipy.fft.next_fast_len` before transforming and crop back to
+        the original epoch length. If ``False``, transform each epoch at its
+        original length.
 
     Returns
     -------
     Tsd, TsdFrame
         The analytic signal.
+
+    Notes
+    -----
+    The Hilbert transform is applied independently to each epoch in
+    ``data.time_support`` so signal energy does not leak across epoch gaps.
+
+    When ``pad=True``, zero-padding to :func:`scipy.fft.next_fast_len` improves
+    FFT speed for epoch lengths that are not FFT-friendly, but introduces edge
+    artifacts that make values near epoch boundaries less accurate (especially
+    if the signal has a non-zero offset). It is recommended to band-pass filter
+    or mean-center the signal before applying the Hilbert transform, and to use
+    ``pad=False`` when edge accuracy matters.
 
     Examples
     --------
@@ -78,26 +95,46 @@ def apply_hilbert_transform(data):
     19.900000000000002   (0.8676441006416694+0.17871162129618953j)      (0.49718579487120196-0.09195658451657955j)
     dtype: complex128, shape: (200, 2)
     """
+    from scipy.fft import next_fast_len
     from scipy.signal import hilbert
+
+    if not isinstance(data, (nap.Tsd, nap.TsdFrame)):
+        raise TypeError("data should be a Tsd or TsdFrame.")
+    if not isinstance(pad, bool):
+        raise TypeError("pad should be of type bool.")
+
+    values = data.values
+    starts = np.searchsorted(data.t, data.time_support.start, side="left")
+    ends = np.searchsorted(data.t, data.time_support.end, side="right")
+    out = None
+    for s, e in zip(starts, ends):
+        n = e - s
+        if n == 0:
+            continue
+        n_fft = next_fast_len(n) if pad else n
+        res = hilbert(values[s:e], N=n_fft, axis=0)[:n]
+        if out is None:
+            out = np.zeros(values.shape, dtype=res.dtype)
+        out[s:e] = res
+
+    if out is None:
+        out = np.zeros(values.shape, dtype=np.complex128)
 
     if isinstance(data, nap.Tsd):
         return nap.Tsd(
-            d=hilbert(data.values),
+            d=out,
             t=data.times(),
             time_support=data.time_support,
         )
-    elif isinstance(data, nap.TsdFrame):
-        return nap.TsdFrame(
-            d=hilbert(data.values, axis=0),
-            t=data.times(),
-            columns=data.columns,
-            time_support=data.time_support,
-        )
-    else:
-        raise TypeError("data should be a Tsd or TsdFrame.")
+    return nap.TsdFrame(
+        d=out,
+        t=data.times(),
+        columns=data.columns,
+        time_support=data.time_support,
+    )
 
 
-def compute_hilbert_envelope(data):
+def compute_hilbert_envelope(data, pad=True):
     """
     Compute the Hilbert envelope of a time-series.
 
@@ -109,11 +146,24 @@ def compute_hilbert_envelope(data):
     ----------
     data : Tsd, TsdFrame
         The time-series data to compute the Hilbert envelope for.
+    pad : bool, optional
+        If ``True`` (default), zero-pad each epoch to
+        :func:`scipy.fft.next_fast_len` before transforming and crop back to
+        the original epoch length. If ``False``, transform each epoch at its
+        original length.
 
     Returns
     -------
     Tsd, TsdFrame
         The Hilbert envelope.
+
+    Notes
+    -----
+    When ``pad=True``, zero-padding improves FFT speed for epoch lengths that
+    are not FFT-friendly, but values near epoch edges are less accurate
+    (especially if the signal has a non-zero offset). It is recommended to
+    band-pass filter or mean-center the signal first, and to use ``pad=False``
+    when edge accuracy matters.
 
     Examples
     --------
@@ -166,11 +216,11 @@ def compute_hilbert_envelope(data):
     19.900000000000002   0.885858  0.505618
     dtype: float64, shape: (200, 2)
     """
-    analytic_signal = apply_hilbert_transform(data)
+    analytic_signal = apply_hilbert_transform(data, pad=pad)
     return np.abs(analytic_signal)
 
 
-def compute_hilbert_phase(data):
+def compute_hilbert_phase(data, pad=True):
     """
     Compute the Hilbert phase of a time-series.
 
@@ -182,11 +232,24 @@ def compute_hilbert_phase(data):
     ----------
     data : Tsd, TsdFrame
         The time-series data to compute the Hilbert phase for.
+    pad : bool, optional
+        If ``True`` (default), zero-pad each epoch to
+        :func:`scipy.fft.next_fast_len` before transforming and crop back to
+        the original epoch length. If ``False``, transform each epoch at its
+        original length.
 
     Returns
     -------
     Tsd, TsdFrame
         The instantaneous phase of the signal, with values wrapped between [0, 2π].
+
+    Notes
+    -----
+    When ``pad=True``, zero-padding improves FFT speed for epoch lengths that
+    are not FFT-friendly, but values near epoch edges are less accurate
+    (especially if the signal has a non-zero offset). It is recommended to
+    band-pass filter or mean-center the signal first, and to use ``pad=False``
+    when edge accuracy matters.
 
     Examples
     --------
@@ -239,7 +302,7 @@ def compute_hilbert_phase(data):
     19.900000000000002   0.885858  0.505618
     dtype: float64, shape: (200, 2)
     """
-    analytic_signal = apply_hilbert_transform(data)
+    analytic_signal = apply_hilbert_transform(data, pad=pad)
     phase = np.angle(analytic_signal)
     phase = np.mod(np.unwrap(phase), 2 * np.pi)
     return phase
