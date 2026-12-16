@@ -393,3 +393,62 @@ def test_apply_hilbert_transform_repeated_boundary_timestamps():
     )
     result = nap.apply_hilbert_transform(tsd)
     np.testing.assert_allclose(np.real(result.values), tsd.values)
+
+
+@pytest.mark.parametrize(
+    "func",
+    [
+        nap.apply_hilbert_transform,
+        nap.compute_hilbert_envelope,
+        nap.compute_hilbert_phase,
+    ],
+)
+def test_hilbert_pad_type_error(func):
+    tsd = nap.Tsd(t=np.arange(10, dtype=float), d=np.ones(10))
+    with pytest.raises(TypeError, match="pad should be of type bool."):
+        func(tsd, pad="false")
+
+
+def test_hilbert_pad_false_matches_per_epoch_scipy():
+    # Use prime (non-FFT-friendly) epoch lengths: 1009 and 503 samples
+    n1, n2 = 1009, 503
+    t1 = np.arange(n1, dtype=float) / n1
+    t2 = 10.0 + np.arange(n2, dtype=float) / n2
+    s1 = np.cos(2 * np.pi * 10 * t1)
+    s2 = np.sin(2 * np.pi * 7 * (t2 - 10.0)) + 2.0
+
+    t = np.concatenate([t1, t2])
+    d = np.concatenate([s1, s2])
+    ep = nap.IntervalSet([t1[0], t2[0]], [t1[-1], t2[-1]])
+
+    tsd = nap.Tsd(t=t, d=d, time_support=ep)
+    expected_analytic = np.concatenate([hilbert(s1, axis=0), hilbert(s2, axis=0)])
+    expected_env = np.abs(expected_analytic)
+    expected_phase = np.mod(np.unwrap(np.angle(expected_analytic)), 2 * np.pi)
+
+    np.testing.assert_array_equal(
+        nap.apply_hilbert_transform(tsd, pad=False).values, expected_analytic
+    )
+    env = nap.compute_hilbert_envelope(tsd, pad=False)
+    np.testing.assert_array_equal(env.values, expected_env)
+    # Exact 10 cycles of unit cosine in 1009 samples keeps unit envelope even at edges
+    np.testing.assert_allclose(env.values[:n1], 1.0, atol=1e-12)
+    np.testing.assert_array_equal(
+        nap.compute_hilbert_phase(tsd, pad=False).values, expected_phase
+    )
+
+    frame_data = np.column_stack([d, np.concatenate([s1 * 2.0, s2 * 0.5])])
+    frame = nap.TsdFrame(t=t, d=frame_data, time_support=ep)
+    expected_frame = np.concatenate(
+        [hilbert(frame_data[:n1], axis=0), hilbert(frame_data[n1:], axis=0)], axis=0
+    )
+    np.testing.assert_array_equal(
+        nap.apply_hilbert_transform(frame, pad=False).values, expected_frame
+    )
+    np.testing.assert_array_equal(
+        nap.compute_hilbert_envelope(frame, pad=False).values, np.abs(expected_frame)
+    )
+    np.testing.assert_array_equal(
+        nap.compute_hilbert_phase(frame, pad=False).values,
+        np.mod(np.unwrap(np.angle(expected_frame)), 2 * np.pi),
+    )
