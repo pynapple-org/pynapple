@@ -1,5 +1,5 @@
 <p align="center">
-  <img width="100%" src="doc/_static/pynapple_core.svg" alt="Working with pynapple: load data, represent it as time series, intervals and trials on one time axis, then analyze it">
+  <img width="100%" src="https://raw.githubusercontent.com/pynapple-org/pynapple/main/doc/_static/pynapple_core.svg" alt="Working with pynapple: load data, represent it as time series and intervals on one time axis, then analyze it">
 </p>
 
 [![image](https://img.shields.io/pypi/v/pynapple.svg)](https://pypi.python.org/pypi/pynapple)
@@ -159,7 +159,7 @@ Shown below, the final figure from the example code displays the firing rate of 
 
 <!-- ![pic1](readme_figure.png) -->
 <p align="center">
-  <img width="80%" src="doc/_static/readme_figure.png">
+  <img width="80%" src="https://raw.githubusercontent.com/pynapple-org/pynapple/main/doc/_static/readme_figure.png">
 </p>
 
 
