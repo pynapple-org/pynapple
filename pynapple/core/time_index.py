@@ -179,10 +179,13 @@ class TsIndex(np.ndarray):
         return np.asarray(self)
 
     def __getitem__(self, key):
-        """Index timestamps, rejecting multidimensional results."""
+        """Keep the timestamp index type only for one-dimensional results."""
         result = super().__getitem__(key)
-        if isinstance(result, np.ndarray) and result.ndim > 1:
-            raise ValueError("TsIndex must remain one-dimensional.")
+        if isinstance(result, TsIndex) and result.ndim != 1:
+            result = result.view(np.ndarray)
+            # A native view bypasses TsIndex.__setitem__, unlike a slice of TsIndex.
+            if np.shares_memory(result, self):
+                result.flags.writeable = False
         return result
 
     def __setitem__(self, *args, **kwargs):

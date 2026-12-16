@@ -99,14 +99,19 @@ def _index_requires_axis_tracking(key):
         if isinstance(k, (list, tuple)):
             if not k:
                 return True
-            # Inspect nested masks without converting ordinary flat selectors.
-            if isinstance(k[0], (list, tuple, np.ndarray)):
-                try:
-                    k = np.asarray(k)
-                except (TypeError, ValueError):
-                    continue
+            if np.isscalar(k[0]):
+                continue  # Avoid converting ordinary flat lists.
+        if not hasattr(k, "ndim"):
+            if isinstance(k, slice) or np.isscalar(k):
+                continue
+            try:
+                k = np.asarray(k)
+            except (TypeError, ValueError):
+                continue  # Let the backing array validate the original key.
+        if k.ndim > 1:
+            return True
         if isinstance(k, np.ndarray) and (
-            k.size == 0 or (k.dtype == np.bool_ and k.ndim != 1)
+            k.size == 0 or (k.dtype == np.bool_ and k.ndim == 0)
         ):
             return True
     return not keys
@@ -313,7 +318,7 @@ class _BaseTsd(_ReconstructMixin, _Base, NDArrayOperatorsMixin, abc.ABC):
                 selectors.append(k)
 
         time_key = selectors[0]
-        if not isinstance(time_key, slice) and time_key.ndim != 1:
+        if not isinstance(time_key, slice) and time_key.ndim == 0:
             return output
         if advanced:
             shape = np.broadcast(*advanced).shape
@@ -322,12 +327,19 @@ class _BaseTsd(_ReconstructMixin, _Base, NDArrayOperatorsMixin, abc.ABC):
             offset = positions[0][1] if contiguous else 0
             axes[offset:offset] = ["advanced"] * len(shape)
             if not isinstance(time_key, slice):
-                if len(shape) != 1 or axes[0] != "advanced":
+                # Broadcasting aligns keys on the right. Only the leading axis
+                # may vary with time, even when two axes have equal lengths.
+                if (
+                    axes[0] != "advanced"
+                    or (time_key.ndim > 1 and None in axes)
+                    or time_key.ndim != len(shape)
+                    or any(size != 1 for size in time_key.shape[1:])
+                ):
                     return output
                 time_positions = (
                     np.flatnonzero(time_key) if time_key.dtype == np.bool_ else time_key
                 )
-                index = self.index[np.broadcast_to(time_positions, shape)]
+                index = self.index[np.broadcast_to(time_positions.ravel(), shape[:1])]
             elif axes[0] == 0:
                 index = self.index[time_key]
             else:
@@ -338,16 +350,24 @@ class _BaseTsd(_ReconstructMixin, _Base, NDArrayOperatorsMixin, abc.ABC):
             return output
 
         kwargs = {}
-        if isinstance(self, TsdFrame) and axes in (
-            [0, 1],
-            [0, "advanced"],
-            ["advanced", 1],
-        ):
+        if isinstance(self, TsdFrame) and len(axes) == 2 and None not in axes:
             column_key = selectors[1]
-            if isinstance(column_key, np.ndarray) and column_key.dtype == np.bool_:
-                column_key = np.flatnonzero(column_key)
-            columns = self.columns[column_key]
-            kwargs = {"columns": columns, "metadata": self._metadata.loc[columns]}
+            # Only attach metadata when all rows select the same columns.
+            # np.ix_ supplies a single row of column indices.
+            if (
+                isinstance(column_key, slice)
+                or column_key.ndim < 2
+                or column_key.shape[0] == 1
+            ):
+                if isinstance(column_key, np.ndarray):
+                    column_key = column_key.ravel()
+                    if column_key.dtype == np.bool_:
+                        column_key = np.flatnonzero(column_key)
+                columns = self.columns[column_key]
+                kwargs = {
+                    "columns": columns,
+                    "metadata": self._metadata.iloc[column_key],
+                }
         with trusted_construction(_index_preserves_order(time_key)):
             return _initialize_tsd_output(
                 self, output, time_index=index, drop_metadata=True, kwargs=kwargs
@@ -1290,9 +1310,7 @@ class TsdTensor(_BaseTsd):
                 )
             key = tuple(k.values if isinstance(k, Tsd) else k for k in key)
             output = self.values.__getitem__(key)
-            index = np.ndarray.__getitem__(self.index, key[0])
-            if index.ndim > 1:
-                index = np.squeeze(index)
+            index = self.index[key[0]]
         else:
             output = self.values.__getitem__(key)
             index = self.index.__getitem__(key)
@@ -1865,7 +1883,7 @@ class TsdFrame(_BaseTsd, _MetadataMixin):
                         (
                             np.hstack(
                                 (
-                                    self.index.values[0:n_rows, None],
+                                    self.index[0:n_rows, None],
                                     self.values[0:n_rows, 0:max_cols],
                                     ends,
                                 ),
@@ -1881,7 +1899,7 @@ class TsdFrame(_BaseTsd, _MetadataMixin):
                             ),
                             np.hstack(
                                 (
-                                    self.index.values[-n_rows:, None],
+                                    self.index[-n_rows:, None],
                                     self.values[-n_rows:, 0:max_cols],
                                     ends,
                                 ),
@@ -1893,7 +1911,7 @@ class TsdFrame(_BaseTsd, _MetadataMixin):
                     ends = np.array([end] * len(self))
                     table = np.hstack(
                         (
-                            self.index.values[:, None],
+                            self.index[:, None],
                             self.values[:, 0:max_cols],
                             ends,
                         ),
@@ -2034,22 +2052,17 @@ class TsdFrame(_BaseTsd, _MetadataMixin):
 
     @add_or_convert_metadata
     def __getitem__(self, key, *args, **kwargs):
+        if isinstance(key, (Tsd, TsdFrame)):
+            if key.dtype != np.bool_:
+                raise ValueError(
+                    "When indexing with a Tsd or TsdFrame, it must contain boolean values"
+                )
+            key = key.d
         if _index_requires_axis_tracking(key):
             return self._getitem_with_axis_tracking(key)
 
         if isinstance(key, tuple):
             key = tuple(k.values if hasattr(k, "values") else k for k in key)
-        if isinstance(key, (Tsd, TsdFrame)):
-            try:
-                assert np.issubdtype(key.dtype, np.bool_)
-            except AssertionError:
-                raise ValueError(
-                    "When indexing with a Tsd or TsdFrame, it must contain boolean values"
-                )
-            if isinstance(key, TsdFrame):
-                return self.values.__getitem__(key.d)
-            else:
-                key = key.d
         if isinstance(key, str):
             if key in self.columns:
                 with warnings.catch_warnings():
@@ -2071,9 +2084,7 @@ class TsdFrame(_BaseTsd, _MetadataMixin):
             columns = self.columns
 
             if isinstance(key, tuple):
-                index = np.ndarray.__getitem__(self.index, key[0])
-                if index.ndim > 1:
-                    index = np.squeeze(index)
+                index = self.index[key[0]]
                 if len(key) == 2 and key[1] is not None:
                     columns = self.columns.__getitem__(key[1])
             else:
@@ -3161,7 +3172,7 @@ class Tsd(_BaseTsd):
                 else:
                     return (
                         tabulate(
-                            np.vstack((self.index.values, self.values)).T,
+                            np.vstack((self.index, self.values)).T,
                             headers=headers,
                             colalign=("left",),
                         )
@@ -3209,9 +3220,7 @@ class Tsd(_BaseTsd):
         output = self.values.__getitem__(key)
 
         if isinstance(key, tuple):
-            index = np.ndarray.__getitem__(self.index, key[0])
-            if index.ndim > 1:
-                index = np.squeeze(index)
+            index = self.index[key[0]]
         elif isinstance(key, Number):
             index = np.array([key])
         else:
@@ -3909,14 +3918,15 @@ class Ts(_ReconstructMixin, _Base):
 
     def __getitem__(self, key):
         if isinstance(key, tuple):
-            index = np.ndarray.__getitem__(self.index, key[0])
-            if index.ndim > 1:
-                index = np.squeeze(index)
-        else:
-            index = self.index.__getitem__(key)
-
+            key = key[0]
+        index = self.index[key]
         if isinstance(index, Number):
             index = np.array([index])
+        elif index.ndim > 1:
+            times = np.atleast_1d(index.squeeze())
+            if times.ndim != 1:
+                return index
+            index = times.view(TsIndex)  # Preserve the selected order.
 
         return Ts(t=index, time_support=self.time_support)
 

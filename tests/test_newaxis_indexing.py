@@ -1,6 +1,10 @@
 """Newaxis indexing must track the time axis independently of its length."""
 
+import ctypes
+from collections import UserList, deque
+
 import numpy as np
+import pandas as pd
 import pytest
 
 import pynapple as nap
@@ -324,11 +328,30 @@ def test_ragged_sequence_index_preserves_native_error(key, as_tuple):
 
 
 @pytest.mark.parametrize("n_times", [3], indirect=True)
-@pytest.mark.parametrize("index_shape", [(2, 1), (2, 1, 1)])
-def test_singleton_advanced_time_axes_preserve_timestamps(series, index_shape):
-    key = (np.array([0, 2]).reshape(index_shape),)
+@pytest.mark.parametrize(
+    "rows",
+    [
+        np.array([[0], [2]]),
+        np.array([[[0]], [[2]]]),
+        pd.DataFrame([[0], [2]]),
+        memoryview(np.array([[0], [2]])),
+        deque([[0], [2]]),
+        UserList([[0], [2]]),
+        ((ctypes.c_int * 1) * 2)((0,), (2,)),
+        [range(1), range(2, 3)],
+    ],
+)
+def test_singleton_advanced_time_axes_preserve_timestamps(series, rows):
+    key = (rows,)
 
     assert_time_result(series[key], series.values[key], [10, 30], series.time_support)
+
+
+@pytest.mark.parametrize("n_times", [3], indirect=True)
+def test_non_boolean_frame_in_tuple_is_not_a_mask(series):
+    rows = nap.TsdFrame(t=[10, 30], d=np.array([[0], [2]]))
+    with pytest.raises(ValueError, match="indices must be boolean"):
+        series[rows,]
 
 
 @pytest.mark.parametrize("n_times", [3], indirect=True)
@@ -338,16 +361,85 @@ def test_advanced_time_axis_not_leading_returns_native_array(series):
     assert_native_result(series[key], series.values[key])
 
 
-@pytest.mark.parametrize("index_shape", [(2, 1), (1, 2), (2, 1, 1)])
-def test_ts_singleton_advanced_time_axes_preserve_timestamps(index_shape):
+@pytest.mark.parametrize("cls", [nap.TsdFrame, nap.TsdTensor])
+def test_broadcast_rows_are_columns_not_timestamps(cls):
+    shape = (4, 2) if cls is nap.TsdFrame else (4, 2, 2)
+    obj = cls(t=np.arange(4), d=np.arange(np.prod(shape)).reshape(shape))
+    key = (np.array([[0, 2]]), np.array([[0], [1]]))
+    assert_native_result(obj[key], obj.values[key])
+
+
+@pytest.mark.parametrize("n_times", [3], indirect=True)
+def test_single_timestamp_matrix_key(series):
+    key = (np.array([[1]]),)
+    assert_time_result(series[key], series.values[key], [20], series.time_support)
+
+
+@pytest.mark.parametrize("columns", [None, ["left", "right"], ["same", "same"]])
+def test_matrix_time_key_scalar_column(columns):
+    obj = nap.TsdFrame(
+        t=[10, 20, 30],
+        d=np.arange(6).reshape(3, 2),
+        columns=columns,
+        metadata={"quality": [0.1, 0.2]},
+    )
+    key = (np.array([[0], [2]]), 0)
+    result = obj[key]
+    assert_time_result(result, obj.values[key], [10, 30], obj.time_support)
+    np.testing.assert_array_equal(result.columns, obj.columns[:1])
+    np.testing.assert_array_equal(result.get_info("quality"), [0.1])
+
+
+@pytest.mark.parametrize(
+    "key", [(np.array([[2], [0]]), [1, 0]), np.ix_([2, 0], [1, 0])]
+)
+@pytest.mark.parametrize("columns", [["left", "right"], ["same", "same"]])
+def test_matrix_time_key_preserves_selection_order(key, columns):
+    obj = nap.TsdFrame(
+        t=[10, 20, 30],
+        d=np.arange(6).reshape(3, 2),
+        columns=columns,
+        metadata={"quality": [0.1, 0.2]},
+    )
+    result = obj[key]
+    assert_time_result(result, obj.values[key], [30, 10], obj.time_support)
+    np.testing.assert_array_equal(result.columns, columns[::-1])
+    np.testing.assert_array_equal(result.get_info("quality"), [0.2, 0.1])
+
+
+@pytest.mark.parametrize("as_tuple", [False, True])
+@pytest.mark.parametrize(
+    "rows, expected",
+    [
+        ([[1]], [20]),
+        ([[2], [0]], [30, 10]),
+        ([[0, 2]], [10, 30]),
+        ([[[0]], [[2]]], [10, 30]),
+    ],
+)
+def test_ts_singleton_advanced_time_axes_preserve_timestamps(rows, expected, as_tuple):
     support = nap.IntervalSet(0, 50)
     obj = nap.Ts(t=[10, 20, 30], time_support=support)
 
-    result = obj[(np.array([0, 2]).reshape(index_shape),)]
+    key = np.array(rows)
+    result = obj[(key,) if as_tuple else key]
 
     assert isinstance(result, nap.Ts)
-    np.testing.assert_array_equal(result.t, [10, 30])
+    np.testing.assert_array_equal(result.t, expected)
     np.testing.assert_array_equal(result.time_support.values, support.values)
+
+
+def test_ts_scalar_from_object_index():
+    obj = nap.Ts(t=nap.TsIndex(np.arange(3)).astype(object))
+    result = obj[1]
+    assert isinstance(result, nap.Ts)
+    np.testing.assert_array_equal(result.t, [1])
+
+
+def test_ts_matrix_without_singleton_axes_returns_native_array():
+    obj = nap.Ts(t=[10, 20, 30])
+    key = np.array([[0, 1], [1, 2]])
+    assert_native_result(obj[key], obj.t[key])
 
 
 @pytest.mark.parametrize(
