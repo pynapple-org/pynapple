@@ -1,0 +1,1308 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../" data-theme="light">
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>pynapple.process.correlograms &#8212; pynapple 0.11.4.post1.dev174 documentation</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "light";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "light";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx_contributors.css?v=fe9086e2" />
+    <link rel="stylesheet" type="text/css" href="../_static/plot_directive.css" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
+    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=7037ddb8" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
+
+    <script src="../_static/documentation_options.js?v=48c929aa"></script>
+    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../_static/copybutton.js?v=c57da192"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'generated/pynapple.process.correlograms';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="icon" href="../_static/Pynapple_final_icon.png"/>
+    <link rel="author" title="About these documents" href="../about.html" />
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="pynapple.process.decoding" href="pynapple.process.decoding.html" />
+    <link rel="prev" title="pynapple.io.folder.Folder.values" href="pynapple.io.folder.Folder.values.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="0.11.4" />
+  
+    
+    <script src="../_static/searchtools.js"></script>
+    <script src="../_static/language_data.js"></script>
+    <script src="../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="light">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../index.html">
+  
+  
+  
+  
+  
+    
+    
+    
+    <img src="../_static/Pynapple_final_logo.png" class="logo__image only-light" alt="pynapple 0.11.4.post1.dev174 documentation - Home"/>
+    <img src="../_static/Pynapple_final_logo.png" class="logo__image only-dark pst-js-only" alt="pynapple 0.11.4.post1.dev174 documentation - Home"/>
+  
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../installing.html">
+    Installing
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../user_guide.html">
+    User guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../learning_material.html">
+    Learning material
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../api.html">
+    API
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../external.html">
+    External projects
+  </a>
+</li>
+
+            <li class="nav-item dropdown">
+                <button class="btn dropdown-toggle nav-item" type="button"
+                data-bs-toggle="dropdown" aria-expanded="false"
+                aria-controls="pst-nav-more-links">
+                    More
+                </button>
+                <ul id="pst-nav-more-links" class="dropdown-menu">
+                    
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../about.html">
+    About us
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../releases.html">
+    Releases
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../pynajax.html">
+    GPU acceleration
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../citing.html">
+    Citing
+  </a>
+</li>
+
+                </ul>
+            </li>
+            
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+        <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/pynapple-org/pynapple" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fab fa-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://twitter.com/thepynapple" title="Twitter" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fab fa-twitter fa-lg" aria-hidden="true"></i><span class="visually-hidden">Twitter</span></a>
+        </li>
+</ul></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page" aria-expanded="false" aria-controls="pst-secondary-sidebar-modal">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../installing.html">
+    Installing
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../user_guide.html">
+    User guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../learning_material.html">
+    Learning material
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../api.html">
+    API
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../external.html">
+    External projects
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../about.html">
+    About us
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../releases.html">
+    Releases
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../pynajax.html">
+    GPU acceleration
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../citing.html">
+    Citing
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+          <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/pynapple-org/pynapple" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fab fa-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://twitter.com/thepynapple" title="Twitter" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fab fa-twitter fa-lg" aria-hidden="true"></i><span class="visually-hidden">Twitter</span></a>
+        </li>
+</ul></div>
+        
+      </div>
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+<form class="bd-search d-flex align-items-center"
+      action="../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form></div>
+        <div class="sidebar-primary-item">
+
+<nav class="bd-docs-nav bd-links"
+     aria-label="Section Navigation">
+  <p class="bd-links__title" role="heading" aria-level="1">Section Navigation</p>
+  <div class="bd-toc-item navbar-nav"><ul class="nav bd-sidenav">
+<li class="toctree-l1 has-children"><a class="reference internal" href="pynapple.Tsd.html">pynapple.Tsd</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.Tsd.__init__.html">pynapple.Tsd.__init__</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.Tsd.as_array.html">pynapple.Tsd.as_array</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.Tsd.as_series.html">pynapple.Tsd.as_series</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.Tsd.as_units.html">pynapple.Tsd.as_units</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.Tsd.bin_average.html">pynapple.Tsd.bin_average</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.Tsd.convolve.html">pynapple.Tsd.convolve</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.Tsd.copy.html">pynapple.Tsd.copy</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.Tsd.count.html">pynapple.Tsd.count</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.Tsd.data.html">pynapple.Tsd.data</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.Tsd.decimate.html">pynapple.Tsd.decimate</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.Tsd.derivative.html">pynapple.Tsd.derivative</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.Tsd.dropna.html">pynapple.Tsd.dropna</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.Tsd.end_time.html">pynapple.Tsd.end_time</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.Tsd.find_peaks.html">pynapple.Tsd.find_peaks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.Tsd.find_support.html">pynapple.Tsd.find_support</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.Tsd.get.html">pynapple.Tsd.get</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.Tsd.get_slice.html">pynapple.Tsd.get_slice</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.Tsd.in_interval.html">pynapple.Tsd.in_interval</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.Tsd.interpolate.html">pynapple.Tsd.interpolate</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.Tsd.restrict.html">pynapple.Tsd.restrict</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.Tsd.save.html">pynapple.Tsd.save</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.Tsd.smooth.html">pynapple.Tsd.smooth</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.Tsd.start_time.html">pynapple.Tsd.start_time</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.Tsd.threshold.html">pynapple.Tsd.threshold</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.Tsd.time_diff.html">pynapple.Tsd.time_diff</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.Tsd.times.html">pynapple.Tsd.times</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.Tsd.to_numpy.html">pynapple.Tsd.to_numpy</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.Tsd.to_trial_tensor.html">pynapple.Tsd.to_trial_tensor</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.Tsd.to_tsgroup.html">pynapple.Tsd.to_tsgroup</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.Tsd.value_from.html">pynapple.Tsd.value_from</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="pynapple.TsdFrame.html">pynapple.TsdFrame</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsdFrame.__init__.html">pynapple.TsdFrame.__init__</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsdFrame.as_array.html">pynapple.TsdFrame.as_array</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsdFrame.as_dataframe.html">pynapple.TsdFrame.as_dataframe</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsdFrame.as_units.html">pynapple.TsdFrame.as_units</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsdFrame.bin_average.html">pynapple.TsdFrame.bin_average</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsdFrame.convolve.html">pynapple.TsdFrame.convolve</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsdFrame.copy.html">pynapple.TsdFrame.copy</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsdFrame.count.html">pynapple.TsdFrame.count</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsdFrame.data.html">pynapple.TsdFrame.data</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsdFrame.decimate.html">pynapple.TsdFrame.decimate</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsdFrame.derivative.html">pynapple.TsdFrame.derivative</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsdFrame.drop_info.html">pynapple.TsdFrame.drop_info</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsdFrame.dropna.html">pynapple.TsdFrame.dropna</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsdFrame.end_time.html">pynapple.TsdFrame.end_time</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsdFrame.find_peaks.html">pynapple.TsdFrame.find_peaks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsdFrame.find_support.html">pynapple.TsdFrame.find_support</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsdFrame.get.html">pynapple.TsdFrame.get</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsdFrame.get_info.html">pynapple.TsdFrame.get_info</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsdFrame.get_slice.html">pynapple.TsdFrame.get_slice</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsdFrame.groupby.html">pynapple.TsdFrame.groupby</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsdFrame.groupby_apply.html">pynapple.TsdFrame.groupby_apply</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsdFrame.in_interval.html">pynapple.TsdFrame.in_interval</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsdFrame.interpolate.html">pynapple.TsdFrame.interpolate</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsdFrame.restrict.html">pynapple.TsdFrame.restrict</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsdFrame.restrict_info.html">pynapple.TsdFrame.restrict_info</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsdFrame.save.html">pynapple.TsdFrame.save</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsdFrame.set_info.html">pynapple.TsdFrame.set_info</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsdFrame.smooth.html">pynapple.TsdFrame.smooth</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsdFrame.start_time.html">pynapple.TsdFrame.start_time</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsdFrame.time_diff.html">pynapple.TsdFrame.time_diff</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsdFrame.times.html">pynapple.TsdFrame.times</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsdFrame.to_numpy.html">pynapple.TsdFrame.to_numpy</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsdFrame.to_trial_tensor.html">pynapple.TsdFrame.to_trial_tensor</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsdFrame.value_from.html">pynapple.TsdFrame.value_from</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="pynapple.TsdTensor.html">pynapple.TsdTensor</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsdTensor.__init__.html">pynapple.TsdTensor.__init__</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsdTensor.as_array.html">pynapple.TsdTensor.as_array</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsdTensor.bin_average.html">pynapple.TsdTensor.bin_average</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsdTensor.convolve.html">pynapple.TsdTensor.convolve</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsdTensor.copy.html">pynapple.TsdTensor.copy</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsdTensor.count.html">pynapple.TsdTensor.count</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsdTensor.data.html">pynapple.TsdTensor.data</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsdTensor.decimate.html">pynapple.TsdTensor.decimate</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsdTensor.derivative.html">pynapple.TsdTensor.derivative</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsdTensor.dropna.html">pynapple.TsdTensor.dropna</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsdTensor.end_time.html">pynapple.TsdTensor.end_time</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsdTensor.find_support.html">pynapple.TsdTensor.find_support</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsdTensor.get.html">pynapple.TsdTensor.get</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsdTensor.get_slice.html">pynapple.TsdTensor.get_slice</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsdTensor.in_interval.html">pynapple.TsdTensor.in_interval</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsdTensor.interpolate.html">pynapple.TsdTensor.interpolate</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsdTensor.restrict.html">pynapple.TsdTensor.restrict</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsdTensor.save.html">pynapple.TsdTensor.save</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsdTensor.smooth.html">pynapple.TsdTensor.smooth</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsdTensor.start_time.html">pynapple.TsdTensor.start_time</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsdTensor.time_diff.html">pynapple.TsdTensor.time_diff</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsdTensor.times.html">pynapple.TsdTensor.times</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsdTensor.to_numpy.html">pynapple.TsdTensor.to_numpy</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsdTensor.to_trial_tensor.html">pynapple.TsdTensor.to_trial_tensor</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsdTensor.value_from.html">pynapple.TsdTensor.value_from</a></li>
+</ul>
+</details></li>
+</ul>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1 has-children"><a class="reference internal" href="pynapple.IntervalSet.html">pynapple.IntervalSet</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.IntervalSet.__init__.html">pynapple.IntervalSet.__init__</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.IntervalSet.as_dataframe.html">pynapple.IntervalSet.as_dataframe</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.IntervalSet.as_units.html">pynapple.IntervalSet.as_units</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.IntervalSet.drop_info.html">pynapple.IntervalSet.drop_info</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.IntervalSet.drop_long_intervals.html">pynapple.IntervalSet.drop_long_intervals</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.IntervalSet.drop_short_intervals.html">pynapple.IntervalSet.drop_short_intervals</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.IntervalSet.get_info.html">pynapple.IntervalSet.get_info</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.IntervalSet.get_intervals_center.html">pynapple.IntervalSet.get_intervals_center</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.IntervalSet.groupby.html">pynapple.IntervalSet.groupby</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.IntervalSet.groupby_apply.html">pynapple.IntervalSet.groupby_apply</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.IntervalSet.in_interval.html">pynapple.IntervalSet.in_interval</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.IntervalSet.intersect.html">pynapple.IntervalSet.intersect</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.IntervalSet.merge_close_intervals.html">pynapple.IntervalSet.merge_close_intervals</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.IntervalSet.restrict_info.html">pynapple.IntervalSet.restrict_info</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.IntervalSet.save.html">pynapple.IntervalSet.save</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.IntervalSet.set_diff.html">pynapple.IntervalSet.set_diff</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.IntervalSet.set_info.html">pynapple.IntervalSet.set_info</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.IntervalSet.split.html">pynapple.IntervalSet.split</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.IntervalSet.time_span.html">pynapple.IntervalSet.time_span</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.IntervalSet.tot_length.html">pynapple.IntervalSet.tot_length</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.IntervalSet.union.html">pynapple.IntervalSet.union</a></li>
+</ul>
+</details></li>
+</ul>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1 has-children"><a class="reference internal" href="pynapple.Ts.html">pynapple.Ts</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.Ts.__init__.html">pynapple.Ts.__init__</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.Ts.as_series.html">pynapple.Ts.as_series</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.Ts.as_units.html">pynapple.Ts.as_units</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.Ts.copy.html">pynapple.Ts.copy</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.Ts.count.html">pynapple.Ts.count</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.Ts.end_time.html">pynapple.Ts.end_time</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.Ts.fillna.html">pynapple.Ts.fillna</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.Ts.find_support.html">pynapple.Ts.find_support</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.Ts.get.html">pynapple.Ts.get</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.Ts.get_slice.html">pynapple.Ts.get_slice</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.Ts.in_interval.html">pynapple.Ts.in_interval</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.Ts.restrict.html">pynapple.Ts.restrict</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.Ts.save.html">pynapple.Ts.save</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.Ts.start_time.html">pynapple.Ts.start_time</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.Ts.time_diff.html">pynapple.Ts.time_diff</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.Ts.times.html">pynapple.Ts.times</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.Ts.trial_count.html">pynapple.Ts.trial_count</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.Ts.value_from.html">pynapple.Ts.value_from</a></li>
+</ul>
+</details></li>
+</ul>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1 has-children"><a class="reference internal" href="pynapple.TsGroup.html">pynapple.TsGroup</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsGroup.__init__.html">pynapple.TsGroup.__init__</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsGroup.copy.html">pynapple.TsGroup.copy</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsGroup.count.html">pynapple.TsGroup.count</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsGroup.drop_info.html">pynapple.TsGroup.drop_info</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsGroup.from_concatenated_arrays.html">pynapple.TsGroup.from_concatenated_arrays</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsGroup.from_sorted_arrays.html">pynapple.TsGroup.from_sorted_arrays</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsGroup.get.html">pynapple.TsGroup.get</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsGroup.get_info.html">pynapple.TsGroup.get_info</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsGroup.getby_category.html">pynapple.TsGroup.getby_category</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsGroup.getby_intervals.html">pynapple.TsGroup.getby_intervals</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsGroup.getby_threshold.html">pynapple.TsGroup.getby_threshold</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsGroup.groupby.html">pynapple.TsGroup.groupby</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsGroup.groupby_apply.html">pynapple.TsGroup.groupby_apply</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsGroup.items.html">pynapple.TsGroup.items</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsGroup.keys.html">pynapple.TsGroup.keys</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsGroup.merge.html">pynapple.TsGroup.merge</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsGroup.merge_group.html">pynapple.TsGroup.merge_group</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsGroup.restrict.html">pynapple.TsGroup.restrict</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsGroup.restrict_info.html">pynapple.TsGroup.restrict_info</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsGroup.save.html">pynapple.TsGroup.save</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsGroup.set_info.html">pynapple.TsGroup.set_info</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsGroup.subsample.html">pynapple.TsGroup.subsample</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsGroup.time_diff.html">pynapple.TsGroup.time_diff</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsGroup.to_tsd.html">pynapple.TsGroup.to_tsd</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsGroup.trial_count.html">pynapple.TsGroup.trial_count</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsGroup.value_from.html">pynapple.TsGroup.value_from</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.TsGroup.values.html">pynapple.TsGroup.values</a></li>
+</ul>
+</details></li>
+</ul>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1 has-children"><a class="reference internal" href="pynapple.io.NWBFile.html">pynapple.io.NWBFile</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.io.NWBFile.__init__.html">pynapple.io.NWBFile.__init__</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.io.NWBFile.clear.html">pynapple.io.NWBFile.clear</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.io.NWBFile.close.html">pynapple.io.NWBFile.close</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.io.NWBFile.copy.html">pynapple.io.NWBFile.copy</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.io.NWBFile.fromkeys.html">pynapple.io.NWBFile.fromkeys</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.io.NWBFile.get.html">pynapple.io.NWBFile.get</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.io.NWBFile.items.html">pynapple.io.NWBFile.items</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.io.NWBFile.keys.html">pynapple.io.NWBFile.keys</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.io.NWBFile.pop.html">pynapple.io.NWBFile.pop</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.io.NWBFile.popitem.html">pynapple.io.NWBFile.popitem</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.io.NWBFile.setdefault.html">pynapple.io.NWBFile.setdefault</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.io.NWBFile.update.html">pynapple.io.NWBFile.update</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.io.NWBFile.values.html">pynapple.io.NWBFile.values</a></li>
+</ul>
+</details></li>
+</ul>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1 has-children"><a class="reference internal" href="pynapple.io.EphysReader.html">pynapple.io.EphysReader</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.io.EphysReader.__init__.html">pynapple.io.EphysReader.__init__</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.io.EphysReader.clear.html">pynapple.io.EphysReader.clear</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.io.EphysReader.close.html">pynapple.io.EphysReader.close</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.io.EphysReader.copy.html">pynapple.io.EphysReader.copy</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.io.EphysReader.fromkeys.html">pynapple.io.EphysReader.fromkeys</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.io.EphysReader.get.html">pynapple.io.EphysReader.get</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.io.EphysReader.items.html">pynapple.io.EphysReader.items</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.io.EphysReader.keys.html">pynapple.io.EphysReader.keys</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.io.EphysReader.pop.html">pynapple.io.EphysReader.pop</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.io.EphysReader.popitem.html">pynapple.io.EphysReader.popitem</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.io.EphysReader.setdefault.html">pynapple.io.EphysReader.setdefault</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.io.EphysReader.update.html">pynapple.io.EphysReader.update</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.io.EphysReader.values.html">pynapple.io.EphysReader.values</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="pynapple.io.NeoSignalInterface.html">pynapple.io.NeoSignalInterface</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.io.NeoSignalInterface.__init__.html">pynapple.io.NeoSignalInterface.__init__</a></li>
+</ul>
+</details></li>
+</ul>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1 has-children"><a class="reference internal" href="pynapple.io.NPZFile.html">pynapple.io.NPZFile</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.io.NPZFile.__init__.html">pynapple.io.NPZFile.__init__</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.io.NPZFile.load.html">pynapple.io.NPZFile.load</a></li>
+</ul>
+</details></li>
+</ul>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="pynapple.io.misc.html">pynapple.io.misc</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="pynapple.io.folder.Folder.html">pynapple.io.folder.Folder</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.io.folder.Folder.__init__.html">pynapple.io.folder.Folder.__init__</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.io.folder.Folder.clear.html">pynapple.io.folder.Folder.clear</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.io.folder.Folder.copy.html">pynapple.io.folder.Folder.copy</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.io.folder.Folder.doc.html">pynapple.io.folder.Folder.doc</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.io.folder.Folder.expand.html">pynapple.io.folder.Folder.expand</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.io.folder.Folder.fromkeys.html">pynapple.io.folder.Folder.fromkeys</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.io.folder.Folder.get.html">pynapple.io.folder.Folder.get</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.io.folder.Folder.info.html">pynapple.io.folder.Folder.info</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.io.folder.Folder.items.html">pynapple.io.folder.Folder.items</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.io.folder.Folder.keys.html">pynapple.io.folder.Folder.keys</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.io.folder.Folder.load.html">pynapple.io.folder.Folder.load</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.io.folder.Folder.metadata.html">pynapple.io.folder.Folder.metadata</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.io.folder.Folder.pop.html">pynapple.io.folder.Folder.pop</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.io.folder.Folder.popitem.html">pynapple.io.folder.Folder.popitem</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.io.folder.Folder.save.html">pynapple.io.folder.Folder.save</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.io.folder.Folder.setdefault.html">pynapple.io.folder.Folder.setdefault</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.io.folder.Folder.update.html">pynapple.io.folder.Folder.update</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pynapple.io.folder.Folder.values.html">pynapple.io.folder.Folder.values</a></li>
+</ul>
+</details></li>
+</ul>
+<ul class="current nav bd-sidenav">
+<li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">pynapple.process.correlograms</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pynapple.process.decoding.html">pynapple.process.decoding</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pynapple.process.filtering.html">pynapple.process.filtering</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pynapple.process.perievent.html">pynapple.process.perievent</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pynapple.process.randomize.html">pynapple.process.randomize</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pynapple.process.signal.html">pynapple.process.signal</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pynapple.process.spectrum.html">pynapple.process.spectrum</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pynapple.process.tuning_curves.html">pynapple.process.tuning_curves</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pynapple.process.wavelets.html">pynapple.process.wavelets</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pynapple.process.warping.html">pynapple.process.warping</a></li>
+</ul>
+</div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-house"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../api.html" class="nav-link">API reference</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">pynapple.process.correlograms</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section id="module-pynapple.process.correlograms">
+<span id="pynapple-process-correlograms"></span><h1>pynapple.process.correlograms<a class="headerlink" href="#module-pynapple.process.correlograms" title="Link to this heading">#</a></h1>
+<p>Functions to compute lagged correlations of continuous and timestamps data (correlograms).</p>
+<p class="rubric">Functions</p>
+<div class="pst-scrollable-table-container"><table class="autosummary longtable table">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pynapple.process.correlograms.compute_autocorrelogram" title="pynapple.process.correlograms.compute_autocorrelogram"><code class="xref py py-obj docutils literal notranslate"><span class="pre">compute_autocorrelogram</span></code></a>(group[, binsize, ...])</p></td>
+<td><p>Compute the autocorrelogram of each unit of a group, or the lagged autocorrelation of each column of a TsdFrame.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#pynapple.process.correlograms.compute_crosscorrelogram" title="pynapple.process.correlograms.compute_crosscorrelogram"><code class="xref py py-obj docutils literal notranslate"><span class="pre">compute_crosscorrelogram</span></code></a>(group[, binsize, ...])</p></td>
+<td><p>Compute the cross-correlograms of pairs of units, or the lagged cross-correlations of pairs of columns of TsdFrames.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pynapple.process.correlograms.compute_eventcorrelogram" title="pynapple.process.correlograms.compute_eventcorrelogram"><code class="xref py py-obj docutils literal notranslate"><span class="pre">compute_eventcorrelogram</span></code></a>(group, event, ...)</p></td>
+<td><p>Compute the correlogram of each unit of a group with events.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#pynapple.process.correlograms.compute_isi_distribution" title="pynapple.process.correlograms.compute_isi_distribution"><code class="xref py py-obj docutils literal notranslate"><span class="pre">compute_isi_distribution</span></code></a>(data[, bins, ...])</p></td>
+<td><p>Computes the interspike interval distribution.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<dl class="py function">
+<dt class="sig sig-object py" id="pynapple.process.correlograms.compute_autocorrelogram">
+<span class="sig-prename descclassname"><span class="pre">pynapple.process.correlograms.</span></span><span class="sig-name descname"><span class="pre">compute_autocorrelogram</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">group</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="pynapple.TsGroup.html#pynapple.TsGroup" title="pynapple.core.ts_group.TsGroup"><span class="pre">TsGroup</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference internal" href="pynapple.TsdFrame.html#pynapple.TsdFrame" title="pynapple.core.time_series.TsdFrame"><span class="pre">TsdFrame</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">binsize</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">windowsize</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ep</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="pynapple.IntervalSet.html#pynapple.IntervalSet" title="pynapple.core.interval_set.IntervalSet"><span class="pre">IntervalSet</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">norm</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">time_units</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'s'</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame" title="(in pandas v3.1)"><span class="pre">DataFrame</span></a></span></span><a class="reference internal" href="../_modules/pynapple/process/correlograms.html#compute_autocorrelogram"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pynapple.process.correlograms.compute_autocorrelogram" title="Link to this definition">#</a></dt>
+<dd><p>Compute the autocorrelogram of each unit of a group, or the lagged
+autocorrelation of each column of a TsdFrame.</p>
+<p>For a TsGroup, for each spike of a unit, the function counts the other
+spikes of the same unit in the bins of a window around the spike. Then it
+divides the counts by the number of spikes and by the bin size. The result
+is a rate in Hz.</p>
+<p>For a TsdFrame, the function computes the lagged Pearson correlation of
+each column with itself. The input must be regularly sampled and
+real-valued. <code class="docutils literal notranslate"><span class="pre">binsize</span></code> must be None and <code class="docutils literal notranslate"><span class="pre">norm</span></code> must be True.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>group</strong> (<a class="reference internal" href="pynapple.TsGroup.html#pynapple.TsGroup" title="pynapple.TsGroup"><em>TsGroup</em></a><em> or </em><a class="reference internal" href="pynapple.TsdFrame.html#pynapple.TsdFrame" title="pynapple.TsdFrame"><em>TsdFrame</em></a>) – The units, or the continuous signals.</p></li>
+<li><p><strong>binsize</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em> or </em><em>None</em>) – The width of one bin, in <code class="docutils literal notranslate"><span class="pre">time_units</span></code>. The function rounds it to the
+time precision of pynapple (1 ns by default). Required for a TsGroup.
+Must be None for a TsdFrame.</p></li>
+<li><p><strong>windowsize</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a>) – The largest lag, in <code class="docutils literal notranslate"><span class="pre">time_units</span></code>. The bins cover the lags from about
+<code class="docutils literal notranslate"><span class="pre">-windowsize</span></code> to <code class="docutils literal notranslate"><span class="pre">windowsize</span></code>.</p></li>
+<li><p><strong>ep</strong> (<a class="reference internal" href="pynapple.IntervalSet.html#pynapple.IntervalSet" title="pynapple.IntervalSet"><em>IntervalSet</em></a><em>, </em><em>optional</em>) – The epochs to use. The function restricts the group to <code class="docutils literal notranslate"><span class="pre">ep</span></code>. If None
+(default), the function uses the time support of the group.</p></li>
+<li><p><strong>norm</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><em>optional</em>) – If True (default), divide the autocorrelogram of each unit by the mean
+rate of the unit. Then the value 1 is equal to the mean rate. If False,
+the values are rates in Hz. Must be True for a TsdFrame.</p></li>
+<li><p><strong>time_units</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>optional</em>) – The time units of <code class="docutils literal notranslate"><span class="pre">binsize</span></code> and <code class="docutils literal notranslate"><span class="pre">windowsize</span></code>: <code class="docutils literal notranslate"><span class="pre">'s'</span></code> (default),
+<code class="docutils literal notranslate"><span class="pre">'ms'</span></code> or <code class="docutils literal notranslate"><span class="pre">'us'</span></code>.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><p>One column for each unit, with the unit labels as column names. The
+index is the center of each bin (the lag), in seconds.</p>
+<p>The bin at lag 0 is always 0. Without this, each spike counts itself
+in this bin. Thus the bin at lag 0 also does not count the other
+spikes of the unit in <code class="docutils literal notranslate"><span class="pre">[-binsize</span> <span class="pre">/</span> <span class="pre">2,</span> <span class="pre">binsize</span> <span class="pre">/</span> <span class="pre">2)</span></code>.</p>
+<p>If a unit has no spikes, its column is NaN. If the group has no units,
+the DataFrame is empty.</p>
+<p>For a TsdFrame, the values are Pearson coefficients. The lags are
+spaced by the sampling interval of the timestamps, in seconds.</p>
+</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame" title="(in pandas v3.1)">pandas.DataFrame</a></p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><ul class="simple">
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#TypeError" title="(in Python v3.15)"><strong>TypeError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">group</span></code> is not a TsGroup or a TsdFrame, if a parameter has an
+    incorrect type, or if the continuous signals are complex-valued.</p></li>
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">binsize</span></code> is smaller than the time precision of pynapple. For a
+    TsdFrame, if <code class="docutils literal notranslate"><span class="pre">binsize</span></code> is not None, if <code class="docutils literal notranslate"><span class="pre">norm</span></code> is False, or if
+    <code class="docutils literal notranslate"><span class="pre">windowsize</span></code> is negative or not finite.</p></li>
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#RuntimeError" title="(in Python v3.15)"><strong>RuntimeError</strong></a> – If a TsdFrame is not regularly sampled, or if its sampling interval
+    cannot be determined.</p></li>
+</ul>
+</dd>
+</dl>
+<div class="admonition seealso">
+<p class="admonition-title">See also</p>
+<dl class="simple">
+<dt><a class="reference internal" href="#pynapple.process.correlograms.compute_crosscorrelogram" title="pynapple.process.correlograms.compute_crosscorrelogram"><code class="xref py py-obj docutils literal notranslate"><span class="pre">compute_crosscorrelogram</span></code></a></dt><dd><p>The correlograms of pairs of units.</p>
+</dd>
+<dt><a class="reference internal" href="#pynapple.process.correlograms.compute_eventcorrelogram" title="pynapple.process.correlograms.compute_eventcorrelogram"><code class="xref py py-obj docutils literal notranslate"><span class="pre">compute_eventcorrelogram</span></code></a></dt><dd><p>The correlograms of units with events.</p>
+</dd>
+</dl>
+</div>
+<p class="rubric">Notes</p>
+<p>The number of bins is <code class="docutils literal notranslate"><span class="pre">2</span> <span class="pre">*</span> <span class="pre">windowsize</span> <span class="pre">//</span> <span class="pre">binsize</span></code>, plus 1 if this number
+is even. Thus the number of bins is always odd, and the center bin has the
+lag 0. The bin with the center <code class="docutils literal notranslate"><span class="pre">lag</span></code> counts the lags in
+<code class="docutils literal notranslate"><span class="pre">[lag</span> <span class="pre">-</span> <span class="pre">binsize</span> <span class="pre">/</span> <span class="pre">2,</span> <span class="pre">lag</span> <span class="pre">+</span> <span class="pre">binsize</span> <span class="pre">/</span> <span class="pre">2)</span></code>. A lag exactly on a bin edge
+goes into the bin on its right.</p>
+<p>The function counts with integer times, in units of the time precision of
+pynapple. Thus the bins have no floating-point error.</p>
+<p>For a TsdFrame, the function pools the observations of all the epochs at
+each lag. It does not pair samples across epoch boundaries. NaNs propagate
+only from the overlapping observations of the same column. Fewer than two
+observations or a zero variance give NaN. The coefficient at lag 0 is not
+set to 0.</p>
+<p class="rubric">Examples</p>
+<p>A unit with a spike every 100 ms, and a unit with a spike every 200 ms:</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">pynapple</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">nap</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">group</span> <span class="o">=</span> <span class="n">nap</span><span class="o">.</span><span class="n">TsGroup</span><span class="p">({</span>
+<span class="gp">... </span>    <span class="mi">0</span><span class="p">:</span> <span class="n">nap</span><span class="o">.</span><span class="n">Ts</span><span class="p">(</span><span class="n">t</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">)),</span>
+<span class="gp">... </span>    <span class="mi">1</span><span class="p">:</span> <span class="n">nap</span><span class="o">.</span><span class="n">Ts</span><span class="p">(</span><span class="n">t</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mf">0.02</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mf">0.2</span><span class="p">)),</span>
+<span class="gp">... </span><span class="p">})</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">nap</span><span class="o">.</span><span class="n">compute_autocorrelogram</span><span class="p">(</span><span class="n">group</span><span class="p">,</span> <span class="n">binsize</span><span class="o">=</span><span class="mf">0.05</span><span class="p">,</span> <span class="n">windowsize</span><span class="o">=</span><span class="mf">0.2</span><span class="p">,</span> <span class="n">norm</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="go">          0     1</span>
+<span class="go">-0.20  19.6  19.6</span>
+<span class="go">-0.15   0.0   0.0</span>
+<span class="go">-0.10  19.8   0.0</span>
+<span class="go">-0.05   0.0   0.0</span>
+<span class="go"> 0.00   0.0   0.0</span>
+<span class="go"> 0.05   0.0   0.0</span>
+<span class="go"> 0.10  19.8   0.0</span>
+<span class="go"> 0.15   0.0   0.0</span>
+<span class="go"> 0.20  19.6  19.6</span>
+</pre></div>
+</div>
+<p>The same bins, with the sizes in milliseconds:</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">autocorr</span> <span class="o">=</span> <span class="n">nap</span><span class="o">.</span><span class="n">compute_autocorrelogram</span><span class="p">(</span>
+<span class="gp">... </span>    <span class="n">group</span><span class="p">,</span> <span class="n">binsize</span><span class="o">=</span><span class="mi">50</span><span class="p">,</span> <span class="n">windowsize</span><span class="o">=</span><span class="mi">200</span><span class="p">,</span> <span class="n">time_units</span><span class="o">=</span><span class="s2">&quot;ms&quot;</span>
+<span class="gp">... </span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">autocorr</span><span class="o">.</span><span class="n">index</span><span class="o">.</span><span class="n">values</span>
+<span class="go">array([-0.2 , -0.15, -0.1 , -0.05,  0.  ,  0.05,  0.1 ,  0.15,  0.2 ])</span>
+</pre></div>
+</div>
+<p>For continuous signals, the timestamps give the lag spacing:</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">t</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">100</span><span class="p">)</span> <span class="o">/</span> <span class="mi">10</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">frame</span> <span class="o">=</span> <span class="n">nap</span><span class="o">.</span><span class="n">TsdFrame</span><span class="p">(</span><span class="n">t</span><span class="o">=</span><span class="n">t</span><span class="p">,</span> <span class="n">d</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">column_stack</span><span class="p">((</span><span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">t</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">t</span><span class="p">))))</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">continuous_autocorr</span> <span class="o">=</span> <span class="n">nap</span><span class="o">.</span><span class="n">compute_autocorrelogram</span><span class="p">(</span><span class="n">frame</span><span class="p">,</span> <span class="n">windowsize</span><span class="o">=</span><span class="mf">0.5</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">continuous_autocorr</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="mf">1.0</span><span class="p">)</span>
+<span class="go">True</span>
+</pre></div>
+</div>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pynapple.process.correlograms.compute_crosscorrelogram">
+<span class="sig-prename descclassname"><span class="pre">pynapple.process.correlograms.</span></span><span class="sig-name descname"><span class="pre">compute_crosscorrelogram</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">group</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="pynapple.TsGroup.html#pynapple.TsGroup" title="pynapple.core.ts_group.TsGroup"><span class="pre">TsGroup</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference internal" href="pynapple.TsdFrame.html#pynapple.TsdFrame" title="pynapple.core.time_series.TsdFrame"><span class="pre">TsdFrame</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference internal" href="pynapple.TsGroup.html#pynapple.TsGroup" title="pynapple.core.ts_group.TsGroup"><span class="pre">TsGroup</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="pynapple.TsGroup.html#pynapple.TsGroup" title="pynapple.core.ts_group.TsGroup"><span class="pre">TsGroup</span></a><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference internal" href="pynapple.TsdFrame.html#pynapple.TsdFrame" title="pynapple.core.time_series.TsdFrame"><span class="pre">TsdFrame</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="pynapple.TsdFrame.html#pynapple.TsdFrame" title="pynapple.core.time_series.TsdFrame"><span class="pre">TsdFrame</span></a><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference internal" href="pynapple.TsGroup.html#pynapple.TsGroup" title="pynapple.core.ts_group.TsGroup"><span class="pre">TsGroup</span></a><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference internal" href="pynapple.TsdFrame.html#pynapple.TsdFrame" title="pynapple.core.time_series.TsdFrame"><span class="pre">TsdFrame</span></a><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">binsize</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">windowsize</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ep</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="pynapple.IntervalSet.html#pynapple.IntervalSet" title="pynapple.core.interval_set.IntervalSet"><span class="pre">IntervalSet</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">norm</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">time_units</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'s'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reverse</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame" title="(in pandas v3.1)"><span class="pre">DataFrame</span></a></span></span><a class="reference internal" href="../_modules/pynapple/process/correlograms.html#compute_crosscorrelogram"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pynapple.process.correlograms.compute_crosscorrelogram" title="Link to this definition">#</a></dt>
+<dd><p>Compute the cross-correlograms of pairs of units, or the lagged
+cross-correlations of pairs of columns of TsdFrames.</p>
+<p>Each pair has a reference unit and a target unit. For each spike of the
+reference unit, the function counts the spikes of the target unit in the
+bins of a window around the spike. Then it divides the counts by the
+number of reference spikes and by the bin size. The result is a rate in Hz.</p>
+<p>The pairs come from <code class="docutils literal notranslate"><span class="pre">group</span></code>:</p>
+<ul class="simple">
+<li><p><strong>One TsGroup:</strong> each pair of two different units, from
+<code class="docutils literal notranslate"><span class="pre">itertools.combinations</span></code>. For the units <code class="docutils literal notranslate"><span class="pre">[0,</span> <span class="pre">1,</span> <span class="pre">2]</span></code>, the pairs are
+<code class="docutils literal notranslate"><span class="pre">(0,</span> <span class="pre">1)</span></code>, <code class="docutils literal notranslate"><span class="pre">(0,</span> <span class="pre">2)</span></code> and <code class="docutils literal notranslate"><span class="pre">(1,</span> <span class="pre">2)</span></code>. The first unit of a pair is the
+reference. Set <code class="docutils literal notranslate"><span class="pre">reverse=True</span></code> to use the second unit as the reference.</p></li>
+<li><p><strong>Two TsGroups</strong> <code class="docutils literal notranslate"><span class="pre">(group1,</span> <span class="pre">group2)</span></code>: each unit of <code class="docutils literal notranslate"><span class="pre">group1</span></code> with each
+unit of <code class="docutils literal notranslate"><span class="pre">group2</span></code>. The unit of <code class="docutils literal notranslate"><span class="pre">group1</span></code> is the reference.</p></li>
+</ul>
+<p>For a TsdFrame, or two TsdFrames, the function uses the same pairs of
+columns and computes the lagged Pearson correlation of each pair. The
+inputs must be regularly sampled and real-valued. Two TsdFrames must have
+the same timestamps. <code class="docutils literal notranslate"><span class="pre">binsize</span></code> must be None and <code class="docutils literal notranslate"><span class="pre">norm</span></code> must be True.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>group</strong> (<a class="reference internal" href="pynapple.TsGroup.html#pynapple.TsGroup" title="pynapple.TsGroup"><em>TsGroup</em></a><em>, </em><a class="reference internal" href="pynapple.TsdFrame.html#pynapple.TsdFrame" title="pynapple.TsdFrame"><em>TsdFrame</em></a><em>, or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><em>tuple</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a><em> of </em><em>two TsGroups</em><em> or </em><em>two TsdFrames</em>) – The units, or the continuous signals.</p></li>
+<li><p><strong>binsize</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em> or </em><em>None</em>) – The width of one bin, in <code class="docutils literal notranslate"><span class="pre">time_units</span></code>. The function rounds it to the
+time precision of pynapple (1 ns by default). Required for TsGroups.
+Must be None for TsdFrames.</p></li>
+<li><p><strong>windowsize</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a>) – The largest lag, in <code class="docutils literal notranslate"><span class="pre">time_units</span></code>. The bins cover the lags from about
+<code class="docutils literal notranslate"><span class="pre">-windowsize</span></code> to <code class="docutils literal notranslate"><span class="pre">windowsize</span></code>.</p></li>
+<li><p><strong>ep</strong> (<a class="reference internal" href="pynapple.IntervalSet.html#pynapple.IntervalSet" title="pynapple.IntervalSet"><em>IntervalSet</em></a><em>, </em><em>optional</em>) – The epochs to use. The function restricts each group to <code class="docutils literal notranslate"><span class="pre">ep</span></code>. If None
+(default), the function uses the time support of each group. For
+TsdFrames, the function uses the shared time support of the frames,
+intersected with <code class="docutils literal notranslate"><span class="pre">ep</span></code> if given.</p></li>
+<li><p><strong>norm</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><em>optional</em>) – If True (default), divide the cross-correlogram of each pair by the
+mean rate of the target unit. Then the value 1 is equal to the mean
+rate of the target unit. If False, the values are rates in Hz. Must be
+True for TsdFrames.</p></li>
+<li><p><strong>time_units</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>optional</em>) – The time units of <code class="docutils literal notranslate"><span class="pre">binsize</span></code> and <code class="docutils literal notranslate"><span class="pre">windowsize</span></code>: <code class="docutils literal notranslate"><span class="pre">'s'</span></code> (default),
+<code class="docutils literal notranslate"><span class="pre">'ms'</span></code> or <code class="docutils literal notranslate"><span class="pre">'us'</span></code>.</p></li>
+<li><p><strong>reverse</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><em>optional</em>) – If True, use the second unit of each pair as the reference. Only for
+one TsGroup or one TsdFrame. Default is False.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><p>One column for each pair, with the tuple <code class="docutils literal notranslate"><span class="pre">(reference,</span> <span class="pre">target)</span></code> of
+unit labels as column name. The index is the center of each bin (the
+lag), in seconds. A positive lag is a target spike after a reference
+spike.</p>
+<p>If the reference unit has no spikes, the column is NaN. With
+<code class="docutils literal notranslate"><span class="pre">norm=True</span></code>, the column is also NaN if the target unit has no spikes.
+If there are no pairs, the DataFrame is empty.</p>
+<p>For TsdFrames, the values are Pearson coefficients. The lags are
+spaced by the sampling interval of the timestamps, in seconds.</p>
+</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame" title="(in pandas v3.1)">pandas.DataFrame</a></p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><ul class="simple">
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#TypeError" title="(in Python v3.15)"><strong>TypeError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">group</span></code> is not a TsGroup, a TsdFrame, or a tuple or list of two
+    TsGroups or two TsdFrames, if a parameter has an incorrect type, or if
+    the continuous signals are complex-valued.</p></li>
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">binsize</span></code> is smaller than the time precision of pynapple. For
+    TsdFrames, if <code class="docutils literal notranslate"><span class="pre">binsize</span></code> is not None, if <code class="docutils literal notranslate"><span class="pre">norm</span></code> is False, if
+    <code class="docutils literal notranslate"><span class="pre">windowsize</span></code> is negative or not finite, or if the timestamps are
+    not the same.</p></li>
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#RuntimeError" title="(in Python v3.15)"><strong>RuntimeError</strong></a> – If a TsdFrame is not regularly sampled, or if its sampling interval
+    cannot be determined.</p></li>
+</ul>
+</dd>
+</dl>
+<div class="admonition seealso">
+<p class="admonition-title">See also</p>
+<dl class="simple">
+<dt><a class="reference internal" href="#pynapple.process.correlograms.compute_autocorrelogram" title="pynapple.process.correlograms.compute_autocorrelogram"><code class="xref py py-obj docutils literal notranslate"><span class="pre">compute_autocorrelogram</span></code></a></dt><dd><p>The correlogram of each unit with itself.</p>
+</dd>
+<dt><a class="reference internal" href="#pynapple.process.correlograms.compute_eventcorrelogram" title="pynapple.process.correlograms.compute_eventcorrelogram"><code class="xref py py-obj docutils literal notranslate"><span class="pre">compute_eventcorrelogram</span></code></a></dt><dd><p>The correlograms of units with events.</p>
+</dd>
+</dl>
+</div>
+<p class="rubric">Notes</p>
+<p>The number of bins is <code class="docutils literal notranslate"><span class="pre">2</span> <span class="pre">*</span> <span class="pre">windowsize</span> <span class="pre">//</span> <span class="pre">binsize</span></code>, plus 1 if this number
+is even. Thus the number of bins is always odd, and the center bin has the
+lag 0. The bin with the center <code class="docutils literal notranslate"><span class="pre">lag</span></code> counts the lags in
+<code class="docutils literal notranslate"><span class="pre">[lag</span> <span class="pre">-</span> <span class="pre">binsize</span> <span class="pre">/</span> <span class="pre">2,</span> <span class="pre">lag</span> <span class="pre">+</span> <span class="pre">binsize</span> <span class="pre">/</span> <span class="pre">2)</span></code>. A lag exactly on a bin edge
+goes into the bin on its right.</p>
+<p>The function counts with integer times, in units of the time precision of
+pynapple. Thus the bins have no floating-point error.</p>
+<p>For TsdFrames, the function pools the observations of all the epochs at
+each lag. It does not pair samples across epoch boundaries. NaNs propagate:
+the function does not remove or interpolate them. Only NaNs in the
+overlapping observations of a column pair change the result of that pair
+and lag. Fewer than two observations or a zero variance give NaN.</p>
+<p class="rubric">Examples</p>
+<p>A unit with a spike every 100 ms, and a unit with a spike every 200 ms,
+20 ms after the spikes of unit 0:</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">pynapple</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">nap</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">group</span> <span class="o">=</span> <span class="n">nap</span><span class="o">.</span><span class="n">TsGroup</span><span class="p">({</span>
+<span class="gp">... </span>    <span class="mi">0</span><span class="p">:</span> <span class="n">nap</span><span class="o">.</span><span class="n">Ts</span><span class="p">(</span><span class="n">t</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">)),</span>
+<span class="gp">... </span>    <span class="mi">1</span><span class="p">:</span> <span class="n">nap</span><span class="o">.</span><span class="n">Ts</span><span class="p">(</span><span class="n">t</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mf">0.02</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mf">0.2</span><span class="p">)),</span>
+<span class="gp">... </span><span class="p">})</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">nap</span><span class="o">.</span><span class="n">compute_crosscorrelogram</span><span class="p">(</span><span class="n">group</span><span class="p">,</span> <span class="n">binsize</span><span class="o">=</span><span class="mf">0.05</span><span class="p">,</span> <span class="n">windowsize</span><span class="o">=</span><span class="mf">0.2</span><span class="p">,</span> <span class="n">norm</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="go">          0</span>
+<span class="go">          1</span>
+<span class="go">-0.20   9.8</span>
+<span class="go">-0.15   0.0</span>
+<span class="go">-0.10  10.0</span>
+<span class="go">-0.05   0.0</span>
+<span class="go"> 0.00  10.0</span>
+<span class="go"> 0.05   0.0</span>
+<span class="go"> 0.10   9.8</span>
+<span class="go"> 0.15   0.0</span>
+<span class="go"> 0.20   9.8</span>
+</pre></div>
+</div>
+<p>With <code class="docutils literal notranslate"><span class="pre">reverse=True</span></code>, unit 1 is the reference:</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">crosscorr</span> <span class="o">=</span> <span class="n">nap</span><span class="o">.</span><span class="n">compute_crosscorrelogram</span><span class="p">(</span>
+<span class="gp">... </span>    <span class="n">group</span><span class="p">,</span> <span class="n">binsize</span><span class="o">=</span><span class="mf">0.05</span><span class="p">,</span> <span class="n">windowsize</span><span class="o">=</span><span class="mf">0.2</span><span class="p">,</span> <span class="n">reverse</span><span class="o">=</span><span class="kc">True</span>
+<span class="gp">... </span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">crosscorr</span><span class="o">.</span><span class="n">columns</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span>
+<span class="go">[(1, 0)]</span>
+</pre></div>
+</div>
+<p>With two groups, the units of the first group are the references:</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">crosscorr</span> <span class="o">=</span> <span class="n">nap</span><span class="o">.</span><span class="n">compute_crosscorrelogram</span><span class="p">(</span>
+<span class="gp">... </span>    <span class="p">(</span><span class="n">group</span><span class="p">[[</span><span class="mi">0</span><span class="p">]],</span> <span class="n">group</span><span class="p">[[</span><span class="mi">1</span><span class="p">]]),</span> <span class="n">binsize</span><span class="o">=</span><span class="mf">0.05</span><span class="p">,</span> <span class="n">windowsize</span><span class="o">=</span><span class="mf">0.2</span>
+<span class="gp">... </span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">crosscorr</span><span class="o">.</span><span class="n">columns</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span>
+<span class="go">[(0, 1)]</span>
+</pre></div>
+</div>
+<p>For continuous signals, the timestamps give the lag spacing:</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">t</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">100</span><span class="p">)</span> <span class="o">/</span> <span class="mi">10</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">frame</span> <span class="o">=</span> <span class="n">nap</span><span class="o">.</span><span class="n">TsdFrame</span><span class="p">(</span><span class="n">t</span><span class="o">=</span><span class="n">t</span><span class="p">,</span> <span class="n">d</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">column_stack</span><span class="p">((</span><span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">t</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">t</span><span class="p">))))</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">continuous_crosscorr</span> <span class="o">=</span> <span class="n">nap</span><span class="o">.</span><span class="n">compute_crosscorrelogram</span><span class="p">(</span><span class="n">frame</span><span class="p">,</span> <span class="n">windowsize</span><span class="o">=</span><span class="mf">0.5</span><span class="p">)</span>
+</pre></div>
+</div>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pynapple.process.correlograms.compute_eventcorrelogram">
+<span class="sig-prename descclassname"><span class="pre">pynapple.process.correlograms.</span></span><span class="sig-name descname"><span class="pre">compute_eventcorrelogram</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">group</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="pynapple.TsGroup.html#pynapple.TsGroup" title="pynapple.core.ts_group.TsGroup"><span class="pre">TsGroup</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">event</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="pynapple.Ts.html#pynapple.Ts" title="pynapple.core.time_series.Ts"><span class="pre">Ts</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference internal" href="pynapple.Tsd.html#pynapple.Tsd" title="pynapple.core.time_series.Tsd"><span class="pre">Tsd</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">binsize</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">windowsize</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">ep</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="pynapple.IntervalSet.html#pynapple.IntervalSet" title="pynapple.core.interval_set.IntervalSet"><span class="pre">IntervalSet</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">norm</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">time_units</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'s'</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame" title="(in pandas v3.1)"><span class="pre">DataFrame</span></a></span></span><a class="reference internal" href="../_modules/pynapple/process/correlograms.html#compute_eventcorrelogram"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pynapple.process.correlograms.compute_eventcorrelogram" title="Link to this definition">#</a></dt>
+<dd><p>Compute the correlogram of each unit of a group with events.</p>
+<p>The events are the reference. For each event, the function counts the
+spikes of each unit in the bins of a window around the event. Then it
+divides the counts by the number of events and by the bin size. The result
+is a rate in Hz.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>group</strong> (<a class="reference internal" href="pynapple.TsGroup.html#pynapple.TsGroup" title="pynapple.TsGroup"><em>TsGroup</em></a>) – The units.</p></li>
+<li><p><strong>event</strong> (<a class="reference internal" href="pynapple.Ts.html#pynapple.Ts" title="pynapple.Ts"><em>Ts</em></a><em> or </em><a class="reference internal" href="pynapple.Tsd.html#pynapple.Tsd" title="pynapple.Tsd"><em>Tsd</em></a>) – The event times.</p></li>
+<li><p><strong>binsize</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a>) – The width of one bin, in <code class="docutils literal notranslate"><span class="pre">time_units</span></code>. The function rounds it to the
+time precision of pynapple (1 ns by default).</p></li>
+<li><p><strong>windowsize</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a>) – The largest lag, in <code class="docutils literal notranslate"><span class="pre">time_units</span></code>. The bins cover the lags from about
+<code class="docutils literal notranslate"><span class="pre">-windowsize</span></code> to <code class="docutils literal notranslate"><span class="pre">windowsize</span></code>.</p></li>
+<li><p><strong>ep</strong> (<a class="reference internal" href="pynapple.IntervalSet.html#pynapple.IntervalSet" title="pynapple.IntervalSet"><em>IntervalSet</em></a><em>, </em><em>optional</em>) – The epochs to use. The function restricts the events and the group to
+<code class="docutils literal notranslate"><span class="pre">ep</span></code>. If None (default), the function uses the time support of
+<code class="docutils literal notranslate"><span class="pre">event</span></code>, and restricts the group to it.</p></li>
+<li><p><strong>norm</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><em>optional</em>) – If True (default), divide the correlogram of each unit by the mean rate
+of the unit. Then the value 1 is equal to the mean rate. If False, the
+values are rates in Hz.</p></li>
+<li><p><strong>time_units</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>optional</em>) – The time units of <code class="docutils literal notranslate"><span class="pre">binsize</span></code> and <code class="docutils literal notranslate"><span class="pre">windowsize</span></code>: <code class="docutils literal notranslate"><span class="pre">'s'</span></code> (default),
+<code class="docutils literal notranslate"><span class="pre">'ms'</span></code> or <code class="docutils literal notranslate"><span class="pre">'us'</span></code>.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><p>One column for each unit, with the unit labels as column names. The
+index is the center of each bin (the lag), in seconds. A positive lag
+is a spike after an event.</p>
+<p>If there are no events, all the columns are NaN. With <code class="docutils literal notranslate"><span class="pre">norm=True</span></code>,
+the column of a unit with no spikes is also NaN. If the group has no
+units, the DataFrame is empty.</p>
+</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame" title="(in pandas v3.1)">pandas.DataFrame</a></p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><ul class="simple">
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#TypeError" title="(in Python v3.15)"><strong>TypeError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">group</span></code> is not a TsGroup, if <code class="docutils literal notranslate"><span class="pre">event</span></code> is not a Ts or a Tsd, or if
+    a parameter has an incorrect type.</p></li>
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">binsize</span></code> is smaller than the time precision of pynapple.</p></li>
+</ul>
+</dd>
+</dl>
+<div class="admonition seealso">
+<p class="admonition-title">See also</p>
+<dl class="simple">
+<dt><a class="reference internal" href="#pynapple.process.correlograms.compute_autocorrelogram" title="pynapple.process.correlograms.compute_autocorrelogram"><code class="xref py py-obj docutils literal notranslate"><span class="pre">compute_autocorrelogram</span></code></a></dt><dd><p>The correlogram of each unit with itself.</p>
+</dd>
+<dt><a class="reference internal" href="#pynapple.process.correlograms.compute_crosscorrelogram" title="pynapple.process.correlograms.compute_crosscorrelogram"><code class="xref py py-obj docutils literal notranslate"><span class="pre">compute_crosscorrelogram</span></code></a></dt><dd><p>The correlograms of pairs of units.</p>
+</dd>
+</dl>
+</div>
+<p class="rubric">Notes</p>
+<p>The number of bins is <code class="docutils literal notranslate"><span class="pre">2</span> <span class="pre">*</span> <span class="pre">windowsize</span> <span class="pre">//</span> <span class="pre">binsize</span></code>, plus 1 if this number
+is even. Thus the number of bins is always odd, and the center bin has the
+lag 0. The bin with the center <code class="docutils literal notranslate"><span class="pre">lag</span></code> counts the lags in
+<code class="docutils literal notranslate"><span class="pre">[lag</span> <span class="pre">-</span> <span class="pre">binsize</span> <span class="pre">/</span> <span class="pre">2,</span> <span class="pre">lag</span> <span class="pre">+</span> <span class="pre">binsize</span> <span class="pre">/</span> <span class="pre">2)</span></code>. A lag exactly on a bin edge
+goes into the bin on its right.</p>
+<p>The function counts with integer times, in units of the time precision of
+pynapple. Thus the bins have no floating-point error.</p>
+<p class="rubric">Examples</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">pynapple</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">nap</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">group</span> <span class="o">=</span> <span class="n">nap</span><span class="o">.</span><span class="n">TsGroup</span><span class="p">({</span>
+<span class="gp">... </span>    <span class="mi">0</span><span class="p">:</span> <span class="n">nap</span><span class="o">.</span><span class="n">Ts</span><span class="p">(</span><span class="n">t</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">)),</span>
+<span class="gp">... </span>    <span class="mi">1</span><span class="p">:</span> <span class="n">nap</span><span class="o">.</span><span class="n">Ts</span><span class="p">(</span><span class="n">t</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mf">0.02</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mf">0.2</span><span class="p">)),</span>
+<span class="gp">... </span><span class="p">})</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">event</span> <span class="o">=</span> <span class="n">nap</span><span class="o">.</span><span class="n">Ts</span><span class="p">(</span><span class="n">t</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">3.0</span><span class="p">,</span> <span class="mf">5.0</span><span class="p">,</span> <span class="mf">7.0</span><span class="p">,</span> <span class="mf">9.0</span><span class="p">]))</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">nap</span><span class="o">.</span><span class="n">compute_eventcorrelogram</span><span class="p">(</span>
+<span class="gp">... </span>    <span class="n">group</span><span class="p">,</span> <span class="n">event</span><span class="p">,</span> <span class="n">binsize</span><span class="o">=</span><span class="mf">0.05</span><span class="p">,</span> <span class="n">windowsize</span><span class="o">=</span><span class="mf">0.2</span><span class="p">,</span> <span class="n">norm</span><span class="o">=</span><span class="kc">False</span>
+<span class="gp">... </span><span class="p">)</span>
+<span class="go">          0     1</span>
+<span class="go">-0.20  16.0  16.0</span>
+<span class="go">-0.15   0.0   0.0</span>
+<span class="go">-0.10  16.0   0.0</span>
+<span class="go">-0.05   0.0   0.0</span>
+<span class="go"> 0.00  20.0  16.0</span>
+<span class="go"> 0.05   0.0   0.0</span>
+<span class="go"> 0.10  16.0   0.0</span>
+<span class="go"> 0.15   0.0   0.0</span>
+<span class="go"> 0.20  16.0  16.0</span>
+</pre></div>
+</div>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pynapple.process.correlograms.compute_isi_distribution">
+<span class="sig-prename descclassname"><span class="pre">pynapple.process.correlograms.</span></span><span class="sig-name descname"><span class="pre">compute_isi_distribution</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="pynapple.Ts.html#pynapple.Ts" title="pynapple.core.time_series.Ts"><span class="pre">Ts</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference internal" href="pynapple.Tsd.html#pynapple.Tsd" title="pynapple.core.time_series.Tsd"><span class="pre">Tsd</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference internal" href="pynapple.TsdFrame.html#pynapple.TsdFrame" title="pynapple.core.time_series.TsdFrame"><span class="pre">TsdFrame</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference internal" href="pynapple.TsdTensor.html#pynapple.TsdTensor" title="pynapple.core.time_series.TsdTensor"><span class="pre">TsdTensor</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference internal" href="pynapple.TsGroup.html#pynapple.TsGroup" title="pynapple.core.ts_group.TsGroup"><span class="pre">TsGroup</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">bins</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">NDArray</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">10</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">log_scale</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">epochs</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="pynapple.IntervalSet.html#pynapple.IntervalSet" title="pynapple.core.interval_set.IntervalSet"><span class="pre">IntervalSet</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame" title="(in pandas v3.1)"><span class="pre">DataFrame</span></a></span></span><a class="reference internal" href="../_modules/pynapple/process/correlograms.html#compute_isi_distribution"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pynapple.process.correlograms.compute_isi_distribution" title="Link to this definition">#</a></dt>
+<dd><p>Computes the interspike interval distribution.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>data</strong> (<a class="reference internal" href="pynapple.Ts.html#pynapple.Ts" title="pynapple.Ts"><em>Ts</em></a><em>, </em><a class="reference internal" href="pynapple.TsGroup.html#pynapple.TsGroup" title="pynapple.TsGroup"><em>TsGroup</em></a><em>, </em><a class="reference internal" href="pynapple.Tsd.html#pynapple.Tsd" title="pynapple.Tsd"><em>Tsd</em></a><em>, </em><a class="reference internal" href="pynapple.TsdFrame.html#pynapple.TsdFrame" title="pynapple.TsdFrame"><em>TsdFrame</em></a><em> or </em><a class="reference internal" href="pynapple.TsdTensor.html#pynapple.TsdTensor" title="pynapple.TsdTensor"><em>TsdTensor</em></a>) – The Ts, TsGroup, Tsd, TsdFrame or TsdTensor to compute the interspike interval distribution for.</p></li>
+<li><p><strong>bins</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em> or </em><em>sequence</em><em> of </em><em>scalars</em>) – If bins is an int, it defines the number of equal-width bins in the given range (10, by default).
+If bins is a sequence, it defines a monotonically increasing array of bin edges, including the rightmost edge, allowing for non-uniform bin widths.</p></li>
+<li><p><strong>log_scale</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><em>optional</em>) – If True, the computed ISI’s are log-transformed. Default is False.</p></li>
+<li><p><strong>epochs</strong> (<a class="reference internal" href="pynapple.IntervalSet.html#pynapple.IntervalSet" title="pynapple.IntervalSet"><em>IntervalSet</em></a><em>, </em><em>optional</em>) – The epochs on which interspike intervals are computed.
+If None, the time support of the input is used.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>DataFrame to hold the distribution data.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame" title="(in pandas v3.1)">pandas.DataFrame</a></p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><ul class="simple">
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#TypeError" title="(in Python v3.15)"><strong>TypeError</strong></a> – If data is not a Ts, TsGroup, Tsd, TsdFrame, or TsdTensor.</p></li>
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#TypeError" title="(in Python v3.15)"><strong>TypeError</strong></a> – If bins is not an int, list, or np.ndarray.</p></li>
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#TypeError" title="(in Python v3.15)"><strong>TypeError</strong></a> – If log_scale is not a bool.</p></li>
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If bins is less than 1 (when int) or not monotonically increasing (when array).</p></li>
+</ul>
+</dd>
+</dl>
+<p class="rubric">Examples</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span><span class="p">;</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">seed</span><span class="p">(</span><span class="mi">42</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">pynapple</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">nap</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">ts1</span> <span class="o">=</span> <span class="n">nap</span><span class="o">.</span><span class="n">Ts</span><span class="p">(</span><span class="n">t</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">sort</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1000</span><span class="p">,</span> <span class="mi">2000</span><span class="p">)),</span> <span class="n">time_units</span><span class="o">=</span><span class="s2">&quot;s&quot;</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">ts2</span> <span class="o">=</span> <span class="n">nap</span><span class="o">.</span><span class="n">Ts</span><span class="p">(</span><span class="n">t</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">sort</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1000</span><span class="p">,</span> <span class="mi">1000</span><span class="p">)),</span> <span class="n">time_units</span><span class="o">=</span><span class="s2">&quot;s&quot;</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">epochs</span> <span class="o">=</span> <span class="n">nap</span><span class="o">.</span><span class="n">IntervalSet</span><span class="p">(</span><span class="n">start</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">end</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span> <span class="n">time_units</span><span class="o">=</span><span class="s2">&quot;s&quot;</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">ts_group</span> <span class="o">=</span> <span class="n">nap</span><span class="o">.</span><span class="n">TsGroup</span><span class="p">({</span><span class="mi">0</span><span class="p">:</span> <span class="n">ts1</span><span class="p">,</span> <span class="mi">1</span><span class="p">:</span> <span class="n">ts2</span><span class="p">},</span> <span class="n">time_support</span><span class="o">=</span><span class="n">epochs</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">isi_distribution</span> <span class="o">=</span> <span class="n">nap</span><span class="o">.</span><span class="n">compute_isi_distribution</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="n">ts_group</span><span class="p">,</span> <span class="n">bins</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">epochs</span><span class="o">=</span><span class="n">epochs</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">isi_distribution</span>
+<span class="go">             0    1</span>
+<span class="go">0.322415  1474  477</span>
+<span class="go">0.966402   378  237</span>
+<span class="go">1.610388   100  140</span>
+<span class="go">2.254375    34   67</span>
+<span class="go">2.898362    12   39</span>
+<span class="go">3.542349     1   17</span>
+<span class="go">4.186335     0   12</span>
+<span class="go">4.830322     0    6</span>
+<span class="go">5.474309     0    2</span>
+<span class="go">6.118296     0    2</span>
+</pre></div>
+</div>
+</dd></dl>
+
+</section>
+
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="pynapple.io.folder.Folder.values.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">pynapple.io.folder.Folder.values</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="pynapple.process.decoding.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">pynapple.process.decoding</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal" tabindex="-1"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pynapple.process.correlograms.compute_autocorrelogram"><code class="docutils literal notranslate"><span class="pre">compute_autocorrelogram()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pynapple.process.correlograms.compute_crosscorrelogram"><code class="docutils literal notranslate"><span class="pre">compute_crosscorrelogram()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pynapple.process.correlograms.compute_eventcorrelogram"><code class="docutils literal notranslate"><span class="pre">compute_eventcorrelogram()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pynapple.process.correlograms.compute_isi_distribution"><code class="docutils literal notranslate"><span class="pre">compute_isi_distribution()</span></code></a></li>
+</ul>
+  </nav></div>
+
+  <div class="sidebar-secondary-item">
+
+  <div class="tocsection sourcelink">
+    <a href="../_sources/generated/pynapple.process.correlograms.rst.txt">
+      <i class="fa-solid fa-file-lines"></i> Show Source
+    </a>
+  </div>
+</div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
+
+<footer class="footer" style="border-top: 1px solid #ccc; padding-top: 10px">
+  <div class="container">
+    <div id="credits" style="width: 50%; float: left">
+      <p>
+      &#169; Copyright 2021-2026, <a href="https://www.simonsfoundation.org/people/guillaume-viejo/">pynapple authors</a>.<br/>
+      Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> and the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/">PyData Theme</a>.<br/>
+      </p>
+    </div>
+    <div id="version" style="color: #999; float: right; margin: 15px">v0.11.4</div>
+    </div>
+  </div>
+</footer>
+  </body>
+</html>

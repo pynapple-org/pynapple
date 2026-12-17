@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../../" data-theme="light">
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>pynapple.process.randomize &#8212; pynapple 0.11.4.post1.dev174 documentation</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "light";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "light";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/sphinx_contributors.css?v=fe9086e2" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/plot_directive.css" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/sphinx-design.min.css?v=6a604523" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/custom.css?v=7037ddb8" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
+
+    <script src="../../../_static/documentation_options.js?v=48c929aa"></script>
+    <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../../_static/copybutton.js?v=c57da192"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../../_static/design-tabs.js?v=fcb327ea"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = '_modules/pynapple/process/randomize';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="icon" href="../../../_static/Pynapple_final_icon.png"/>
+    <link rel="author" title="About these documents" href="../../../about.html" />
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="0.11.4" />
+  
+    
+    <script src="../../../_static/searchtools.js"></script>
+    <script src="../../../_static/language_data.js"></script>
+    <script src="../../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="light">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../../index.html">
+  
+  
+  
+  
+  
+    
+    
+    
+    <img src="../../../_static/Pynapple_final_logo.png" class="logo__image only-light" alt="pynapple 0.11.4.post1.dev174 documentation - Home"/>
+    <img src="../../../_static/Pynapple_final_logo.png" class="logo__image only-dark pst-js-only" alt="pynapple 0.11.4.post1.dev174 documentation - Home"/>
+  
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../installing.html">
+    Installing
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../user_guide.html">
+    User guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../learning_material.html">
+    Learning material
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../api.html">
+    API
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../external.html">
+    External projects
+  </a>
+</li>
+
+            <li class="nav-item dropdown">
+                <button class="btn dropdown-toggle nav-item" type="button"
+                data-bs-toggle="dropdown" aria-expanded="false"
+                aria-controls="pst-nav-more-links">
+                    More
+                </button>
+                <ul id="pst-nav-more-links" class="dropdown-menu">
+                    
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../about.html">
+    About us
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../releases.html">
+    Releases
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../pynajax.html">
+    GPU acceleration
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../citing.html">
+    Citing
+  </a>
+</li>
+
+                </ul>
+            </li>
+            
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+        <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/pynapple-org/pynapple" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fab fa-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://twitter.com/thepynapple" title="Twitter" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fab fa-twitter fa-lg" aria-hidden="true"></i><span class="visually-hidden">Twitter</span></a>
+        </li>
+</ul></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+        
+      
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../installing.html">
+    Installing
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../user_guide.html">
+    User guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../learning_material.html">
+    Learning material
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../api.html">
+    API
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../external.html">
+    External projects
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../about.html">
+    About us
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../releases.html">
+    Releases
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../pynajax.html">
+    GPU acceleration
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../citing.html">
+    Citing
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+          <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/pynapple-org/pynapple" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fab fa-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://twitter.com/thepynapple" title="Twitter" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fab fa-twitter fa-lg" aria-hidden="true"></i><span class="visually-hidden">Twitter</span></a>
+        </li>
+</ul></div>
+        
+      </div>
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+<form class="bd-search d-flex align-items-center"
+      action="../../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../../../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-house"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../../index.html" class="nav-link">Module code</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">pynapple.process.randomize</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <h1>Source code for pynapple.process.randomize</h1><div class="highlight"><pre>
+<span></span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">Functions to shuffle timestamps to create surrogate datasets.</span>
+<span class="sd">&quot;&quot;&quot;</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Optional</span><span class="p">,</span> <span class="n">Union</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">..</span><span class="w"> </span><span class="kn">import</span> <span class="n">core</span> <span class="k">as</span> <span class="n">nap</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">..core._core_functions</span><span class="w"> </span><span class="kn">import</span> <span class="n">_restrict_arrays</span><span class="p">,</span> <span class="n">_sort_merged</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_warn_units_with_values</span><span class="p">(</span><span class="n">group</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Warn for each unit of ``group`` that is not a Ts.&quot;&quot;&quot;</span>
+    <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">group</span><span class="o">.</span><span class="n">index</span><span class="p">[</span><span class="n">group</span><span class="o">.</span><span class="n">_is_tsd</span><span class="p">]:</span>
+        <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">&quot;TsGroup entry </span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2"> was not a Ts, but treating it as one!&quot;</span><span class="p">,</span>
+            <span class="ne">UserWarning</span><span class="p">,</span>
+        <span class="p">)</span>
+
+
+<div class="viewcode-block" id="shift_timestamps">
+<a class="viewcode-back" href="../../../generated/pynapple.process.randomize.html#pynapple.process.randomize.shift_timestamps">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">shift_timestamps</span><span class="p">(</span>
+    <span class="n">data</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">nap</span><span class="o">.</span><span class="n">Ts</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">TsGroup</span><span class="p">],</span>
+    <span class="n">min_shift</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
+    <span class="n">max_shift</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">mode</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;drop&quot;</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Union</span><span class="p">[</span><span class="n">nap</span><span class="o">.</span><span class="n">Ts</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">TsGroup</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Shift all the timestamps by one random amount.</span>
+
+<span class="sd">    The amount comes from a uniform distribution between ``min_shift`` and</span>
+<span class="sd">    ``max_shift``. All the timestamps of a Ts get the same amount. For a</span>
+<span class="sd">    TsGroup, each unit gets a different amount.</span>
+
+<span class="sd">    The random numbers come from the global numpy generator. To get the same</span>
+<span class="sd">    result again, call ``np.random.seed`` before the function.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    data : Ts or TsGroup</span>
+<span class="sd">        The timestamps to shift.</span>
+<span class="sd">    min_shift : float, optional</span>
+<span class="sd">        The minimum amount, in seconds. The default is 0.</span>
+<span class="sd">    max_shift : float, optional</span>
+<span class="sd">        The maximum amount, in seconds. The default is the total length of</span>
+<span class="sd">        the epochs of the time support.</span>
+<span class="sd">    mode : ``&#39;drop&#39;`` or ``&#39;wrap&#39;``, optional</span>
+<span class="sd">        What to do with the timestamps that move out of the time support:</span>
+
+<span class="sd">        * ``&#39;drop&#39;`` (default): remove them.</span>
+<span class="sd">        * ``&#39;wrap&#39;``: move them back by the span of the time support. The</span>
+<span class="sd">          span goes from the start of the first epoch to the end of the last</span>
+<span class="sd">          epoch.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    Ts or TsGroup</span>
+<span class="sd">        The shifted timestamps, on the time support of ``data``. A TsGroup</span>
+<span class="sd">        output has the same keys as ``data``, and no metadata other than</span>
+<span class="sd">        ``rate``.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    TypeError</span>
+<span class="sd">        - If ``data`` is not a Ts or a TsGroup.</span>
+<span class="sd">        - If ``min_shift`` or ``max_shift`` is not a number.</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If ``mode`` is not ``&#39;drop&#39;`` or ``&#39;wrap&#39;``.</span>
+
+<span class="sd">    Warns</span>
+<span class="sd">    -----</span>
+<span class="sd">    UserWarning</span>
+<span class="sd">        For each unit of a TsGroup that is a Tsd, a TsdFrame or a TsdTensor</span>
+<span class="sd">        and not a Ts. The function shifts its timestamps and does not keep</span>
+<span class="sd">        its values.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    If the time support has more than one epoch, a timestamp can move into</span>
+<span class="sd">    a gap between two epochs. The function removes these timestamps in the</span>
+<span class="sd">    two modes, because ``&#39;wrap&#39;`` uses the span of the time support and not</span>
+<span class="sd">    its epochs.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    Fixed shift with default ``mode=&#39;drop&#39;``:</span>
+
+<span class="sd">        &gt;&gt;&gt; import pynapple as nap</span>
+<span class="sd">        &gt;&gt;&gt; ts = nap.Ts([25, 27, 33.3, 34.5])</span>
+<span class="sd">        &gt;&gt;&gt; shifted_ts = nap.shift_timestamps(ts, min_shift=1, max_shift=1, mode=&quot;drop&quot;)</span>
+<span class="sd">        &gt;&gt;&gt; shifted_ts</span>
+<span class="sd">        Time (s)</span>
+<span class="sd">        26.0</span>
+<span class="sd">        28.0</span>
+<span class="sd">        34.3</span>
+<span class="sd">        shape: 3</span>
+
+<span class="sd">    The last timepoint falls outside the time support, so it is dropped.</span>
+
+<span class="sd">    With multiple epochs, timestamps falling outside the support anywhere are dropped:</span>
+
+<span class="sd">        &gt;&gt;&gt; epochs = nap.IntervalSet(start=[25, 30], end=[27, 34.5])</span>
+<span class="sd">        &gt;&gt;&gt; ts = nap.Ts([25, 27, 33.3, 34.5], time_support=epochs)</span>
+<span class="sd">        &gt;&gt;&gt; shifted_ts = nap.shift_timestamps(ts, min_shift=1, max_shift=1, mode=&quot;drop&quot;)</span>
+<span class="sd">        &gt;&gt;&gt; shifted_ts</span>
+<span class="sd">        Time (s)</span>
+<span class="sd">        26.0</span>
+<span class="sd">        34.3</span>
+<span class="sd">        shape: 2</span>
+
+<span class="sd">    Using ``mode=&#39;wrap&#39;`` to circularly wrap timestamps within the full time support:</span>
+
+<span class="sd">        &gt;&gt;&gt; epochs = nap.IntervalSet(start=0, end=40)</span>
+<span class="sd">        &gt;&gt;&gt; ts = nap.Ts([38, 39.5], time_support=epochs)</span>
+<span class="sd">        &gt;&gt;&gt; shifted_ts = nap.shift_timestamps(ts, min_shift=5, max_shift=5, mode=&quot;wrap&quot;)</span>
+<span class="sd">        &gt;&gt;&gt; shifted_ts</span>
+<span class="sd">        Time (s)</span>
+<span class="sd">        3.0</span>
+<span class="sd">        4.5</span>
+<span class="sd">        shape: 2</span>
+
+<span class="sd">    When ``mode=&#39;wrap&#39;`` and there are multiple epochs, the start and end are circular, but everything in between is not:</span>
+
+<span class="sd">        &gt;&gt;&gt; import pynapple as nap</span>
+<span class="sd">        &gt;&gt;&gt; epochs = nap.IntervalSet(start=[25, 30], end=[27, 34.5])</span>
+<span class="sd">        &gt;&gt;&gt; ts = nap.Ts([25, 27, 33.3, 34.5], time_support=epochs)</span>
+<span class="sd">        &gt;&gt;&gt; shifted_ts = nap.shift_timestamps(ts, min_shift=1, max_shift=1, mode=&quot;wrap&quot;)</span>
+<span class="sd">        &gt;&gt;&gt; shifted_ts</span>
+<span class="sd">        Time (s)</span>
+<span class="sd">        26.0</span>
+<span class="sd">        26.0</span>
+<span class="sd">        34.3</span>
+<span class="sd">        shape: 3</span>
+
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">min_shift</span><span class="p">,</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">)):</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">&quot;min_shift should be a number.&quot;</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">max_shift</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">max_shift</span><span class="p">,</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">)):</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">&quot;max_shift should be a number.&quot;</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">mode</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">&quot;drop&quot;</span><span class="p">,</span> <span class="s2">&quot;wrap&quot;</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;mode must be either &#39;drop&#39; or &#39;wrap&#39;.&quot;</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="p">(</span><span class="n">nap</span><span class="o">.</span><span class="n">Ts</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">TsGroup</span><span class="p">)):</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">&quot;Invalid input, data should be a Ts or TsGroup.&quot;</span><span class="p">)</span>
+
+    <span class="n">time_support</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">time_support</span>
+
+    <span class="k">if</span> <span class="n">max_shift</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">max_shift</span> <span class="o">=</span> <span class="n">time_support</span><span class="o">.</span><span class="n">tot_length</span><span class="p">()</span>
+
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">Ts</span><span class="p">):</span>
+        <span class="n">shifted</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">times</span><span class="p">()</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="n">min_shift</span><span class="p">,</span> <span class="n">max_shift</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="c1"># a lazy group reads all its spikes here: every spike is needed</span>
+        <span class="n">data</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">_load_in_memory</span><span class="p">()</span>
+        <span class="n">_warn_units_with_values</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
+        <span class="n">order</span><span class="p">,</span> <span class="n">offsets</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">_concatenated_index</span>
+        <span class="n">unit_sizes</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">diff</span><span class="p">(</span><span class="n">offsets</span><span class="p">)</span>
+        <span class="c1"># one shift per unit, in key order, as for a loop over the units</span>
+        <span class="n">shifts</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="n">min_shift</span><span class="p">,</span> <span class="n">max_shift</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">index</span><span class="p">))</span>
+        <span class="n">shifted</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">_times</span><span class="p">[</span><span class="n">order</span><span class="p">]</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">repeat</span><span class="p">(</span><span class="n">shifts</span><span class="p">,</span> <span class="n">unit_sizes</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">mode</span> <span class="o">==</span> <span class="s2">&quot;wrap&quot;</span><span class="p">:</span>
+        <span class="n">start</span> <span class="o">=</span> <span class="n">time_support</span><span class="o">.</span><span class="n">start</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="n">period</span> <span class="o">=</span> <span class="n">time_support</span><span class="o">.</span><span class="n">end</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">start</span>
+        <span class="n">shifted</span> <span class="o">=</span> <span class="n">start</span> <span class="o">+</span> <span class="p">((</span><span class="n">shifted</span> <span class="o">-</span> <span class="n">start</span><span class="p">)</span> <span class="o">%</span> <span class="n">period</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">Ts</span><span class="p">):</span>
+        <span class="c1"># the timestamps out of the time support are dropped</span>
+        <span class="k">return</span> <span class="n">nap</span><span class="o">.</span><span class="n">Ts</span><span class="p">(</span><span class="n">t</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">sort</span><span class="p">(</span><span class="n">shifted</span><span class="p">),</span> <span class="n">time_support</span><span class="o">=</span><span class="n">time_support</span><span class="p">)</span>
+
+    <span class="n">times</span><span class="p">,</span> <span class="n">clusters</span> <span class="o">=</span> <span class="n">_sort_merged</span><span class="p">(</span><span class="n">shifted</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">repeat</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">index</span><span class="p">,</span> <span class="n">unit_sizes</span><span class="p">))</span>
+    <span class="n">times</span><span class="p">,</span> <span class="n">clusters</span> <span class="o">=</span> <span class="n">_restrict_arrays</span><span class="p">(</span>
+        <span class="n">times</span><span class="p">,</span> <span class="n">time_support</span><span class="o">.</span><span class="n">start</span><span class="p">,</span> <span class="n">time_support</span><span class="o">.</span><span class="n">end</span><span class="p">,</span> <span class="n">clusters</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="n">nap</span><span class="o">.</span><span class="n">TsGroup</span><span class="o">.</span><span class="n">_from_arrays</span><span class="p">(</span>
+        <span class="n">times</span><span class="p">,</span>
+        <span class="n">clusters</span><span class="p">,</span>
+        <span class="kc">None</span><span class="p">,</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">index</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">),</span>
+        <span class="n">data</span><span class="o">.</span><span class="n">index</span><span class="p">,</span>
+        <span class="n">time_support</span><span class="p">,</span>
+    <span class="p">)</span></div>
+
+
+
+<span class="c1"># Random shuffle intervals between timestamps</span>
+
+
+<div class="viewcode-block" id="shuffle_ts_intervals">
+<a class="viewcode-back" href="../../../generated/pynapple.process.randomize.html#pynapple.process.randomize.shuffle_ts_intervals">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">shuffle_ts_intervals</span><span class="p">(</span>
+    <span class="n">ts</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">nap</span><span class="o">.</span><span class="n">Ts</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">TsGroup</span><span class="p">],</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Union</span><span class="p">[</span><span class="n">nap</span><span class="o">.</span><span class="n">Ts</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">TsGroup</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Shuffle the intervals between consecutive timestamps.</span>
+
+<span class="sd">    The function puts the epochs of the time support end to end, without the</span>
+<span class="sd">    gaps between them. On this axis, it computes the intervals between</span>
+<span class="sd">    consecutive timestamps, puts them in a random order, and adds them again</span>
+<span class="sd">    from the first timestamp. Then it puts the timestamps back on the epochs.</span>
+
+<span class="sd">    The intervals move freely across all the epochs. An interval that crosses</span>
+<span class="sd">    a gap counts only the time in the epochs. No timestamp falls in a gap. The</span>
+<span class="sd">    output keeps the first and the last timestamp, the number of timestamps</span>
+<span class="sd">    and the distribution of the intervals.</span>
+
+<span class="sd">    The random numbers come from the global numpy generator. To get the same</span>
+<span class="sd">    result again, call ``np.random.seed`` before the function.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    ts : Ts or TsGroup</span>
+<span class="sd">        The timestamps to shuffle. For a TsGroup, the function shuffles the</span>
+<span class="sd">        intervals of each unit separately.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    Ts or TsGroup</span>
+<span class="sd">        The shuffled timestamps, on the time support of ``ts``. A TsGroup</span>
+<span class="sd">        output has the same keys as ``ts``, and no metadata other than</span>
+<span class="sd">        ``rate``.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    TypeError</span>
+<span class="sd">        If ``ts`` is not a Ts or a TsGroup.</span>
+
+<span class="sd">    Warns</span>
+<span class="sd">    -----</span>
+<span class="sd">    UserWarning</span>
+<span class="sd">        For each unit of a TsGroup that is a Tsd, a TsdFrame or a TsdTensor</span>
+<span class="sd">        and not a Ts. The function shuffles its intervals and does not keep</span>
+<span class="sd">        its values.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    &gt;&gt;&gt; import numpy as np</span>
+<span class="sd">    &gt;&gt;&gt; import pynapple as nap</span>
+<span class="sd">    &gt;&gt;&gt; ts = nap.Ts([1.0, 2.0, 4.0, 8.0])</span>
+<span class="sd">    &gt;&gt;&gt; np.random.seed(0)</span>
+<span class="sd">    &gt;&gt;&gt; shuffled = nap.shuffle_ts_intervals(ts)</span>
+<span class="sd">    &gt;&gt;&gt; float(shuffled.t[0]), float(shuffled.t[-1])</span>
+<span class="sd">    (1.0, 8.0)</span>
+<span class="sd">    &gt;&gt;&gt; np.sort(np.diff(shuffled.t))</span>
+<span class="sd">    array([1., 2., 4.])</span>
+
+<span class="sd">    With two epochs, the gap between the epochs is not an interval:</span>
+
+<span class="sd">    &gt;&gt;&gt; epochs = nap.IntervalSet(start=[0, 100], end=[10, 110])</span>
+<span class="sd">    &gt;&gt;&gt; ts = nap.Ts([1.0, 2.0, 3.0, 101.0, 102.0], time_support=epochs)</span>
+<span class="sd">    &gt;&gt;&gt; shuffled = nap.shuffle_ts_intervals(ts)</span>
+<span class="sd">    &gt;&gt;&gt; len(shuffled.restrict(epochs)) == len(ts)</span>
+<span class="sd">    True</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">ts</span><span class="p">,</span> <span class="p">(</span><span class="n">nap</span><span class="o">.</span><span class="n">Ts</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">TsGroup</span><span class="p">)):</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">&quot;Invalid input type, should be Ts or TsGroup&quot;</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">ts</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">Ts</span><span class="p">):</span>
+        <span class="n">times</span> <span class="o">=</span> <span class="n">ts</span><span class="o">.</span><span class="n">times</span><span class="p">()</span>
+        <span class="n">offsets</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">times</span><span class="p">)])</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="c1"># a lazy group reads all its spikes here: every spike is needed</span>
+        <span class="n">ts</span> <span class="o">=</span> <span class="n">ts</span><span class="o">.</span><span class="n">_load_in_memory</span><span class="p">()</span>
+        <span class="n">_warn_units_with_values</span><span class="p">(</span><span class="n">ts</span><span class="p">)</span>
+        <span class="n">order</span><span class="p">,</span> <span class="n">offsets</span> <span class="o">=</span> <span class="n">ts</span><span class="o">.</span><span class="n">_concatenated_index</span>
+        <span class="c1"># the spikes of each unit one after the other, in time order</span>
+        <span class="n">times</span> <span class="o">=</span> <span class="n">ts</span><span class="o">.</span><span class="n">_times</span><span class="p">[</span><span class="n">order</span><span class="p">]</span>
+
+    <span class="c1"># position of each time on the epochs put end to end</span>
+    <span class="n">time_support</span> <span class="o">=</span> <span class="n">ts</span><span class="o">.</span><span class="n">time_support</span>
+    <span class="n">starts</span><span class="p">,</span> <span class="n">ends</span> <span class="o">=</span> <span class="n">time_support</span><span class="o">.</span><span class="n">start</span><span class="p">,</span> <span class="n">time_support</span><span class="o">.</span><span class="n">end</span>
+    <span class="n">cumulative_lengths</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([[</span><span class="mf">0.0</span><span class="p">],</span> <span class="n">np</span><span class="o">.</span><span class="n">cumsum</span><span class="p">(</span><span class="n">ends</span> <span class="o">-</span> <span class="n">starts</span><span class="p">)])</span>
+    <span class="n">epochs</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">searchsorted</span><span class="p">(</span><span class="n">starts</span><span class="p">,</span> <span class="n">times</span><span class="p">,</span> <span class="n">side</span><span class="o">=</span><span class="s2">&quot;right&quot;</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span>
+    <span class="n">positions</span> <span class="o">=</span> <span class="n">times</span> <span class="o">-</span> <span class="n">starts</span><span class="p">[</span><span class="n">epochs</span><span class="p">]</span> <span class="o">+</span> <span class="n">cumulative_lengths</span><span class="p">[</span><span class="n">epochs</span><span class="p">]</span>
+
+    <span class="c1"># one permutation per unit, in key order, as for a loop over the units.</span>
+    <span class="c1"># The spikes of a unit are at positions[unit_start:unit_stop]</span>
+    <span class="k">for</span> <span class="n">unit_start</span><span class="p">,</span> <span class="n">unit_stop</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">offsets</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">offsets</span><span class="p">[</span><span class="mi">1</span><span class="p">:]):</span>
+        <span class="k">if</span> <span class="n">unit_stop</span> <span class="o">&gt;</span> <span class="n">unit_start</span><span class="p">:</span>
+            <span class="n">intervals</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">permutation</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">diff</span><span class="p">(</span><span class="n">positions</span><span class="p">[</span><span class="n">unit_start</span><span class="p">:</span><span class="n">unit_stop</span><span class="p">]))</span>
+            <span class="n">positions</span><span class="p">[</span><span class="n">unit_start</span> <span class="o">+</span> <span class="mi">1</span> <span class="p">:</span> <span class="n">unit_stop</span><span class="p">]</span> <span class="o">=</span> <span class="n">positions</span><span class="p">[</span><span class="n">unit_start</span><span class="p">]</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">cumsum</span><span class="p">(</span>
+                <span class="n">intervals</span>
+            <span class="p">)</span>
+
+    <span class="c1"># back on the epochs. Rounding can move a time past the end of its epoch</span>
+    <span class="c1"># by the smallest step between two floats</span>
+    <span class="n">epochs</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">searchsorted</span><span class="p">(</span><span class="n">cumulative_lengths</span><span class="p">,</span> <span class="n">positions</span><span class="p">,</span> <span class="n">side</span><span class="o">=</span><span class="s2">&quot;right&quot;</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span>
+    <span class="n">epochs</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">minimum</span><span class="p">(</span><span class="n">epochs</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">starts</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="n">original</span> <span class="o">=</span> <span class="n">times</span>
+    <span class="n">times</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">minimum</span><span class="p">(</span>
+        <span class="n">starts</span><span class="p">[</span><span class="n">epochs</span><span class="p">]</span> <span class="o">+</span> <span class="p">(</span><span class="n">positions</span> <span class="o">-</span> <span class="n">cumulative_lengths</span><span class="p">[</span><span class="n">epochs</span><span class="p">]),</span> <span class="n">ends</span><span class="p">[</span><span class="n">epochs</span><span class="p">]</span>
+    <span class="p">)</span>
+
+    <span class="c1"># A position on the border of two epochs is the end of one epoch and the</span>
+    <span class="c1"># start of the next. The search above always gives the start of the next.</span>
+    <span class="c1"># The first and the last timestamps of a unit do not move. The clip keeps</span>
+    <span class="c1"># the other timestamps between them.</span>
+    <span class="k">for</span> <span class="n">unit_start</span><span class="p">,</span> <span class="n">unit_stop</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">offsets</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">offsets</span><span class="p">[</span><span class="mi">1</span><span class="p">:]):</span>
+        <span class="k">if</span> <span class="n">unit_stop</span> <span class="o">&gt;</span> <span class="n">unit_start</span><span class="p">:</span>
+            <span class="n">unit</span> <span class="o">=</span> <span class="nb">slice</span><span class="p">(</span><span class="n">unit_start</span><span class="p">,</span> <span class="n">unit_stop</span><span class="p">)</span>
+            <span class="n">first</span><span class="p">,</span> <span class="n">last</span> <span class="o">=</span> <span class="n">original</span><span class="p">[</span><span class="n">unit_start</span><span class="p">],</span> <span class="n">original</span><span class="p">[</span><span class="n">unit_stop</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span>
+            <span class="n">times</span><span class="p">[</span><span class="n">unit</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">times</span><span class="p">[</span><span class="n">unit</span><span class="p">],</span> <span class="n">first</span><span class="p">,</span> <span class="n">last</span><span class="p">)</span>
+            <span class="n">times</span><span class="p">[</span><span class="n">unit_start</span><span class="p">]</span> <span class="o">=</span> <span class="n">first</span>
+            <span class="n">times</span><span class="p">[</span><span class="n">unit_stop</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="n">last</span>
+
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">ts</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">Ts</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">nap</span><span class="o">.</span><span class="n">Ts</span><span class="p">(</span><span class="n">t</span><span class="o">=</span><span class="n">times</span><span class="p">,</span> <span class="n">time_support</span><span class="o">=</span><span class="n">time_support</span><span class="p">)</span>
+
+    <span class="n">times</span><span class="p">,</span> <span class="n">clusters</span> <span class="o">=</span> <span class="n">_sort_merged</span><span class="p">(</span><span class="n">times</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">repeat</span><span class="p">(</span><span class="n">ts</span><span class="o">.</span><span class="n">index</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">diff</span><span class="p">(</span><span class="n">offsets</span><span class="p">)))</span>
+    <span class="k">return</span> <span class="n">nap</span><span class="o">.</span><span class="n">TsGroup</span><span class="o">.</span><span class="n">_from_arrays</span><span class="p">(</span>
+        <span class="n">times</span><span class="p">,</span>
+        <span class="n">clusters</span><span class="p">,</span>
+        <span class="kc">None</span><span class="p">,</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">ts</span><span class="o">.</span><span class="n">index</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">),</span>
+        <span class="n">ts</span><span class="o">.</span><span class="n">index</span><span class="p">,</span>
+        <span class="n">time_support</span><span class="p">,</span>
+    <span class="p">)</span></div>
+
+
+
+<span class="c1"># Random Jitter</span>
+
+
+<div class="viewcode-block" id="jitter_timestamps">
+<a class="viewcode-back" href="../../../generated/pynapple.process.randomize.html#pynapple.process.randomize.jitter_timestamps">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">jitter_timestamps</span><span class="p">(</span>
+    <span class="n">ts</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">nap</span><span class="o">.</span><span class="n">Ts</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">TsGroup</span><span class="p">],</span>
+    <span class="n">max_jitter</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">keep_tsupport</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Union</span><span class="p">[</span><span class="n">nap</span><span class="o">.</span><span class="n">Ts</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">TsGroup</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Move each timestamp by a random amount.</span>
+
+<span class="sd">    Each amount comes from a uniform distribution between ``-max_jitter`` and</span>
+<span class="sd">    ``max_jitter``. Each timestamp gets a different amount. The function sorts</span>
+<span class="sd">    the timestamps again after the move.</span>
+
+<span class="sd">    The random numbers come from the global numpy generator. To get the same</span>
+<span class="sd">    result again, call ``np.random.seed`` before the function.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    ts : Ts or TsGroup</span>
+<span class="sd">        The timestamps to move. For a TsGroup, the function moves the</span>
+<span class="sd">        timestamps of all the units.</span>
+<span class="sd">    max_jitter : float</span>
+<span class="sd">        The maximum amount of a move, in seconds.</span>
+<span class="sd">    keep_tsupport : bool, optional</span>
+<span class="sd">        - False (default): the output gets a new time support. For a Ts, the</span>
+<span class="sd">          time support goes from the first timestamp to the last timestamp.</span>
+<span class="sd">          For a TsGroup, the time support is the union of these spans for</span>
+<span class="sd">          all the units.</span>
+<span class="sd">        - True: the output keeps the time support of ``ts``. The function</span>
+<span class="sd">          removes the timestamps that move out of this time support.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    Ts or TsGroup</span>
+<span class="sd">        The moved timestamps. A TsGroup output has the same keys as ``ts``,</span>
+<span class="sd">        and no metadata other than ``rate``.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    TypeError</span>
+<span class="sd">        - If ``ts`` is not a Ts or a TsGroup.</span>
+<span class="sd">        - If ``max_jitter`` is not given.</span>
+<span class="sd">    RuntimeError</span>
+<span class="sd">        If ``ts`` is a TsGroup, ``keep_tsupport`` is False, and no unit has</span>
+<span class="sd">        two timestamps or more. The new time support is then empty.</span>
+
+<span class="sd">    Warns</span>
+<span class="sd">    -----</span>
+<span class="sd">    UserWarning</span>
+<span class="sd">        For each unit of a TsGroup that is a Tsd, a TsdFrame or a TsdTensor</span>
+<span class="sd">        and not a Ts. The function moves its timestamps and does not keep</span>
+<span class="sd">        its values.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    With ``keep_tsupport=False``, a TsGroup can lose timestamps. A unit with</span>
+<span class="sd">    one timestamp has no span. If its timestamp is not in the span of</span>
+<span class="sd">    another unit, the function removes it.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    &gt;&gt;&gt; import numpy as np</span>
+<span class="sd">    &gt;&gt;&gt; import pynapple as nap</span>
+<span class="sd">    &gt;&gt;&gt; ts = nap.Ts([1.0, 2.0, 3.0])</span>
+<span class="sd">    &gt;&gt;&gt; np.random.seed(0)</span>
+<span class="sd">    &gt;&gt;&gt; jittered = nap.jitter_timestamps(ts, max_jitter=0.1)</span>
+<span class="sd">    &gt;&gt;&gt; len(jittered)</span>
+<span class="sd">    3</span>
+
+<span class="sd">    The same seed gives the same result:</span>
+
+<span class="sd">    &gt;&gt;&gt; np.random.seed(0)</span>
+<span class="sd">    &gt;&gt;&gt; again = nap.jitter_timestamps(ts, max_jitter=0.1)</span>
+<span class="sd">    &gt;&gt;&gt; np.array_equal(jittered.t, again.t)</span>
+<span class="sd">    True</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">ts</span><span class="p">,</span> <span class="p">(</span><span class="n">nap</span><span class="o">.</span><span class="n">Ts</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">TsGroup</span><span class="p">)):</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">&quot;Invalid input type, should be Ts or TsGroup&quot;</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">max_jitter</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">&quot;missing required argument: max_jitter &quot;</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">ts</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">Ts</span><span class="p">):</span>
+        <span class="n">times</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sort</span><span class="p">(</span>
+            <span class="n">ts</span><span class="o">.</span><span class="n">times</span><span class="p">()</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="o">-</span><span class="n">max_jitter</span><span class="p">,</span> <span class="n">max_jitter</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">ts</span><span class="p">))</span>
+        <span class="p">)</span>
+        <span class="k">if</span> <span class="n">keep_tsupport</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">nap</span><span class="o">.</span><span class="n">Ts</span><span class="p">(</span><span class="n">t</span><span class="o">=</span><span class="n">times</span><span class="p">,</span> <span class="n">time_support</span><span class="o">=</span><span class="n">ts</span><span class="o">.</span><span class="n">time_support</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">nap</span><span class="o">.</span><span class="n">Ts</span><span class="p">(</span><span class="n">t</span><span class="o">=</span><span class="n">times</span><span class="p">)</span>
+
+    <span class="c1"># a lazy group reads all its spikes here: every spike is needed</span>
+    <span class="n">tsgroup</span> <span class="o">=</span> <span class="n">ts</span><span class="o">.</span><span class="n">_load_in_memory</span><span class="p">()</span>
+    <span class="n">_warn_units_with_values</span><span class="p">(</span><span class="n">tsgroup</span><span class="p">)</span>
+    <span class="n">times</span> <span class="o">=</span> <span class="n">tsgroup</span><span class="o">.</span><span class="n">_times</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span>
+        <span class="o">-</span><span class="n">max_jitter</span><span class="p">,</span> <span class="n">max_jitter</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">tsgroup</span><span class="o">.</span><span class="n">_times</span><span class="p">)</span>
+    <span class="p">)</span>
+    <span class="n">times</span><span class="p">,</span> <span class="n">clusters</span> <span class="o">=</span> <span class="n">_sort_merged</span><span class="p">(</span><span class="n">times</span><span class="p">,</span> <span class="n">tsgroup</span><span class="o">.</span><span class="n">_clusters</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">keep_tsupport</span><span class="p">:</span>
+        <span class="c1"># from_sorted_arrays computes a support from the spans of the units,</span>
+        <span class="c1"># which fails if no unit has two spikes: build on the input support</span>
+        <span class="n">time_support</span> <span class="o">=</span> <span class="n">tsgroup</span><span class="o">.</span><span class="n">time_support</span>
+        <span class="n">times</span><span class="p">,</span> <span class="n">clusters</span> <span class="o">=</span> <span class="n">_restrict_arrays</span><span class="p">(</span>
+            <span class="n">times</span><span class="p">,</span> <span class="n">time_support</span><span class="o">.</span><span class="n">start</span><span class="p">,</span> <span class="n">time_support</span><span class="o">.</span><span class="n">end</span><span class="p">,</span> <span class="n">clusters</span>
+        <span class="p">)</span>
+        <span class="k">return</span> <span class="n">nap</span><span class="o">.</span><span class="n">TsGroup</span><span class="o">.</span><span class="n">_from_arrays</span><span class="p">(</span>
+            <span class="n">times</span><span class="p">,</span>
+            <span class="n">clusters</span><span class="p">,</span>
+            <span class="kc">None</span><span class="p">,</span>
+            <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">tsgroup</span><span class="o">.</span><span class="n">index</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">),</span>
+            <span class="n">tsgroup</span><span class="o">.</span><span class="n">index</span><span class="p">,</span>
+            <span class="n">time_support</span><span class="p">,</span>
+        <span class="p">)</span>
+    <span class="k">return</span> <span class="n">nap</span><span class="o">.</span><span class="n">TsGroup</span><span class="o">.</span><span class="n">from_sorted_arrays</span><span class="p">(</span><span class="n">times</span><span class="p">,</span> <span class="n">clusters</span><span class="p">,</span> <span class="n">keys</span><span class="o">=</span><span class="n">tsgroup</span><span class="o">.</span><span class="n">index</span><span class="p">)</span></div>
+
+
+
+<span class="c1"># Random resample</span>
+
+
+<div class="viewcode-block" id="resample_timestamps">
+<a class="viewcode-back" href="../../../generated/pynapple.process.randomize.html#pynapple.process.randomize.resample_timestamps">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">resample_timestamps</span><span class="p">(</span>
+    <span class="n">ts</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">nap</span><span class="o">.</span><span class="n">Ts</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">TsGroup</span><span class="p">],</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Union</span><span class="p">[</span><span class="n">nap</span><span class="o">.</span><span class="n">Ts</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">TsGroup</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Replace each timestamp by a random time in the time support.</span>
+
+<span class="sd">    The random times come from a uniform distribution over all the epochs of</span>
+<span class="sd">    the time support. An epoch gets a number of times that is proportional to</span>
+<span class="sd">    its length, on average. The gaps between the epochs get no time. The</span>
+<span class="sd">    output has the same number of timestamps as ``ts``.</span>
+
+<span class="sd">    The random numbers come from the global numpy generator. To get the same</span>
+<span class="sd">    result again, call ``np.random.seed`` before the function.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    ts : Ts or TsGroup</span>
+<span class="sd">        The timestamps to replace. For a TsGroup, each unit keeps its number</span>
+<span class="sd">        of timestamps, and all the units use the time support of the group.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    Ts or TsGroup</span>
+<span class="sd">        The new timestamps, on the time support of ``ts``. A TsGroup output has</span>
+<span class="sd">        the same keys as ``ts``, and no metadata other than ``rate``.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    TypeError</span>
+<span class="sd">        If ``ts`` is not a Ts or a TsGroup.</span>
+
+<span class="sd">    Warns</span>
+<span class="sd">    -----</span>
+<span class="sd">    UserWarning</span>
+<span class="sd">        For each unit of a TsGroup that is a Tsd, a TsdFrame or a TsdTensor</span>
+<span class="sd">        and not a Ts. The function replaces its timestamps and does not keep</span>
+<span class="sd">        its values.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    &gt;&gt;&gt; import numpy as np</span>
+<span class="sd">    &gt;&gt;&gt; import pynapple as nap</span>
+<span class="sd">    &gt;&gt;&gt; epochs = nap.IntervalSet(start=[0, 20], end=[10, 30])</span>
+<span class="sd">    &gt;&gt;&gt; ts = nap.Ts([1.0, 2.0, 3.0, 25.0], time_support=epochs)</span>
+<span class="sd">    &gt;&gt;&gt; np.random.seed(0)</span>
+<span class="sd">    &gt;&gt;&gt; resampled = nap.resample_timestamps(ts)</span>
+<span class="sd">    &gt;&gt;&gt; len(resampled)</span>
+<span class="sd">    4</span>
+<span class="sd">    &gt;&gt;&gt; bool(np.all(resampled.restrict(epochs).t == resampled.t))</span>
+<span class="sd">    True</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">ts</span><span class="p">,</span> <span class="p">(</span><span class="n">nap</span><span class="o">.</span><span class="n">Ts</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">TsGroup</span><span class="p">)):</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">&quot;Invalid input type, should be Ts or TsGroup&quot;</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">ts</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">TsGroup</span><span class="p">):</span>
+        <span class="c1"># a lazy group reads all its spikes here: every spike is needed</span>
+        <span class="n">ts</span> <span class="o">=</span> <span class="n">ts</span><span class="o">.</span><span class="n">_load_in_memory</span><span class="p">()</span>
+        <span class="n">_warn_units_with_values</span><span class="p">(</span><span class="n">ts</span><span class="p">)</span>
+        <span class="n">n_times</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">ts</span><span class="o">.</span><span class="n">_times</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">n_times</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">ts</span><span class="p">)</span>
+
+    <span class="c1"># Draw a position on the epochs put end to end, then find the epoch of</span>
+    <span class="c1"># each position and its time in that epoch</span>
+    <span class="n">time_support</span> <span class="o">=</span> <span class="n">ts</span><span class="o">.</span><span class="n">time_support</span>
+    <span class="n">starts</span><span class="p">,</span> <span class="n">ends</span> <span class="o">=</span> <span class="n">time_support</span><span class="o">.</span><span class="n">start</span><span class="p">,</span> <span class="n">time_support</span><span class="o">.</span><span class="n">end</span>
+    <span class="n">cumulative_lengths</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([[</span><span class="mf">0.0</span><span class="p">],</span> <span class="n">np</span><span class="o">.</span><span class="n">cumsum</span><span class="p">(</span><span class="n">ends</span> <span class="o">-</span> <span class="n">starts</span><span class="p">)])</span>
+    <span class="n">positions</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">cumulative_lengths</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">n_times</span><span class="p">)</span>
+    <span class="n">epochs</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">searchsorted</span><span class="p">(</span><span class="n">cumulative_lengths</span><span class="p">,</span> <span class="n">positions</span><span class="p">,</span> <span class="n">side</span><span class="o">=</span><span class="s2">&quot;right&quot;</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span>
+    <span class="n">epochs</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">minimum</span><span class="p">(</span><span class="n">epochs</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">starts</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="c1"># rounding can move a time past the end of its epoch by the smallest</span>
+    <span class="c1"># step between two floats</span>
+    <span class="n">times</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">minimum</span><span class="p">(</span>
+        <span class="n">starts</span><span class="p">[</span><span class="n">epochs</span><span class="p">]</span> <span class="o">+</span> <span class="p">(</span><span class="n">positions</span> <span class="o">-</span> <span class="n">cumulative_lengths</span><span class="p">[</span><span class="n">epochs</span><span class="p">]),</span> <span class="n">ends</span><span class="p">[</span><span class="n">epochs</span><span class="p">]</span>
+    <span class="p">)</span>
+
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">ts</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">Ts</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">nap</span><span class="o">.</span><span class="n">Ts</span><span class="p">(</span><span class="n">t</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">sort</span><span class="p">(</span><span class="n">times</span><span class="p">),</span> <span class="n">time_support</span><span class="o">=</span><span class="n">time_support</span><span class="p">)</span>
+
+    <span class="c1"># each draw replaces one spike, so each unit keeps its number of spikes</span>
+    <span class="n">times</span><span class="p">,</span> <span class="n">clusters</span> <span class="o">=</span> <span class="n">_sort_merged</span><span class="p">(</span><span class="n">times</span><span class="p">,</span> <span class="n">ts</span><span class="o">.</span><span class="n">_clusters</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">nap</span><span class="o">.</span><span class="n">TsGroup</span><span class="o">.</span><span class="n">_from_arrays</span><span class="p">(</span>
+        <span class="n">times</span><span class="p">,</span>
+        <span class="n">clusters</span><span class="p">,</span>
+        <span class="kc">None</span><span class="p">,</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">ts</span><span class="o">.</span><span class="n">index</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">),</span>
+        <span class="n">ts</span><span class="o">.</span><span class="n">index</span><span class="p">,</span>
+        <span class="n">time_support</span><span class="p">,</span>
+    <span class="p">)</span></div>
+
+</pre></div>
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
+
+<footer class="footer" style="border-top: 1px solid #ccc; padding-top: 10px">
+  <div class="container">
+    <div id="credits" style="width: 50%; float: left">
+      <p>
+      &#169; Copyright 2021-2026, <a href="https://www.simonsfoundation.org/people/guillaume-viejo/">pynapple authors</a>.<br/>
+      Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> and the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/">PyData Theme</a>.<br/>
+      </p>
+    </div>
+    <div id="version" style="color: #999; float: right; margin: 15px">v0.11.4</div>
+    </div>
+  </div>
+</footer>
+  </body>
+</html>

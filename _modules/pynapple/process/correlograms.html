@@ -1,0 +1,1703 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../../" data-theme="light">
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>pynapple.process.correlograms &#8212; pynapple 0.11.4.post1.dev174 documentation</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "light";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "light";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/sphinx_contributors.css?v=fe9086e2" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/plot_directive.css" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/sphinx-design.min.css?v=6a604523" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/custom.css?v=7037ddb8" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
+
+    <script src="../../../_static/documentation_options.js?v=48c929aa"></script>
+    <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../../_static/copybutton.js?v=c57da192"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../../_static/design-tabs.js?v=fcb327ea"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = '_modules/pynapple/process/correlograms';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="icon" href="../../../_static/Pynapple_final_icon.png"/>
+    <link rel="author" title="About these documents" href="../../../about.html" />
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="0.11.4" />
+  
+    
+    <script src="../../../_static/searchtools.js"></script>
+    <script src="../../../_static/language_data.js"></script>
+    <script src="../../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="light">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../../index.html">
+  
+  
+  
+  
+  
+    
+    
+    
+    <img src="../../../_static/Pynapple_final_logo.png" class="logo__image only-light" alt="pynapple 0.11.4.post1.dev174 documentation - Home"/>
+    <img src="../../../_static/Pynapple_final_logo.png" class="logo__image only-dark pst-js-only" alt="pynapple 0.11.4.post1.dev174 documentation - Home"/>
+  
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../installing.html">
+    Installing
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../user_guide.html">
+    User guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../learning_material.html">
+    Learning material
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../api.html">
+    API
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../external.html">
+    External projects
+  </a>
+</li>
+
+            <li class="nav-item dropdown">
+                <button class="btn dropdown-toggle nav-item" type="button"
+                data-bs-toggle="dropdown" aria-expanded="false"
+                aria-controls="pst-nav-more-links">
+                    More
+                </button>
+                <ul id="pst-nav-more-links" class="dropdown-menu">
+                    
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../about.html">
+    About us
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../releases.html">
+    Releases
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../pynajax.html">
+    GPU acceleration
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../citing.html">
+    Citing
+  </a>
+</li>
+
+                </ul>
+            </li>
+            
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+        <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/pynapple-org/pynapple" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fab fa-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://twitter.com/thepynapple" title="Twitter" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fab fa-twitter fa-lg" aria-hidden="true"></i><span class="visually-hidden">Twitter</span></a>
+        </li>
+</ul></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+        
+      
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../installing.html">
+    Installing
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../user_guide.html">
+    User guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../learning_material.html">
+    Learning material
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../api.html">
+    API
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../external.html">
+    External projects
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../about.html">
+    About us
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../releases.html">
+    Releases
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../pynajax.html">
+    GPU acceleration
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../citing.html">
+    Citing
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+          <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/pynapple-org/pynapple" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fab fa-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://twitter.com/thepynapple" title="Twitter" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fab fa-twitter fa-lg" aria-hidden="true"></i><span class="visually-hidden">Twitter</span></a>
+        </li>
+</ul></div>
+        
+      </div>
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+<form class="bd-search d-flex align-items-center"
+      action="../../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../../../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-house"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../../index.html" class="nav-link">Module code</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">pynapple.process.correlograms</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <h1>Source code for pynapple.process.correlograms</h1><div class="highlight"><pre>
+<span></span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">Functions to compute lagged correlations of continuous and timestamps data (correlograms).</span>
+<span class="sd">&quot;&quot;&quot;</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">inspect</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">functools</span><span class="w"> </span><span class="kn">import</span> <span class="n">wraps</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">itertools</span><span class="w"> </span><span class="kn">import</span> <span class="n">combinations</span><span class="p">,</span> <span class="n">product</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">math</span><span class="w"> </span><span class="kn">import</span> <span class="n">frexp</span><span class="p">,</span> <span class="n">ldexp</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">numbers</span><span class="w"> </span><span class="kn">import</span> <span class="n">Number</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Optional</span><span class="p">,</span> <span class="n">Union</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy.typing</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">npt</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">numba</span><span class="w"> </span><span class="kn">import</span> <span class="n">jit</span><span class="p">,</span> <span class="n">prange</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">..</span><span class="w"> </span><span class="kn">import</span> <span class="n">core</span> <span class="k">as</span> <span class="n">nap</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_validate_correlograms_inputs</span><span class="p">(</span><span class="n">func</span><span class="p">:</span> <span class="n">Callable</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Callable</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Decorator to validate input types for correlogram functions.</span>
+
+<span class="sd">    Validates TsGroup and TsdFrame inputs (homogeneous pairs for crosscorrelogram),</span>
+<span class="sd">    and checks types for binsize, windowsize, ep, norm, time_units, and event parameters.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    func : Callable</span>
+<span class="sd">        The function to wrap with input validation.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    Callable</span>
+<span class="sd">        The wrapped function with input validation.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    TypeError</span>
+<span class="sd">        If any parameter has an invalid type.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="n">sig</span> <span class="o">=</span> <span class="n">inspect</span><span class="o">.</span><span class="n">signature</span><span class="p">(</span><span class="n">func</span><span class="p">)</span>
+    <span class="n">cross</span> <span class="o">=</span> <span class="n">func</span><span class="o">.</span><span class="vm">__name__</span> <span class="o">==</span> <span class="s2">&quot;compute_crosscorrelogram&quot;</span>
+    <span class="n">accepts_continuous</span> <span class="o">=</span> <span class="n">func</span><span class="o">.</span><span class="vm">__name__</span> <span class="o">!=</span> <span class="s2">&quot;compute_eventcorrelogram&quot;</span>
+    <span class="n">group_types</span> <span class="o">=</span> <span class="p">(</span><span class="n">nap</span><span class="o">.</span><span class="n">TsGroup</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">TsdFrame</span><span class="p">)</span> <span class="k">if</span> <span class="n">accepts_continuous</span> <span class="k">else</span> <span class="p">(</span><span class="n">nap</span><span class="o">.</span><span class="n">TsGroup</span><span class="p">,)</span>
+    <span class="n">message</span> <span class="o">=</span> <span class="s2">&quot;Invalid type. Parameter group must be of type TsGroup&quot;</span>
+    <span class="k">if</span> <span class="n">cross</span><span class="p">:</span>
+        <span class="n">message</span> <span class="o">+=</span> <span class="s2">&quot; or a tuple/list of (TsGroup, TsGroup).&quot;</span>
+    <span class="k">if</span> <span class="n">accepts_continuous</span><span class="p">:</span>
+        <span class="n">message</span> <span class="o">+=</span> <span class="s2">&quot; Continuous inputs must be a TsdFrame&quot;</span>
+        <span class="n">message</span> <span class="o">+=</span> <span class="s2">&quot; or two TsdFrame objects.&quot;</span> <span class="k">if</span> <span class="n">cross</span> <span class="k">else</span> <span class="s2">&quot;.&quot;</span>
+
+    <span class="n">parameters_type</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s2">&quot;binsize&quot;</span><span class="p">:</span> <span class="n">Number</span><span class="p">,</span>
+        <span class="s2">&quot;windowsize&quot;</span><span class="p">:</span> <span class="n">Number</span><span class="p">,</span>
+        <span class="s2">&quot;ep&quot;</span><span class="p">:</span> <span class="n">nap</span><span class="o">.</span><span class="n">IntervalSet</span><span class="p">,</span>
+        <span class="s2">&quot;norm&quot;</span><span class="p">:</span> <span class="nb">bool</span><span class="p">,</span>
+        <span class="s2">&quot;time_units&quot;</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+        <span class="s2">&quot;reverse&quot;</span><span class="p">:</span> <span class="nb">bool</span><span class="p">,</span>
+        <span class="s2">&quot;event&quot;</span><span class="p">:</span> <span class="p">(</span><span class="n">nap</span><span class="o">.</span><span class="n">Ts</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">Tsd</span><span class="p">),</span>
+    <span class="p">}</span>
+
+    <span class="nd">@wraps</span><span class="p">(</span><span class="n">func</span><span class="p">)</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">wrapper</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+        <span class="n">kwargs</span> <span class="o">=</span> <span class="n">sig</span><span class="o">.</span><span class="n">bind_partial</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span><span class="o">.</span><span class="n">arguments</span>
+        <span class="n">group</span> <span class="o">=</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;group&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">cross</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">group</span><span class="p">,</span> <span class="p">(</span><span class="nb">tuple</span><span class="p">,</span> <span class="nb">list</span><span class="p">)):</span>
+            <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">group</span><span class="p">)</span> <span class="o">!=</span> <span class="mi">2</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">any</span><span class="p">(</span>
+                <span class="nb">all</span><span class="p">(</span><span class="nb">isinstance</span><span class="p">(</span><span class="n">g</span><span class="p">,</span> <span class="n">kind</span><span class="p">)</span> <span class="k">for</span> <span class="n">g</span> <span class="ow">in</span> <span class="n">group</span><span class="p">)</span> <span class="k">for</span> <span class="n">kind</span> <span class="ow">in</span> <span class="n">group_types</span>
+            <span class="p">):</span>
+                <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
+            <span class="n">continuous</span> <span class="o">=</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">group</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">nap</span><span class="o">.</span><span class="n">TsdFrame</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">group</span><span class="p">,</span> <span class="n">group_types</span><span class="p">):</span>
+                <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
+            <span class="n">continuous</span> <span class="o">=</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">group</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">TsdFrame</span><span class="p">)</span>
+
+        <span class="k">for</span> <span class="n">param</span><span class="p">,</span> <span class="n">param_type</span> <span class="ow">in</span> <span class="n">parameters_type</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="k">if</span> <span class="n">param</span> <span class="ow">in</span> <span class="n">kwargs</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">kwargs</span><span class="p">[</span><span class="n">param</span><span class="p">]</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="p">(</span>
+                    <span class="n">param</span> <span class="o">==</span> <span class="s2">&quot;ep&quot;</span> <span class="ow">or</span> <span class="p">(</span><span class="n">continuous</span> <span class="ow">and</span> <span class="n">param</span> <span class="o">==</span> <span class="s2">&quot;binsize&quot;</span><span class="p">)</span>
+                <span class="p">):</span>
+                    <span class="k">continue</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">kwargs</span><span class="p">[</span><span class="n">param</span><span class="p">],</span> <span class="n">param_type</span><span class="p">):</span>
+                    <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span>
+                        <span class="sa">f</span><span class="s2">&quot;Invalid type. Parameter </span><span class="si">{</span><span class="n">param</span><span class="si">}</span><span class="s2"> must be of type </span><span class="si">{</span><span class="n">param_type</span><span class="si">}</span><span class="s2">.&quot;</span>
+                    <span class="p">)</span>
+
+        <span class="k">if</span> <span class="n">continuous</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;binsize&quot;</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;binsize must be None for continuous signals.&quot;</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;norm&quot;</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">True</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;norm must be True for continuous signals.&quot;</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;binsize&quot;</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">&quot;binsize must be a number for TsGroup inputs.&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;windowsize&quot;</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">&quot;windowsize must be a number.&quot;</span><span class="p">)</span>
+
+        <span class="c1"># Call the original function with validated inputs</span>
+        <span class="k">return</span> <span class="n">func</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">wrapper</span>
+
+
+<span class="nd">@jit</span><span class="p">(</span><span class="n">nopython</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">cache</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">parallel</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_cross_correlograms</span><span class="p">(</span>
+    <span class="n">times1</span><span class="p">,</span> <span class="n">offsets1</span><span class="p">,</span> <span class="n">times2</span><span class="p">,</span> <span class="n">offsets2</span><span class="p">,</span> <span class="n">ref</span><span class="p">,</span> <span class="n">target</span><span class="p">,</span> <span class="n">binsize</span><span class="p">,</span> <span class="n">windowsize</span><span class="p">,</span> <span class="n">precision</span>
+<span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Compute the cross-correlograms of pairs of units, with the pairs in</span>
+<span class="sd">    parallel.</span>
+
+<span class="sd">    The function uses integer times. Thus it has no floating-point error, and</span>
+<span class="sd">    a lag exactly on a bin edge always goes into the bin on its right.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    times1, times2 : numpy.ndarray</span>
+<span class="sd">        The spike times of the reference units and of the target units, in</span>
+<span class="sd">        integer units of the time precision (nanoseconds by default). The</span>
+<span class="sd">        spikes of unit ``u`` are the sorted block</span>
+<span class="sd">        ``times[offsets[u]:offsets[u + 1]]``. For pairs in one group, give the</span>
+<span class="sd">        same arrays twice.</span>
+<span class="sd">    offsets1, offsets2 : numpy.ndarray</span>
+<span class="sd">        The start of the block of each unit, and the end of the last block.</span>
+<span class="sd">    ref, target : numpy.ndarray</span>
+<span class="sd">        The position of the reference unit and of the target unit of each</span>
+<span class="sd">        pair.</span>
+<span class="sd">    binsize, windowsize : float</span>
+<span class="sd">        The bin size and the window size, in seconds.</span>
+<span class="sd">    precision : float</span>
+<span class="sd">        The number of time units in one second</span>
+<span class="sd">        (``10**nap_config.time_index_precision``).</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    numpy.ndarray</span>
+<span class="sd">        ``(n_pairs, n_bins)``. The rate of the target unit around the spikes</span>
+<span class="sd">        of the reference unit, in Hz. For each spike at ``t`` of the reference</span>
+<span class="sd">        unit, bin ``j`` counts the target spikes in</span>
+<span class="sd">        ``[t - w + j * binsize, t - w + (j + 1) * binsize)``, with</span>
+<span class="sd">        ``w = n_bins * binsize / 2``. The bin size is ``binsize`` rounded to</span>
+<span class="sd">        the time precision.</span>
+<span class="sd">    numpy.ndarray</span>
+<span class="sd">        The center of each bin, in seconds.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="c1"># The bin size in integer time units. The bins and the lags use this value.</span>
+    <span class="n">binsize_int</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">binsize</span> <span class="o">*</span> <span class="n">precision</span><span class="p">))</span>
+    <span class="c1"># An odd number of bins, so that the center bin is the lag 0. The division</span>
+    <span class="c1"># uses integers: as floats, `0.6 // 0.1` gives 5.</span>
+    <span class="n">nbins</span> <span class="o">=</span> <span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">windowsize</span> <span class="o">*</span> <span class="n">precision</span><span class="p">)))</span> <span class="o">//</span> <span class="n">binsize_int</span>
+    <span class="k">if</span> <span class="n">nbins</span> <span class="o">%</span> <span class="mi">2</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="n">nbins</span> <span class="o">=</span> <span class="n">nbins</span> <span class="o">+</span> <span class="mi">1</span>
+
+    <span class="c1"># The center of each bin. The division of two exact integers gives the</span>
+    <span class="c1"># nearest float, so the lags have no floating-point error.</span>
+    <span class="n">lags</span> <span class="o">=</span> <span class="p">((</span><span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">nbins</span><span class="p">)</span> <span class="o">-</span> <span class="n">nbins</span> <span class="o">//</span> <span class="mi">2</span><span class="p">)</span> <span class="o">*</span> <span class="n">binsize_int</span><span class="p">)</span> <span class="o">/</span> <span class="n">precision</span>
+
+    <span class="c1"># The lags are doubled, so that the half-window width / 2 needs no</span>
+    <span class="c1"># rounding.</span>
+    <span class="n">width</span> <span class="o">=</span> <span class="n">nbins</span> <span class="o">*</span> <span class="n">binsize_int</span>
+    <span class="n">bin_width</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">binsize_int</span>
+
+    <span class="n">n_pairs</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">ref</span><span class="p">)</span>
+    <span class="n">rates</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">n_pairs</span><span class="p">,</span> <span class="n">nbins</span><span class="p">))</span>
+    <span class="c1"># Each pair writes only its own row: the pairs can run in parallel.</span>
+    <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">prange</span><span class="p">(</span><span class="n">n_pairs</span><span class="p">):</span>
+        <span class="c1"># the block of the reference unit and the block of the target unit</span>
+        <span class="n">start1</span><span class="p">,</span> <span class="n">stop1</span> <span class="o">=</span> <span class="n">offsets1</span><span class="p">[</span><span class="n">ref</span><span class="p">[</span><span class="n">p</span><span class="p">]],</span> <span class="n">offsets1</span><span class="p">[</span><span class="n">ref</span><span class="p">[</span><span class="n">p</span><span class="p">]</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span>
+        <span class="n">start2</span><span class="p">,</span> <span class="n">stop2</span> <span class="o">=</span> <span class="n">offsets2</span><span class="p">[</span><span class="n">target</span><span class="p">[</span><span class="n">p</span><span class="p">]],</span> <span class="n">offsets2</span><span class="p">[</span><span class="n">target</span><span class="p">[</span><span class="n">p</span><span class="p">]</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span>
+        <span class="c1"># the target spikes in [t - w, t + w) are times2[lo:hi].</span>
+        <span class="c1"># t increases, so lo and hi only move forward.</span>
+        <span class="n">lo</span> <span class="o">=</span> <span class="n">start2</span>
+        <span class="n">hi</span> <span class="o">=</span> <span class="n">start2</span>
+        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">start1</span><span class="p">,</span> <span class="n">stop1</span><span class="p">):</span>
+            <span class="c1"># the reference spike time, doubled</span>
+            <span class="n">t_ref</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">times1</span><span class="p">[</span><span class="n">i</span><span class="p">]</span>
+            <span class="c1"># move lo past the target spikes before t - w</span>
+            <span class="k">while</span> <span class="n">lo</span> <span class="o">&lt;</span> <span class="n">stop2</span> <span class="ow">and</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">times2</span><span class="p">[</span><span class="n">lo</span><span class="p">]</span> <span class="o">&lt;</span> <span class="n">t_ref</span> <span class="o">-</span> <span class="n">width</span><span class="p">:</span>
+                <span class="n">lo</span> <span class="o">+=</span> <span class="mi">1</span>
+            <span class="k">if</span> <span class="n">hi</span> <span class="o">&lt;</span> <span class="n">lo</span><span class="p">:</span>
+                <span class="n">hi</span> <span class="o">=</span> <span class="n">lo</span>
+            <span class="c1"># move hi past the target spikes before t + w</span>
+            <span class="k">while</span> <span class="n">hi</span> <span class="o">&lt;</span> <span class="n">stop2</span> <span class="ow">and</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">times2</span><span class="p">[</span><span class="n">hi</span><span class="p">]</span> <span class="o">&lt;</span> <span class="n">t_ref</span> <span class="o">+</span> <span class="n">width</span><span class="p">:</span>
+                <span class="n">hi</span> <span class="o">+=</span> <span class="mi">1</span>
+            <span class="c1"># add each target spike in the window to the bin of its lag</span>
+            <span class="c1"># Faster than in vectorized form</span>
+            <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">lo</span><span class="p">,</span> <span class="n">hi</span><span class="p">):</span>
+                <span class="c1"># the lag of the target spike, doubled, in [-width, width)</span>
+                <span class="n">lag</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">times2</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">-</span> <span class="n">t_ref</span>
+                <span class="c1"># shift the lag to [0, 2 * width)</span>
+                <span class="n">shifted</span> <span class="o">=</span> <span class="n">lag</span> <span class="o">+</span> <span class="n">width</span>
+                <span class="c1"># the bin of the lag, from 0 to nbins - 1</span>
+                <span class="n">b</span> <span class="o">=</span> <span class="n">shifted</span> <span class="o">//</span> <span class="n">bin_width</span>
+                <span class="n">rates</span><span class="p">[</span><span class="n">p</span><span class="p">,</span> <span class="n">b</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
+        <span class="c1"># change the counts to a rate in Hz per reference spike</span>
+        <span class="n">rates</span><span class="p">[</span><span class="n">p</span><span class="p">]</span> <span class="o">/=</span> <span class="p">(</span><span class="n">stop1</span> <span class="o">-</span> <span class="n">start1</span><span class="p">)</span> <span class="o">*</span> <span class="n">binsize_int</span> <span class="o">/</span> <span class="n">precision</span>
+    <span class="k">return</span> <span class="n">rates</span><span class="p">,</span> <span class="n">lags</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_bin_parameters</span><span class="p">(</span><span class="n">binsize</span><span class="p">,</span> <span class="n">windowsize</span><span class="p">,</span> <span class="n">time_units</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Convert the bin size and the window size to seconds and check the bin size.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    binsize : float</span>
+<span class="sd">        The bin size, in time_units.</span>
+<span class="sd">    windowsize : float</span>
+<span class="sd">        The window size, in time_units.</span>
+<span class="sd">    time_units : str</span>
+<span class="sd">        The time units of binsize and windowsize (&#39;s&#39;, &#39;ms&#39; or &#39;us&#39;).</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    binsize : float</span>
+<span class="sd">        The bin size in seconds.</span>
+<span class="sd">    windowsize : float</span>
+<span class="sd">        The window size in seconds.</span>
+<span class="sd">    precision : float</span>
+<span class="sd">        The number of time units in one second (10**time_index_precision).</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If binsize is smaller than the time precision of pynapple.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">binsize</span><span class="p">,</span> <span class="n">windowsize</span> <span class="o">=</span> <span class="n">nap</span><span class="o">.</span><span class="n">TsIndex</span><span class="o">.</span><span class="n">format_timestamps</span><span class="p">(</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">binsize</span><span class="p">,</span> <span class="n">windowsize</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">),</span> <span class="n">time_units</span>
+    <span class="p">)</span>
+
+    <span class="n">digits</span> <span class="o">=</span> <span class="n">nap</span><span class="o">.</span><span class="n">nap_config</span><span class="o">.</span><span class="n">time_index_precision</span>
+    <span class="n">precision</span> <span class="o">=</span> <span class="mf">10.0</span><span class="o">**</span><span class="n">digits</span>
+    <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">binsize</span> <span class="o">*</span> <span class="n">precision</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">&quot;binsize must be at least 1e-</span><span class="si">{</span><span class="n">digits</span><span class="si">}</span><span class="s2"> s, the time precision of &quot;</span>
+            <span class="sa">f</span><span class="s2">&quot;pynapple (nap_config.time_index_precision = </span><span class="si">{</span><span class="n">digits</span><span class="si">}</span><span class="s2">).&quot;</span>
+        <span class="p">)</span>
+    <span class="k">return</span> <span class="n">binsize</span><span class="p">,</span> <span class="n">windowsize</span><span class="p">,</span> <span class="n">precision</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_integer_concatenated_times</span><span class="p">(</span><span class="n">group</span><span class="p">,</span> <span class="n">precision</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Return the spike times of a TsGroup as a concatenated array of integers.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    group : TsGroup</span>
+<span class="sd">        The group, loaded in memory.</span>
+<span class="sd">    precision : float</span>
+<span class="sd">        The number of time units in one second (10**time_index_precision).</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    times : numpy.ndarray</span>
+<span class="sd">        The spike times in integer time units, one sorted block per unit.</span>
+<span class="sd">    offsets : numpy.ndarray</span>
+<span class="sd">        The block of unit u is times[offsets[u]:offsets[u + 1]].</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">order</span><span class="p">,</span> <span class="n">offsets</span> <span class="o">=</span> <span class="n">group</span><span class="o">.</span><span class="n">_concatenated_index</span>
+    <span class="n">times</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">group</span><span class="o">.</span><span class="n">_times</span><span class="p">[</span><span class="n">order</span><span class="p">]</span> <span class="o">*</span> <span class="n">precision</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">times</span><span class="p">,</span> <span class="n">offsets</span>
+
+
+<span class="nd">@jit</span><span class="p">(</span><span class="n">nopython</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">cache</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_lagged_correlation_scales</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">counts</span><span class="p">,</span> <span class="n">max_lag</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Power-of-two scales for overlaps at lags from -max_lag to max_lag.&quot;&quot;&quot;</span>
+    <span class="n">scales</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="mi">2</span> <span class="o">*</span> <span class="n">max_lag</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">data</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]))</span>
+    <span class="k">if</span> <span class="n">max_lag</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="c1"># All restricted samples contribute; no prefix/suffix bookkeeping is needed.</span>
+        <span class="n">maximums</span> <span class="o">=</span> <span class="n">scales</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]):</span>
+            <span class="k">for</span> <span class="n">column</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]):</span>
+                <span class="n">magnitude</span> <span class="o">=</span> <span class="nb">abs</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="n">row</span><span class="p">,</span> <span class="n">column</span><span class="p">])</span>
+                <span class="k">if</span> <span class="n">magnitude</span> <span class="o">&gt;</span> <span class="n">maximums</span><span class="p">[</span><span class="n">column</span><span class="p">]:</span>
+                    <span class="n">maximums</span><span class="p">[</span><span class="n">column</span><span class="p">]</span> <span class="o">=</span> <span class="n">magnitude</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">maximums</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+        <span class="n">start</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="k">for</span> <span class="n">count</span> <span class="ow">in</span> <span class="n">counts</span><span class="p">:</span>
+            <span class="c1"># Prefix/suffix maxima avoid a full scan per lag.</span>
+            <span class="k">for</span> <span class="n">direction</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">2</span><span class="p">):</span>
+                <span class="n">maximums</span><span class="o">.</span><span class="n">fill</span><span class="p">(</span><span class="mf">0.0</span><span class="p">)</span>
+                <span class="k">for</span> <span class="n">offset</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">count</span><span class="p">):</span>
+                    <span class="n">row</span> <span class="o">=</span> <span class="p">(</span>
+                        <span class="n">start</span> <span class="o">+</span> <span class="n">offset</span> <span class="k">if</span> <span class="n">direction</span> <span class="o">==</span> <span class="mi">0</span> <span class="k">else</span> <span class="n">start</span> <span class="o">+</span> <span class="n">count</span> <span class="o">-</span> <span class="mi">1</span> <span class="o">-</span> <span class="n">offset</span>
+                    <span class="p">)</span>
+                    <span class="n">lag</span> <span class="o">=</span> <span class="n">count</span> <span class="o">-</span> <span class="mi">1</span> <span class="o">-</span> <span class="n">offset</span>
+                    <span class="n">index</span> <span class="o">=</span> <span class="n">max_lag</span> <span class="o">-</span> <span class="n">lag</span> <span class="k">if</span> <span class="n">direction</span> <span class="o">==</span> <span class="mi">0</span> <span class="k">else</span> <span class="n">max_lag</span> <span class="o">+</span> <span class="n">lag</span>
+                    <span class="k">for</span> <span class="n">column</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]):</span>
+                        <span class="n">magnitude</span> <span class="o">=</span> <span class="nb">abs</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="n">row</span><span class="p">,</span> <span class="n">column</span><span class="p">])</span>
+                        <span class="k">if</span> <span class="n">magnitude</span> <span class="o">&gt;</span> <span class="n">maximums</span><span class="p">[</span><span class="n">column</span><span class="p">]:</span>
+                            <span class="n">maximums</span><span class="p">[</span><span class="n">column</span><span class="p">]</span> <span class="o">=</span> <span class="n">magnitude</span>
+                        <span class="k">if</span> <span class="n">lag</span> <span class="o">&lt;=</span> <span class="n">max_lag</span> <span class="ow">and</span> <span class="n">maximums</span><span class="p">[</span><span class="n">column</span><span class="p">]</span> <span class="o">&gt;</span> <span class="n">scales</span><span class="p">[</span><span class="n">index</span><span class="p">,</span> <span class="n">column</span><span class="p">]:</span>
+                            <span class="n">scales</span><span class="p">[</span><span class="n">index</span><span class="p">,</span> <span class="n">column</span><span class="p">]</span> <span class="o">=</span> <span class="n">maximums</span><span class="p">[</span><span class="n">column</span><span class="p">]</span>
+            <span class="n">start</span> <span class="o">+=</span> <span class="n">count</span>
+    <span class="k">for</span> <span class="n">index</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">scales</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]):</span>
+        <span class="k">for</span> <span class="n">column</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">scales</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]):</span>
+            <span class="n">scales</span><span class="p">[</span><span class="n">index</span><span class="p">,</span> <span class="n">column</span><span class="p">]</span> <span class="o">=</span> <span class="n">ldexp</span><span class="p">(</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">frexp</span><span class="p">(</span><span class="n">scales</span><span class="p">[</span><span class="n">index</span><span class="p">,</span> <span class="n">column</span><span class="p">])[</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">scales</span>
+
+
+<span class="nd">@jit</span><span class="p">(</span><span class="n">nopython</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">cache</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_lagged_crosscorrelation</span><span class="p">(</span>
+    <span class="n">data1</span><span class="p">:</span> <span class="n">npt</span><span class="o">.</span><span class="n">NDArray</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">],</span>
+    <span class="n">data2</span><span class="p">:</span> <span class="n">npt</span><span class="o">.</span><span class="n">NDArray</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">],</span>
+    <span class="n">counts</span><span class="p">:</span> <span class="n">npt</span><span class="o">.</span><span class="n">NDArray</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">],</span>
+    <span class="n">pairs1</span><span class="p">:</span> <span class="n">npt</span><span class="o">.</span><span class="n">NDArray</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">],</span>
+    <span class="n">pairs2</span><span class="p">:</span> <span class="n">npt</span><span class="o">.</span><span class="n">NDArray</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">],</span>
+    <span class="n">max_lag</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">npt</span><span class="o">.</span><span class="n">NDArray</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Compute Pearson correlations for lagged column pairs within epochs.&quot;&quot;&quot;</span>
+    <span class="n">n_lags</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">max_lag</span> <span class="o">+</span> <span class="mi">1</span>
+    <span class="n">n_pairs</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">pairs1</span><span class="p">)</span>
+    <span class="n">correlations</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">((</span><span class="n">n_lags</span><span class="p">,</span> <span class="n">n_pairs</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
+
+    <span class="c1"># Shift each stream before the online updates to preserve small variations.</span>
+    <span class="n">anchors1</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">(</span><span class="n">data1</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+    <span class="n">anchors2</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">(</span><span class="n">data2</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+    <span class="n">means1</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">(</span><span class="n">data1</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+    <span class="n">means2</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">(</span><span class="n">data2</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+    <span class="n">sums_of_squares1</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">(</span><span class="n">data1</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+    <span class="n">sums_of_squares2</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">(</span><span class="n">data2</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+    <span class="n">norms1</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">(</span><span class="n">data1</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+    <span class="n">norms2</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">(</span><span class="n">data2</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+    <span class="n">deltas1</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">(</span><span class="n">data1</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+    <span class="n">residuals2</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">(</span><span class="n">data2</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+    <span class="n">sums_of_products</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">(</span><span class="n">n_pairs</span><span class="p">)</span>
+
+    <span class="c1"># Scale before subtracting/squaring; powers of two preserve close values.</span>
+    <span class="n">all_scales1</span> <span class="o">=</span> <span class="n">_lagged_correlation_scales</span><span class="p">(</span><span class="n">data1</span><span class="p">,</span> <span class="n">counts</span><span class="p">,</span> <span class="n">max_lag</span><span class="p">)</span>
+    <span class="n">all_scales2</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">all_scales1</span>
+        <span class="k">if</span> <span class="n">data1</span> <span class="ow">is</span> <span class="n">data2</span>
+        <span class="k">else</span> <span class="n">_lagged_correlation_scales</span><span class="p">(</span><span class="n">data2</span><span class="p">,</span> <span class="n">counts</span><span class="p">,</span> <span class="n">max_lag</span><span class="p">)</span>
+    <span class="p">)</span>
+    <span class="k">for</span> <span class="n">lag_index</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n_lags</span><span class="p">):</span>
+        <span class="n">lag</span> <span class="o">=</span> <span class="n">lag_index</span> <span class="o">-</span> <span class="n">max_lag</span>
+        <span class="n">shift1</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="o">-</span><span class="n">lag</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+        <span class="n">shift2</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">lag</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+        <span class="n">scales1</span> <span class="o">=</span> <span class="n">all_scales1</span><span class="p">[</span><span class="n">n_lags</span> <span class="o">-</span> <span class="mi">1</span> <span class="o">-</span> <span class="n">lag_index</span><span class="p">]</span>
+        <span class="n">scales2</span> <span class="o">=</span> <span class="n">all_scales2</span><span class="p">[</span><span class="n">lag_index</span><span class="p">]</span>
+        <span class="n">means1</span><span class="o">.</span><span class="n">fill</span><span class="p">(</span><span class="mf">0.0</span><span class="p">)</span>
+        <span class="n">means2</span><span class="o">.</span><span class="n">fill</span><span class="p">(</span><span class="mf">0.0</span><span class="p">)</span>
+        <span class="n">sums_of_squares1</span><span class="o">.</span><span class="n">fill</span><span class="p">(</span><span class="mf">0.0</span><span class="p">)</span>
+        <span class="n">sums_of_squares2</span><span class="o">.</span><span class="n">fill</span><span class="p">(</span><span class="mf">0.0</span><span class="p">)</span>
+        <span class="n">sums_of_products</span><span class="o">.</span><span class="n">fill</span><span class="p">(</span><span class="mf">0.0</span><span class="p">)</span>
+        <span class="n">n_observations</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="n">epoch_start</span> <span class="o">=</span> <span class="mi">0</span>
+
+        <span class="k">for</span> <span class="n">count</span> <span class="ow">in</span> <span class="n">counts</span><span class="p">:</span>
+            <span class="n">start1</span> <span class="o">=</span> <span class="n">epoch_start</span> <span class="o">+</span> <span class="n">shift1</span>
+            <span class="n">start2</span> <span class="o">=</span> <span class="n">epoch_start</span> <span class="o">+</span> <span class="n">shift2</span>
+            <span class="k">for</span> <span class="n">sample</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">count</span> <span class="o">-</span> <span class="nb">abs</span><span class="p">(</span><span class="n">lag</span><span class="p">)):</span>
+                <span class="k">if</span> <span class="n">n_observations</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+                    <span class="n">anchors1</span><span class="p">[:]</span> <span class="o">=</span> <span class="n">data1</span><span class="p">[</span><span class="n">start1</span> <span class="o">+</span> <span class="n">sample</span><span class="p">]</span> <span class="o">/</span> <span class="n">scales1</span>
+                    <span class="n">anchors2</span><span class="p">[:]</span> <span class="o">=</span> <span class="n">data2</span><span class="p">[</span><span class="n">start2</span> <span class="o">+</span> <span class="n">sample</span><span class="p">]</span> <span class="o">/</span> <span class="n">scales2</span>
+                <span class="n">n_observations</span> <span class="o">+=</span> <span class="mi">1</span>
+
+                <span class="k">for</span> <span class="n">column</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">data1</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]):</span>
+                    <span class="n">value</span> <span class="o">=</span> <span class="p">(</span>
+                        <span class="n">data1</span><span class="p">[</span><span class="n">start1</span> <span class="o">+</span> <span class="n">sample</span><span class="p">,</span> <span class="n">column</span><span class="p">]</span> <span class="o">/</span> <span class="n">scales1</span><span class="p">[</span><span class="n">column</span><span class="p">]</span>
+                        <span class="o">-</span> <span class="n">anchors1</span><span class="p">[</span><span class="n">column</span><span class="p">]</span>
+                    <span class="p">)</span>
+                    <span class="n">delta</span> <span class="o">=</span> <span class="n">value</span> <span class="o">-</span> <span class="n">means1</span><span class="p">[</span><span class="n">column</span><span class="p">]</span>
+                    <span class="n">means1</span><span class="p">[</span><span class="n">column</span><span class="p">]</span> <span class="o">+=</span> <span class="n">delta</span> <span class="o">/</span> <span class="n">n_observations</span>
+                    <span class="n">sums_of_squares1</span><span class="p">[</span><span class="n">column</span><span class="p">]</span> <span class="o">+=</span> <span class="n">delta</span> <span class="o">*</span> <span class="p">(</span><span class="n">value</span> <span class="o">-</span> <span class="n">means1</span><span class="p">[</span><span class="n">column</span><span class="p">])</span>
+                    <span class="n">deltas1</span><span class="p">[</span><span class="n">column</span><span class="p">]</span> <span class="o">=</span> <span class="n">delta</span>
+
+                <span class="k">for</span> <span class="n">column</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">data2</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]):</span>
+                    <span class="n">value</span> <span class="o">=</span> <span class="p">(</span>
+                        <span class="n">data2</span><span class="p">[</span><span class="n">start2</span> <span class="o">+</span> <span class="n">sample</span><span class="p">,</span> <span class="n">column</span><span class="p">]</span> <span class="o">/</span> <span class="n">scales2</span><span class="p">[</span><span class="n">column</span><span class="p">]</span>
+                        <span class="o">-</span> <span class="n">anchors2</span><span class="p">[</span><span class="n">column</span><span class="p">]</span>
+                    <span class="p">)</span>
+                    <span class="n">delta</span> <span class="o">=</span> <span class="n">value</span> <span class="o">-</span> <span class="n">means2</span><span class="p">[</span><span class="n">column</span><span class="p">]</span>
+                    <span class="n">means2</span><span class="p">[</span><span class="n">column</span><span class="p">]</span> <span class="o">+=</span> <span class="n">delta</span> <span class="o">/</span> <span class="n">n_observations</span>
+                    <span class="n">residual</span> <span class="o">=</span> <span class="n">value</span> <span class="o">-</span> <span class="n">means2</span><span class="p">[</span><span class="n">column</span><span class="p">]</span>
+                    <span class="n">sums_of_squares2</span><span class="p">[</span><span class="n">column</span><span class="p">]</span> <span class="o">+=</span> <span class="n">delta</span> <span class="o">*</span> <span class="n">residual</span>
+                    <span class="n">residuals2</span><span class="p">[</span><span class="n">column</span><span class="p">]</span> <span class="o">=</span> <span class="n">residual</span>
+
+                <span class="k">for</span> <span class="n">pair</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n_pairs</span><span class="p">):</span>
+                    <span class="n">sums_of_products</span><span class="p">[</span><span class="n">pair</span><span class="p">]</span> <span class="o">+=</span> <span class="p">(</span>
+                        <span class="n">deltas1</span><span class="p">[</span><span class="n">pairs1</span><span class="p">[</span><span class="n">pair</span><span class="p">]]</span> <span class="o">*</span> <span class="n">residuals2</span><span class="p">[</span><span class="n">pairs2</span><span class="p">[</span><span class="n">pair</span><span class="p">]]</span>
+                    <span class="p">)</span>
+
+            <span class="n">epoch_start</span> <span class="o">+=</span> <span class="n">count</span>
+
+        <span class="k">if</span> <span class="n">n_observations</span> <span class="o">&lt;</span> <span class="mi">2</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">sums_of_squares1</span><span class="p">,</span> <span class="n">norms1</span><span class="p">)</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">sums_of_squares2</span><span class="p">,</span> <span class="n">norms2</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">pair</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n_pairs</span><span class="p">):</span>
+            <span class="n">norm1</span> <span class="o">=</span> <span class="n">norms1</span><span class="p">[</span><span class="n">pairs1</span><span class="p">[</span><span class="n">pair</span><span class="p">]]</span>
+            <span class="n">norm2</span> <span class="o">=</span> <span class="n">norms2</span><span class="p">[</span><span class="n">pairs2</span><span class="p">[</span><span class="n">pair</span><span class="p">]]</span>
+            <span class="k">if</span> <span class="n">norm1</span> <span class="o">&gt;</span> <span class="mf">0.0</span> <span class="ow">and</span> <span class="n">norm2</span> <span class="o">&gt;</span> <span class="mf">0.0</span><span class="p">:</span>
+                <span class="n">correlation</span> <span class="o">=</span> <span class="p">(</span><span class="n">sums_of_products</span><span class="p">[</span><span class="n">pair</span><span class="p">]</span> <span class="o">/</span> <span class="n">norm1</span><span class="p">)</span> <span class="o">/</span> <span class="n">norm2</span>
+                <span class="n">correlations</span><span class="p">[</span><span class="n">lag_index</span><span class="p">,</span> <span class="n">pair</span><span class="p">]</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="mf">1.0</span><span class="p">,</span> <span class="nb">max</span><span class="p">(</span><span class="o">-</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">correlation</span><span class="p">))</span>
+
+    <span class="k">return</span> <span class="n">correlations</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_continuous_correlogram</span><span class="p">(</span>
+    <span class="n">data</span><span class="p">,</span> <span class="n">windowsize</span><span class="p">,</span> <span class="n">ep</span><span class="p">,</span> <span class="n">time_units</span><span class="p">,</span> <span class="n">auto</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">reverse</span><span class="o">=</span><span class="kc">False</span>
+<span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Compute epoch-bounded Pearson correlations for the requested column pairs.&quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="p">(</span><span class="nb">tuple</span><span class="p">,</span> <span class="nb">list</span><span class="p">)):</span>
+        <span class="n">data1</span><span class="p">,</span> <span class="n">data2</span> <span class="o">=</span> <span class="n">data</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">array_equal</span><span class="p">(</span><span class="n">data1</span><span class="o">.</span><span class="n">index</span><span class="o">.</span><span class="n">values</span><span class="p">,</span> <span class="n">data2</span><span class="o">.</span><span class="n">index</span><span class="o">.</span><span class="n">values</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;The two TsdFrame objects must have identical timestamps.&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">data1</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">==</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">data2</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Each TsdFrame must contain at least one column.&quot;</span><span class="p">)</span>
+        <span class="n">time_support</span> <span class="o">=</span> <span class="n">data1</span><span class="o">.</span><span class="n">time_support</span><span class="o">.</span><span class="n">intersect</span><span class="p">(</span><span class="n">data2</span><span class="o">.</span><span class="n">time_support</span><span class="p">)</span>
+        <span class="n">pair_indices</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">product</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="n">data1</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]),</span> <span class="nb">range</span><span class="p">(</span><span class="n">data2</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">])))</span>
+        <span class="n">pair_labels</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">product</span><span class="p">(</span><span class="n">data1</span><span class="o">.</span><span class="n">columns</span><span class="p">,</span> <span class="n">data2</span><span class="o">.</span><span class="n">columns</span><span class="p">))</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">data1</span> <span class="o">=</span> <span class="n">data2</span> <span class="o">=</span> <span class="n">data</span>
+        <span class="k">if</span> <span class="n">auto</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">data</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Each TsdFrame must contain at least one column.&quot;</span><span class="p">)</span>
+            <span class="n">pair_indices</span> <span class="o">=</span> <span class="p">[(</span><span class="n">i</span><span class="p">,</span> <span class="n">i</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">])]</span>
+            <span class="n">pair_labels</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">columns</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">data</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">&lt;</span> <span class="mi">2</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;A single TsdFrame must contain at least two columns.&quot;</span><span class="p">)</span>
+            <span class="n">pair_indices</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">combinations</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]),</span> <span class="mi">2</span><span class="p">))</span>
+            <span class="n">pair_labels</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">combinations</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">columns</span><span class="p">,</span> <span class="mi">2</span><span class="p">))</span>
+            <span class="k">if</span> <span class="n">reverse</span><span class="p">:</span>
+                <span class="n">pair_indices</span> <span class="o">=</span> <span class="p">[(</span><span class="n">j</span><span class="p">,</span> <span class="n">i</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">j</span> <span class="ow">in</span> <span class="n">pair_indices</span><span class="p">]</span>
+                <span class="n">pair_labels</span> <span class="o">=</span> <span class="p">[(</span><span class="n">j</span><span class="p">,</span> <span class="n">i</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">j</span> <span class="ow">in</span> <span class="n">pair_labels</span><span class="p">]</span>
+        <span class="n">time_support</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">time_support</span>
+
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">windowsize</span><span class="p">)</span> <span class="ow">or</span> <span class="n">windowsize</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;windowsize must be finite and non-negative.&quot;</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">iscomplexobj</span><span class="p">(</span><span class="n">data1</span><span class="o">.</span><span class="n">values</span><span class="p">)</span> <span class="ow">or</span> <span class="n">np</span><span class="o">.</span><span class="n">iscomplexobj</span><span class="p">(</span><span class="n">data2</span><span class="o">.</span><span class="n">values</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">&quot;Lagged cross-correlation requires real-valued data.&quot;</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">ep</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">time_support</span> <span class="o">=</span> <span class="n">time_support</span><span class="o">.</span><span class="n">intersect</span><span class="p">(</span><span class="n">ep</span><span class="p">)</span>
+
+    <span class="n">time_differences</span> <span class="o">=</span> <span class="n">data1</span><span class="o">.</span><span class="n">time_diff</span><span class="p">(</span><span class="n">align</span><span class="o">=</span><span class="s2">&quot;start&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">values</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">time_differences</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s2">&quot;The sampling interval could not be determined.&quot;</span><span class="p">)</span>
+    <span class="n">sampling_interval</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">time_differences</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">sampling_interval</span><span class="p">)</span> <span class="ow">or</span> <span class="n">sampling_interval</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s2">&quot;The sampling interval must be finite and positive.&quot;</span><span class="p">)</span>
+    <span class="n">relative_variation</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">time_differences</span> <span class="o">-</span> <span class="n">sampling_interval</span><span class="p">)</span> <span class="o">/</span> <span class="n">sampling_interval</span>
+    <span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">relative_variation</span> <span class="o">&lt;</span> <span class="mf">1e-6</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s2">&quot;Lagged cross-correlation requires regularly sampled data.&quot;</span><span class="p">)</span>
+
+    <span class="c1"># Round only within the precision lost when subtracting timestamps.</span>
+    <span class="n">timestamp_scale</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="n">data1</span><span class="o">.</span><span class="n">index</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span> <span class="nb">abs</span><span class="p">(</span><span class="n">data1</span><span class="o">.</span><span class="n">index</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]))</span>
+    <span class="n">roundoff</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">spacing</span><span class="p">(</span><span class="n">timestamp_scale</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">ptp</span><span class="p">(</span><span class="n">time_differences</span><span class="p">))</span>
+    <span class="n">rounded_interval</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">sampling_interval</span><span class="p">,</span> <span class="mi">9</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">rounded_interval</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="nb">abs</span><span class="p">(</span><span class="n">rounded_interval</span> <span class="o">-</span> <span class="n">sampling_interval</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="n">roundoff</span><span class="p">:</span>
+        <span class="n">sampling_interval</span> <span class="o">=</span> <span class="n">rounded_interval</span>
+
+    <span class="n">window_seconds</span> <span class="o">=</span> <span class="n">nap</span><span class="o">.</span><span class="n">TsIndex</span><span class="o">.</span><span class="n">format_timestamps</span><span class="p">(</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">windowsize</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">),</span> <span class="n">time_units</span>
+    <span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="n">window_samples</span> <span class="o">=</span> <span class="n">window_seconds</span> <span class="o">/</span> <span class="n">sampling_interval</span>
+    <span class="n">nearest_lag</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">rint</span><span class="p">(</span><span class="n">window_samples</span><span class="p">)</span>
+    <span class="n">max_lag</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">floor</span><span class="p">(</span><span class="n">window_samples</span><span class="p">))</span>
+    <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">isclose</span><span class="p">(</span>
+        <span class="n">window_seconds</span><span class="p">,</span>
+        <span class="n">nearest_lag</span> <span class="o">*</span> <span class="n">sampling_interval</span><span class="p">,</span>
+        <span class="n">rtol</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+        <span class="n">atol</span><span class="o">=</span><span class="n">nearest_lag</span> <span class="o">*</span> <span class="n">roundoff</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">spacing</span><span class="p">(</span><span class="n">window_seconds</span><span class="p">),</span>
+    <span class="p">):</span>
+        <span class="n">max_lag</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">nearest_lag</span><span class="p">)</span>
+
+    <span class="n">indices</span><span class="p">,</span> <span class="n">counts</span> <span class="o">=</span> <span class="n">nap</span><span class="o">.</span><span class="n">_jitted_functions</span><span class="o">.</span><span class="n">jitrestrict_with_count</span><span class="p">(</span>
+        <span class="n">data1</span><span class="o">.</span><span class="n">index</span><span class="o">.</span><span class="n">values</span><span class="p">,</span> <span class="n">time_support</span><span class="o">.</span><span class="n">start</span><span class="p">,</span> <span class="n">time_support</span><span class="o">.</span><span class="n">end</span>
+    <span class="p">)</span>
+    <span class="n">pairs1</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">([</span><span class="n">pair</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">pair</span> <span class="ow">in</span> <span class="n">pair_indices</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span>
+    <span class="n">pairs2</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">([</span><span class="n">pair</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="k">for</span> <span class="n">pair</span> <span class="ow">in</span> <span class="n">pair_indices</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span>
+
+    <span class="n">values1</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">data1</span><span class="o">.</span><span class="n">values</span><span class="p">[</span><span class="n">indices</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
+    <span class="n">values2</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">values1</span>
+        <span class="k">if</span> <span class="n">data1</span> <span class="ow">is</span> <span class="n">data2</span>
+        <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">data2</span><span class="o">.</span><span class="n">values</span><span class="p">[</span><span class="n">indices</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
+    <span class="p">)</span>
+    <span class="n">correlations</span> <span class="o">=</span> <span class="n">_lagged_crosscorrelation</span><span class="p">(</span>
+        <span class="n">values1</span><span class="p">,</span>
+        <span class="n">values2</span><span class="p">,</span>
+        <span class="n">counts</span><span class="p">,</span>
+        <span class="n">pairs1</span><span class="p">,</span>
+        <span class="n">pairs2</span><span class="p">,</span>
+        <span class="n">max_lag</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="n">lags</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="o">-</span><span class="n">max_lag</span><span class="p">,</span> <span class="n">max_lag</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span> <span class="o">*</span> <span class="n">sampling_interval</span>
+    <span class="n">columns</span> <span class="o">=</span> <span class="n">pair_labels</span> <span class="k">if</span> <span class="n">auto</span> <span class="k">else</span> <span class="n">pd</span><span class="o">.</span><span class="n">MultiIndex</span><span class="o">.</span><span class="n">from_tuples</span><span class="p">(</span><span class="n">pair_labels</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">correlations</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="n">lags</span><span class="p">,</span> <span class="n">columns</span><span class="o">=</span><span class="n">columns</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_load_group</span><span class="p">(</span><span class="n">group</span><span class="p">,</span> <span class="n">ep</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Restrict ``group`` to ``ep``. If ``ep`` is None, give the group with its</span>
+<span class="sd">    spikes in memory.&quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">ep</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">IntervalSet</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">group</span><span class="o">.</span><span class="n">restrict</span><span class="p">(</span><span class="n">ep</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">group</span><span class="o">.</span><span class="n">_load_in_memory</span><span class="p">()</span>
+
+
+<div class="viewcode-block" id="compute_autocorrelogram">
+<a class="viewcode-back" href="../../../generated/pynapple.process.correlograms.html#pynapple.process.correlograms.compute_autocorrelogram">[docs]</a>
+<span class="nd">@_validate_correlograms_inputs</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">compute_autocorrelogram</span><span class="p">(</span>
+    <span class="n">group</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">nap</span><span class="o">.</span><span class="n">TsGroup</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">TsdFrame</span><span class="p">],</span>
+    <span class="n">binsize</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">windowsize</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">ep</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">nap</span><span class="o">.</span><span class="n">IntervalSet</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">norm</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+    <span class="n">time_units</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;s&quot;</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Compute the autocorrelogram of each unit of a group, or the lagged</span>
+<span class="sd">    autocorrelation of each column of a TsdFrame.</span>
+
+<span class="sd">    For a TsGroup, for each spike of a unit, the function counts the other</span>
+<span class="sd">    spikes of the same unit in the bins of a window around the spike. Then it</span>
+<span class="sd">    divides the counts by the number of spikes and by the bin size. The result</span>
+<span class="sd">    is a rate in Hz.</span>
+
+<span class="sd">    For a TsdFrame, the function computes the lagged Pearson correlation of</span>
+<span class="sd">    each column with itself. The input must be regularly sampled and</span>
+<span class="sd">    real-valued. ``binsize`` must be None and ``norm`` must be True.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    group : TsGroup or TsdFrame</span>
+<span class="sd">        The units, or the continuous signals.</span>
+<span class="sd">    binsize : float or None</span>
+<span class="sd">        The width of one bin, in ``time_units``. The function rounds it to the</span>
+<span class="sd">        time precision of pynapple (1 ns by default). Required for a TsGroup.</span>
+<span class="sd">        Must be None for a TsdFrame.</span>
+<span class="sd">    windowsize : float</span>
+<span class="sd">        The largest lag, in ``time_units``. The bins cover the lags from about</span>
+<span class="sd">        ``-windowsize`` to ``windowsize``.</span>
+<span class="sd">    ep : IntervalSet, optional</span>
+<span class="sd">        The epochs to use. The function restricts the group to ``ep``. If None</span>
+<span class="sd">        (default), the function uses the time support of the group.</span>
+<span class="sd">    norm : bool, optional</span>
+<span class="sd">        If True (default), divide the autocorrelogram of each unit by the mean</span>
+<span class="sd">        rate of the unit. Then the value 1 is equal to the mean rate. If False,</span>
+<span class="sd">        the values are rates in Hz. Must be True for a TsdFrame.</span>
+<span class="sd">    time_units : str, optional</span>
+<span class="sd">        The time units of ``binsize`` and ``windowsize``: ``&#39;s&#39;`` (default),</span>
+<span class="sd">        ``&#39;ms&#39;`` or ``&#39;us&#39;``.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    pandas.DataFrame</span>
+<span class="sd">        One column for each unit, with the unit labels as column names. The</span>
+<span class="sd">        index is the center of each bin (the lag), in seconds.</span>
+
+<span class="sd">        The bin at lag 0 is always 0. Without this, each spike counts itself</span>
+<span class="sd">        in this bin. Thus the bin at lag 0 also does not count the other</span>
+<span class="sd">        spikes of the unit in ``[-binsize / 2, binsize / 2)``.</span>
+
+<span class="sd">        If a unit has no spikes, its column is NaN. If the group has no units,</span>
+<span class="sd">        the DataFrame is empty.</span>
+
+<span class="sd">        For a TsdFrame, the values are Pearson coefficients. The lags are</span>
+<span class="sd">        spaced by the sampling interval of the timestamps, in seconds.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    TypeError</span>
+<span class="sd">        If ``group`` is not a TsGroup or a TsdFrame, if a parameter has an</span>
+<span class="sd">        incorrect type, or if the continuous signals are complex-valued.</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If ``binsize`` is smaller than the time precision of pynapple. For a</span>
+<span class="sd">        TsdFrame, if ``binsize`` is not None, if ``norm`` is False, or if</span>
+<span class="sd">        ``windowsize`` is negative or not finite.</span>
+<span class="sd">    RuntimeError</span>
+<span class="sd">        If a TsdFrame is not regularly sampled, or if its sampling interval</span>
+<span class="sd">        cannot be determined.</span>
+
+<span class="sd">    See Also</span>
+<span class="sd">    --------</span>
+<span class="sd">    compute_crosscorrelogram : The correlograms of pairs of units.</span>
+<span class="sd">    compute_eventcorrelogram : The correlograms of units with events.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    The number of bins is ``2 * windowsize // binsize``, plus 1 if this number</span>
+<span class="sd">    is even. Thus the number of bins is always odd, and the center bin has the</span>
+<span class="sd">    lag 0. The bin with the center ``lag`` counts the lags in</span>
+<span class="sd">    ``[lag - binsize / 2, lag + binsize / 2)``. A lag exactly on a bin edge</span>
+<span class="sd">    goes into the bin on its right.</span>
+
+<span class="sd">    The function counts with integer times, in units of the time precision of</span>
+<span class="sd">    pynapple. Thus the bins have no floating-point error.</span>
+
+<span class="sd">    For a TsdFrame, the function pools the observations of all the epochs at</span>
+<span class="sd">    each lag. It does not pair samples across epoch boundaries. NaNs propagate</span>
+<span class="sd">    only from the overlapping observations of the same column. Fewer than two</span>
+<span class="sd">    observations or a zero variance give NaN. The coefficient at lag 0 is not</span>
+<span class="sd">    set to 0.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    A unit with a spike every 100 ms, and a unit with a spike every 200 ms:</span>
+
+<span class="sd">    &gt;&gt;&gt; import numpy as np</span>
+<span class="sd">    &gt;&gt;&gt; import pynapple as nap</span>
+<span class="sd">    &gt;&gt;&gt; group = nap.TsGroup({</span>
+<span class="sd">    ...     0: nap.Ts(t=np.arange(0, 10, 0.1)),</span>
+<span class="sd">    ...     1: nap.Ts(t=np.arange(0.02, 10, 0.2)),</span>
+<span class="sd">    ... })</span>
+<span class="sd">    &gt;&gt;&gt; nap.compute_autocorrelogram(group, binsize=0.05, windowsize=0.2, norm=False)</span>
+<span class="sd">              0     1</span>
+<span class="sd">    -0.20  19.6  19.6</span>
+<span class="sd">    -0.15   0.0   0.0</span>
+<span class="sd">    -0.10  19.8   0.0</span>
+<span class="sd">    -0.05   0.0   0.0</span>
+<span class="sd">     0.00   0.0   0.0</span>
+<span class="sd">     0.05   0.0   0.0</span>
+<span class="sd">     0.10  19.8   0.0</span>
+<span class="sd">     0.15   0.0   0.0</span>
+<span class="sd">     0.20  19.6  19.6</span>
+
+<span class="sd">    The same bins, with the sizes in milliseconds:</span>
+
+<span class="sd">    &gt;&gt;&gt; autocorr = nap.compute_autocorrelogram(</span>
+<span class="sd">    ...     group, binsize=50, windowsize=200, time_units=&quot;ms&quot;</span>
+<span class="sd">    ... )</span>
+<span class="sd">    &gt;&gt;&gt; autocorr.index.values</span>
+<span class="sd">    array([-0.2 , -0.15, -0.1 , -0.05,  0.  ,  0.05,  0.1 ,  0.15,  0.2 ])</span>
+
+<span class="sd">    For continuous signals, the timestamps give the lag spacing:</span>
+
+<span class="sd">    &gt;&gt;&gt; t = np.arange(100) / 10</span>
+<span class="sd">    &gt;&gt;&gt; frame = nap.TsdFrame(t=t, d=np.column_stack((np.sin(t), np.cos(t))))</span>
+<span class="sd">    &gt;&gt;&gt; continuous_autocorr = nap.compute_autocorrelogram(frame, windowsize=0.5)</span>
+<span class="sd">    &gt;&gt;&gt; np.allclose(continuous_autocorr.loc[0], 1.0)</span>
+<span class="sd">    True</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">group</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">TsdFrame</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">_continuous_correlogram</span><span class="p">(</span><span class="n">group</span><span class="p">,</span> <span class="n">windowsize</span><span class="p">,</span> <span class="n">ep</span><span class="p">,</span> <span class="n">time_units</span><span class="p">,</span> <span class="n">auto</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+    <span class="n">binsize</span><span class="p">,</span> <span class="n">windowsize</span><span class="p">,</span> <span class="n">precision</span> <span class="o">=</span> <span class="n">_bin_parameters</span><span class="p">(</span><span class="n">binsize</span><span class="p">,</span> <span class="n">windowsize</span><span class="p">,</span> <span class="n">time_units</span><span class="p">)</span>
+
+    <span class="n">newgroup</span> <span class="o">=</span> <span class="n">_load_group</span><span class="p">(</span><span class="n">group</span><span class="p">,</span> <span class="n">ep</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">newgroup</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">()</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="s2">&quot;float&quot;</span><span class="p">)</span>
+
+    <span class="c1"># each unit is the reference and the target of its own pair</span>
+    <span class="n">times</span><span class="p">,</span> <span class="n">offsets</span> <span class="o">=</span> <span class="n">_integer_concatenated_times</span><span class="p">(</span><span class="n">newgroup</span><span class="p">,</span> <span class="n">precision</span><span class="p">)</span>
+    <span class="n">units</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">newgroup</span><span class="p">))</span>
+    <span class="n">rates</span><span class="p">,</span> <span class="n">lags</span> <span class="o">=</span> <span class="n">_cross_correlograms</span><span class="p">(</span>
+        <span class="n">times</span><span class="p">,</span> <span class="n">offsets</span><span class="p">,</span> <span class="n">times</span><span class="p">,</span> <span class="n">offsets</span><span class="p">,</span> <span class="n">units</span><span class="p">,</span> <span class="n">units</span><span class="p">,</span> <span class="n">binsize</span><span class="p">,</span> <span class="n">windowsize</span><span class="p">,</span> <span class="n">precision</span>
+    <span class="p">)</span>
+    <span class="c1"># The number of bins is odd, so the center bin is always the lag 0.</span>
+    <span class="c1"># In this bin, each spike counts itself: set it to 0. A unit with no spikes</span>
+    <span class="c1"># stays NaN.</span>
+    <span class="n">rates</span><span class="p">[</span><span class="n">newgroup</span><span class="o">.</span><span class="n">rates</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">lags</span><span class="p">)</span> <span class="o">//</span> <span class="mi">2</span><span class="p">]</span> <span class="o">=</span> <span class="mf">0.0</span>
+    <span class="k">if</span> <span class="n">norm</span><span class="p">:</span>
+        <span class="k">with</span> <span class="n">np</span><span class="o">.</span><span class="n">errstate</span><span class="p">(</span><span class="n">divide</span><span class="o">=</span><span class="s2">&quot;ignore&quot;</span><span class="p">,</span> <span class="n">invalid</span><span class="o">=</span><span class="s2">&quot;ignore&quot;</span><span class="p">):</span>
+            <span class="n">rates</span> <span class="o">=</span> <span class="n">rates</span> <span class="o">/</span> <span class="n">newgroup</span><span class="o">.</span><span class="n">rates</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">]</span>
+
+    <span class="n">autocorrs</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">rates</span><span class="o">.</span><span class="n">T</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="n">lags</span><span class="p">,</span> <span class="n">columns</span><span class="o">=</span><span class="n">newgroup</span><span class="o">.</span><span class="n">index</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">autocorrs</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="s2">&quot;float&quot;</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="compute_crosscorrelogram">
+<a class="viewcode-back" href="../../../generated/pynapple.process.correlograms.html#pynapple.process.correlograms.compute_crosscorrelogram">[docs]</a>
+<span class="nd">@_validate_correlograms_inputs</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">compute_crosscorrelogram</span><span class="p">(</span>
+    <span class="n">group</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span>
+        <span class="n">nap</span><span class="o">.</span><span class="n">TsGroup</span><span class="p">,</span>
+        <span class="n">nap</span><span class="o">.</span><span class="n">TsdFrame</span><span class="p">,</span>
+        <span class="nb">tuple</span><span class="p">[</span><span class="n">nap</span><span class="o">.</span><span class="n">TsGroup</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">TsGroup</span><span class="p">],</span>
+        <span class="nb">tuple</span><span class="p">[</span><span class="n">nap</span><span class="o">.</span><span class="n">TsdFrame</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">TsdFrame</span><span class="p">],</span>
+        <span class="nb">list</span><span class="p">[</span><span class="n">nap</span><span class="o">.</span><span class="n">TsGroup</span><span class="p">],</span>
+        <span class="nb">list</span><span class="p">[</span><span class="n">nap</span><span class="o">.</span><span class="n">TsdFrame</span><span class="p">],</span>
+    <span class="p">],</span>
+    <span class="n">binsize</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">windowsize</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">ep</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">nap</span><span class="o">.</span><span class="n">IntervalSet</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">norm</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+    <span class="n">time_units</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;s&quot;</span><span class="p">,</span>
+    <span class="n">reverse</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Compute the cross-correlograms of pairs of units, or the lagged</span>
+<span class="sd">    cross-correlations of pairs of columns of TsdFrames.</span>
+
+<span class="sd">    Each pair has a reference unit and a target unit. For each spike of the</span>
+<span class="sd">    reference unit, the function counts the spikes of the target unit in the</span>
+<span class="sd">    bins of a window around the spike. Then it divides the counts by the</span>
+<span class="sd">    number of reference spikes and by the bin size. The result is a rate in Hz.</span>
+
+<span class="sd">    The pairs come from ``group``:</span>
+
+<span class="sd">    - **One TsGroup:** each pair of two different units, from</span>
+<span class="sd">      ``itertools.combinations``. For the units ``[0, 1, 2]``, the pairs are</span>
+<span class="sd">      ``(0, 1)``, ``(0, 2)`` and ``(1, 2)``. The first unit of a pair is the</span>
+<span class="sd">      reference. Set ``reverse=True`` to use the second unit as the reference.</span>
+<span class="sd">    - **Two TsGroups** ``(group1, group2)``: each unit of ``group1`` with each</span>
+<span class="sd">      unit of ``group2``. The unit of ``group1`` is the reference.</span>
+
+<span class="sd">    For a TsdFrame, or two TsdFrames, the function uses the same pairs of</span>
+<span class="sd">    columns and computes the lagged Pearson correlation of each pair. The</span>
+<span class="sd">    inputs must be regularly sampled and real-valued. Two TsdFrames must have</span>
+<span class="sd">    the same timestamps. ``binsize`` must be None and ``norm`` must be True.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    group : TsGroup, TsdFrame, or tuple or list of two TsGroups or two TsdFrames</span>
+<span class="sd">        The units, or the continuous signals.</span>
+<span class="sd">    binsize : float or None</span>
+<span class="sd">        The width of one bin, in ``time_units``. The function rounds it to the</span>
+<span class="sd">        time precision of pynapple (1 ns by default). Required for TsGroups.</span>
+<span class="sd">        Must be None for TsdFrames.</span>
+<span class="sd">    windowsize : float</span>
+<span class="sd">        The largest lag, in ``time_units``. The bins cover the lags from about</span>
+<span class="sd">        ``-windowsize`` to ``windowsize``.</span>
+<span class="sd">    ep : IntervalSet, optional</span>
+<span class="sd">        The epochs to use. The function restricts each group to ``ep``. If None</span>
+<span class="sd">        (default), the function uses the time support of each group. For</span>
+<span class="sd">        TsdFrames, the function uses the shared time support of the frames,</span>
+<span class="sd">        intersected with ``ep`` if given.</span>
+<span class="sd">    norm : bool, optional</span>
+<span class="sd">        If True (default), divide the cross-correlogram of each pair by the</span>
+<span class="sd">        mean rate of the target unit. Then the value 1 is equal to the mean</span>
+<span class="sd">        rate of the target unit. If False, the values are rates in Hz. Must be</span>
+<span class="sd">        True for TsdFrames.</span>
+<span class="sd">    time_units : str, optional</span>
+<span class="sd">        The time units of ``binsize`` and ``windowsize``: ``&#39;s&#39;`` (default),</span>
+<span class="sd">        ``&#39;ms&#39;`` or ``&#39;us&#39;``.</span>
+<span class="sd">    reverse : bool, optional</span>
+<span class="sd">        If True, use the second unit of each pair as the reference. Only for</span>
+<span class="sd">        one TsGroup or one TsdFrame. Default is False.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    pandas.DataFrame</span>
+<span class="sd">        One column for each pair, with the tuple ``(reference, target)`` of</span>
+<span class="sd">        unit labels as column name. The index is the center of each bin (the</span>
+<span class="sd">        lag), in seconds. A positive lag is a target spike after a reference</span>
+<span class="sd">        spike.</span>
+
+<span class="sd">        If the reference unit has no spikes, the column is NaN. With</span>
+<span class="sd">        ``norm=True``, the column is also NaN if the target unit has no spikes.</span>
+<span class="sd">        If there are no pairs, the DataFrame is empty.</span>
+
+<span class="sd">        For TsdFrames, the values are Pearson coefficients. The lags are</span>
+<span class="sd">        spaced by the sampling interval of the timestamps, in seconds.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    TypeError</span>
+<span class="sd">        If ``group`` is not a TsGroup, a TsdFrame, or a tuple or list of two</span>
+<span class="sd">        TsGroups or two TsdFrames, if a parameter has an incorrect type, or if</span>
+<span class="sd">        the continuous signals are complex-valued.</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If ``binsize`` is smaller than the time precision of pynapple. For</span>
+<span class="sd">        TsdFrames, if ``binsize`` is not None, if ``norm`` is False, if</span>
+<span class="sd">        ``windowsize`` is negative or not finite, or if the timestamps are</span>
+<span class="sd">        not the same.</span>
+<span class="sd">    RuntimeError</span>
+<span class="sd">        If a TsdFrame is not regularly sampled, or if its sampling interval</span>
+<span class="sd">        cannot be determined.</span>
+
+<span class="sd">    See Also</span>
+<span class="sd">    --------</span>
+<span class="sd">    compute_autocorrelogram : The correlogram of each unit with itself.</span>
+<span class="sd">    compute_eventcorrelogram : The correlograms of units with events.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    The number of bins is ``2 * windowsize // binsize``, plus 1 if this number</span>
+<span class="sd">    is even. Thus the number of bins is always odd, and the center bin has the</span>
+<span class="sd">    lag 0. The bin with the center ``lag`` counts the lags in</span>
+<span class="sd">    ``[lag - binsize / 2, lag + binsize / 2)``. A lag exactly on a bin edge</span>
+<span class="sd">    goes into the bin on its right.</span>
+
+<span class="sd">    The function counts with integer times, in units of the time precision of</span>
+<span class="sd">    pynapple. Thus the bins have no floating-point error.</span>
+
+<span class="sd">    For TsdFrames, the function pools the observations of all the epochs at</span>
+<span class="sd">    each lag. It does not pair samples across epoch boundaries. NaNs propagate:</span>
+<span class="sd">    the function does not remove or interpolate them. Only NaNs in the</span>
+<span class="sd">    overlapping observations of a column pair change the result of that pair</span>
+<span class="sd">    and lag. Fewer than two observations or a zero variance give NaN.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    A unit with a spike every 100 ms, and a unit with a spike every 200 ms,</span>
+<span class="sd">    20 ms after the spikes of unit 0:</span>
+
+<span class="sd">    &gt;&gt;&gt; import numpy as np</span>
+<span class="sd">    &gt;&gt;&gt; import pynapple as nap</span>
+<span class="sd">    &gt;&gt;&gt; group = nap.TsGroup({</span>
+<span class="sd">    ...     0: nap.Ts(t=np.arange(0, 10, 0.1)),</span>
+<span class="sd">    ...     1: nap.Ts(t=np.arange(0.02, 10, 0.2)),</span>
+<span class="sd">    ... })</span>
+<span class="sd">    &gt;&gt;&gt; nap.compute_crosscorrelogram(group, binsize=0.05, windowsize=0.2, norm=False)</span>
+<span class="sd">              0</span>
+<span class="sd">              1</span>
+<span class="sd">    -0.20   9.8</span>
+<span class="sd">    -0.15   0.0</span>
+<span class="sd">    -0.10  10.0</span>
+<span class="sd">    -0.05   0.0</span>
+<span class="sd">     0.00  10.0</span>
+<span class="sd">     0.05   0.0</span>
+<span class="sd">     0.10   9.8</span>
+<span class="sd">     0.15   0.0</span>
+<span class="sd">     0.20   9.8</span>
+
+<span class="sd">    With ``reverse=True``, unit 1 is the reference:</span>
+
+<span class="sd">    &gt;&gt;&gt; crosscorr = nap.compute_crosscorrelogram(</span>
+<span class="sd">    ...     group, binsize=0.05, windowsize=0.2, reverse=True</span>
+<span class="sd">    ... )</span>
+<span class="sd">    &gt;&gt;&gt; crosscorr.columns.tolist()</span>
+<span class="sd">    [(1, 0)]</span>
+
+<span class="sd">    With two groups, the units of the first group are the references:</span>
+
+<span class="sd">    &gt;&gt;&gt; crosscorr = nap.compute_crosscorrelogram(</span>
+<span class="sd">    ...     (group[[0]], group[[1]]), binsize=0.05, windowsize=0.2</span>
+<span class="sd">    ... )</span>
+<span class="sd">    &gt;&gt;&gt; crosscorr.columns.tolist()</span>
+<span class="sd">    [(0, 1)]</span>
+
+<span class="sd">    For continuous signals, the timestamps give the lag spacing:</span>
+
+<span class="sd">    &gt;&gt;&gt; t = np.arange(100) / 10</span>
+<span class="sd">    &gt;&gt;&gt; frame = nap.TsdFrame(t=t, d=np.column_stack((np.sin(t), np.cos(t))))</span>
+<span class="sd">    &gt;&gt;&gt; continuous_crosscorr = nap.compute_crosscorrelogram(frame, windowsize=0.5)</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">group</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">TsdFrame</span><span class="p">)</span> <span class="ow">or</span> <span class="p">(</span>
+        <span class="nb">isinstance</span><span class="p">(</span><span class="n">group</span><span class="p">,</span> <span class="p">(</span><span class="nb">tuple</span><span class="p">,</span> <span class="nb">list</span><span class="p">))</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">group</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">nap</span><span class="o">.</span><span class="n">TsdFrame</span><span class="p">)</span>
+    <span class="p">):</span>
+        <span class="k">return</span> <span class="n">_continuous_correlogram</span><span class="p">(</span>
+            <span class="n">group</span><span class="p">,</span> <span class="n">windowsize</span><span class="p">,</span> <span class="n">ep</span><span class="p">,</span> <span class="n">time_units</span><span class="p">,</span> <span class="n">reverse</span><span class="o">=</span><span class="n">reverse</span>
+        <span class="p">)</span>
+
+    <span class="n">binsize</span><span class="p">,</span> <span class="n">windowsize</span><span class="p">,</span> <span class="n">precision</span> <span class="o">=</span> <span class="n">_bin_parameters</span><span class="p">(</span><span class="n">binsize</span><span class="p">,</span> <span class="n">windowsize</span><span class="p">,</span> <span class="n">time_units</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">group</span><span class="p">,</span> <span class="p">(</span><span class="nb">tuple</span><span class="p">,</span> <span class="nb">list</span><span class="p">)):</span>
+        <span class="n">group1</span> <span class="o">=</span> <span class="n">_load_group</span><span class="p">(</span><span class="n">group</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">ep</span><span class="p">)</span>
+        <span class="n">group2</span> <span class="o">=</span> <span class="n">_load_group</span><span class="p">(</span><span class="n">group</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">ep</span><span class="p">)</span>
+        <span class="n">pairs</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">product</span><span class="p">(</span><span class="n">group1</span><span class="o">.</span><span class="n">keys</span><span class="p">(),</span> <span class="n">group2</span><span class="o">.</span><span class="n">keys</span><span class="p">()))</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">group1</span> <span class="o">=</span> <span class="n">group2</span> <span class="o">=</span> <span class="n">_load_group</span><span class="p">(</span><span class="n">group</span><span class="p">,</span> <span class="n">ep</span><span class="p">)</span>
+        <span class="n">pairs</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">combinations</span><span class="p">(</span><span class="n">group1</span><span class="o">.</span><span class="n">keys</span><span class="p">(),</span> <span class="mi">2</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">reverse</span><span class="p">:</span>
+            <span class="n">pairs</span> <span class="o">=</span> <span class="p">[(</span><span class="n">j</span><span class="p">,</span> <span class="n">i</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">j</span> <span class="ow">in</span> <span class="n">pairs</span><span class="p">]</span>
+
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">pairs</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">()</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="s2">&quot;float&quot;</span><span class="p">)</span>
+
+    <span class="n">times1</span><span class="p">,</span> <span class="n">offsets1</span> <span class="o">=</span> <span class="n">_integer_concatenated_times</span><span class="p">(</span><span class="n">group1</span><span class="p">,</span> <span class="n">precision</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">group2</span> <span class="ow">is</span> <span class="n">group1</span><span class="p">:</span>
+        <span class="n">times2</span><span class="p">,</span> <span class="n">offsets2</span> <span class="o">=</span> <span class="n">times1</span><span class="p">,</span> <span class="n">offsets1</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">times2</span><span class="p">,</span> <span class="n">offsets2</span> <span class="o">=</span> <span class="n">_integer_concatenated_times</span><span class="p">(</span><span class="n">group2</span><span class="p">,</span> <span class="n">precision</span><span class="p">)</span>
+
+    <span class="c1"># the position of each unit in its group</span>
+    <span class="n">ref</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">searchsorted</span><span class="p">(</span><span class="n">group1</span><span class="o">.</span><span class="n">index</span><span class="p">,</span> <span class="p">[</span><span class="n">i</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">pairs</span><span class="p">])</span>
+    <span class="n">target</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">searchsorted</span><span class="p">(</span><span class="n">group2</span><span class="o">.</span><span class="n">index</span><span class="p">,</span> <span class="p">[</span><span class="n">j</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">j</span> <span class="ow">in</span> <span class="n">pairs</span><span class="p">])</span>
+
+    <span class="n">rates</span><span class="p">,</span> <span class="n">lags</span> <span class="o">=</span> <span class="n">_cross_correlograms</span><span class="p">(</span>
+        <span class="n">times1</span><span class="p">,</span> <span class="n">offsets1</span><span class="p">,</span> <span class="n">times2</span><span class="p">,</span> <span class="n">offsets2</span><span class="p">,</span> <span class="n">ref</span><span class="p">,</span> <span class="n">target</span><span class="p">,</span> <span class="n">binsize</span><span class="p">,</span> <span class="n">windowsize</span><span class="p">,</span> <span class="n">precision</span>
+    <span class="p">)</span>
+    <span class="k">if</span> <span class="n">norm</span><span class="p">:</span>
+        <span class="c1"># divide each pair by the mean rate of its target unit</span>
+        <span class="k">with</span> <span class="n">np</span><span class="o">.</span><span class="n">errstate</span><span class="p">(</span><span class="n">divide</span><span class="o">=</span><span class="s2">&quot;ignore&quot;</span><span class="p">,</span> <span class="n">invalid</span><span class="o">=</span><span class="s2">&quot;ignore&quot;</span><span class="p">):</span>
+            <span class="n">rates</span> <span class="o">=</span> <span class="n">rates</span> <span class="o">/</span> <span class="n">group2</span><span class="o">.</span><span class="n">rates</span><span class="p">[</span><span class="n">target</span><span class="p">][:,</span> <span class="kc">None</span><span class="p">]</span>
+
+    <span class="n">crosscorrs</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span>
+        <span class="n">rates</span><span class="o">.</span><span class="n">T</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="n">lags</span><span class="p">,</span> <span class="n">columns</span><span class="o">=</span><span class="n">pd</span><span class="o">.</span><span class="n">MultiIndex</span><span class="o">.</span><span class="n">from_tuples</span><span class="p">(</span><span class="n">pairs</span><span class="p">)</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="n">crosscorrs</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="s2">&quot;float&quot;</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="compute_eventcorrelogram">
+<a class="viewcode-back" href="../../../generated/pynapple.process.correlograms.html#pynapple.process.correlograms.compute_eventcorrelogram">[docs]</a>
+<span class="nd">@_validate_correlograms_inputs</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">compute_eventcorrelogram</span><span class="p">(</span>
+    <span class="n">group</span><span class="p">:</span> <span class="n">nap</span><span class="o">.</span><span class="n">TsGroup</span><span class="p">,</span>
+    <span class="n">event</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">nap</span><span class="o">.</span><span class="n">Ts</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">Tsd</span><span class="p">],</span>
+    <span class="n">binsize</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">windowsize</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">ep</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">nap</span><span class="o">.</span><span class="n">IntervalSet</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">norm</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+    <span class="n">time_units</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;s&quot;</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Compute the correlogram of each unit of a group with events.</span>
+
+<span class="sd">    The events are the reference. For each event, the function counts the</span>
+<span class="sd">    spikes of each unit in the bins of a window around the event. Then it</span>
+<span class="sd">    divides the counts by the number of events and by the bin size. The result</span>
+<span class="sd">    is a rate in Hz.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    group : TsGroup</span>
+<span class="sd">        The units.</span>
+<span class="sd">    event : Ts or Tsd</span>
+<span class="sd">        The event times.</span>
+<span class="sd">    binsize : float</span>
+<span class="sd">        The width of one bin, in ``time_units``. The function rounds it to the</span>
+<span class="sd">        time precision of pynapple (1 ns by default).</span>
+<span class="sd">    windowsize : float</span>
+<span class="sd">        The largest lag, in ``time_units``. The bins cover the lags from about</span>
+<span class="sd">        ``-windowsize`` to ``windowsize``.</span>
+<span class="sd">    ep : IntervalSet, optional</span>
+<span class="sd">        The epochs to use. The function restricts the events and the group to</span>
+<span class="sd">        ``ep``. If None (default), the function uses the time support of</span>
+<span class="sd">        ``event``, and restricts the group to it.</span>
+<span class="sd">    norm : bool, optional</span>
+<span class="sd">        If True (default), divide the correlogram of each unit by the mean rate</span>
+<span class="sd">        of the unit. Then the value 1 is equal to the mean rate. If False, the</span>
+<span class="sd">        values are rates in Hz.</span>
+<span class="sd">    time_units : str, optional</span>
+<span class="sd">        The time units of ``binsize`` and ``windowsize``: ``&#39;s&#39;`` (default),</span>
+<span class="sd">        ``&#39;ms&#39;`` or ``&#39;us&#39;``.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    pandas.DataFrame</span>
+<span class="sd">        One column for each unit, with the unit labels as column names. The</span>
+<span class="sd">        index is the center of each bin (the lag), in seconds. A positive lag</span>
+<span class="sd">        is a spike after an event.</span>
+
+<span class="sd">        If there are no events, all the columns are NaN. With ``norm=True``,</span>
+<span class="sd">        the column of a unit with no spikes is also NaN. If the group has no</span>
+<span class="sd">        units, the DataFrame is empty.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    TypeError</span>
+<span class="sd">        If ``group`` is not a TsGroup, if ``event`` is not a Ts or a Tsd, or if</span>
+<span class="sd">        a parameter has an incorrect type.</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If ``binsize`` is smaller than the time precision of pynapple.</span>
+
+<span class="sd">    See Also</span>
+<span class="sd">    --------</span>
+<span class="sd">    compute_autocorrelogram : The correlogram of each unit with itself.</span>
+<span class="sd">    compute_crosscorrelogram : The correlograms of pairs of units.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    The number of bins is ``2 * windowsize // binsize``, plus 1 if this number</span>
+<span class="sd">    is even. Thus the number of bins is always odd, and the center bin has the</span>
+<span class="sd">    lag 0. The bin with the center ``lag`` counts the lags in</span>
+<span class="sd">    ``[lag - binsize / 2, lag + binsize / 2)``. A lag exactly on a bin edge</span>
+<span class="sd">    goes into the bin on its right.</span>
+
+<span class="sd">    The function counts with integer times, in units of the time precision of</span>
+<span class="sd">    pynapple. Thus the bins have no floating-point error.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    &gt;&gt;&gt; import numpy as np</span>
+<span class="sd">    &gt;&gt;&gt; import pynapple as nap</span>
+<span class="sd">    &gt;&gt;&gt; group = nap.TsGroup({</span>
+<span class="sd">    ...     0: nap.Ts(t=np.arange(0, 10, 0.1)),</span>
+<span class="sd">    ...     1: nap.Ts(t=np.arange(0.02, 10, 0.2)),</span>
+<span class="sd">    ... })</span>
+<span class="sd">    &gt;&gt;&gt; event = nap.Ts(t=np.array([1.0, 3.0, 5.0, 7.0, 9.0]))</span>
+<span class="sd">    &gt;&gt;&gt; nap.compute_eventcorrelogram(</span>
+<span class="sd">    ...     group, event, binsize=0.05, windowsize=0.2, norm=False</span>
+<span class="sd">    ... )</span>
+<span class="sd">              0     1</span>
+<span class="sd">    -0.20  16.0  16.0</span>
+<span class="sd">    -0.15   0.0   0.0</span>
+<span class="sd">    -0.10  16.0   0.0</span>
+<span class="sd">    -0.05   0.0   0.0</span>
+<span class="sd">     0.00  20.0  16.0</span>
+<span class="sd">     0.05   0.0   0.0</span>
+<span class="sd">     0.10  16.0   0.0</span>
+<span class="sd">     0.15   0.0   0.0</span>
+<span class="sd">     0.20  16.0  16.0</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="n">ep</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">ep</span> <span class="o">=</span> <span class="n">event</span><span class="o">.</span><span class="n">time_support</span>
+        <span class="n">tsd1</span> <span class="o">=</span> <span class="n">event</span><span class="o">.</span><span class="n">index</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">tsd1</span> <span class="o">=</span> <span class="n">event</span><span class="o">.</span><span class="n">restrict</span><span class="p">(</span><span class="n">ep</span><span class="p">)</span><span class="o">.</span><span class="n">index</span>
+
+    <span class="n">newgroup</span> <span class="o">=</span> <span class="n">group</span><span class="o">.</span><span class="n">restrict</span><span class="p">(</span><span class="n">ep</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">newgroup</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">()</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="s2">&quot;float&quot;</span><span class="p">)</span>
+
+    <span class="n">binsize</span><span class="p">,</span> <span class="n">windowsize</span><span class="p">,</span> <span class="n">precision</span> <span class="o">=</span> <span class="n">_bin_parameters</span><span class="p">(</span><span class="n">binsize</span><span class="p">,</span> <span class="n">windowsize</span><span class="p">,</span> <span class="n">time_units</span><span class="p">)</span>
+
+    <span class="c1"># the event is the reference of each pair, as a concatenated array with one unit</span>
+    <span class="n">times1</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">tsd1</span><span class="p">)</span> <span class="o">*</span> <span class="n">precision</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span>
+    <span class="n">offsets1</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">times1</span><span class="p">)])</span>
+    <span class="n">times2</span><span class="p">,</span> <span class="n">offsets2</span> <span class="o">=</span> <span class="n">_integer_concatenated_times</span><span class="p">(</span><span class="n">newgroup</span><span class="p">,</span> <span class="n">precision</span><span class="p">)</span>
+    <span class="n">units</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">newgroup</span><span class="p">))</span>
+    <span class="n">rates</span><span class="p">,</span> <span class="n">lags</span> <span class="o">=</span> <span class="n">_cross_correlograms</span><span class="p">(</span>
+        <span class="n">times1</span><span class="p">,</span>
+        <span class="n">offsets1</span><span class="p">,</span>
+        <span class="n">times2</span><span class="p">,</span>
+        <span class="n">offsets2</span><span class="p">,</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">zeros_like</span><span class="p">(</span><span class="n">units</span><span class="p">),</span>
+        <span class="n">units</span><span class="p">,</span>
+        <span class="n">binsize</span><span class="p">,</span>
+        <span class="n">windowsize</span><span class="p">,</span>
+        <span class="n">precision</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="k">if</span> <span class="n">norm</span><span class="p">:</span>
+        <span class="k">with</span> <span class="n">np</span><span class="o">.</span><span class="n">errstate</span><span class="p">(</span><span class="n">divide</span><span class="o">=</span><span class="s2">&quot;ignore&quot;</span><span class="p">,</span> <span class="n">invalid</span><span class="o">=</span><span class="s2">&quot;ignore&quot;</span><span class="p">):</span>
+            <span class="n">rates</span> <span class="o">=</span> <span class="n">rates</span> <span class="o">/</span> <span class="n">newgroup</span><span class="o">.</span><span class="n">rates</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">]</span>
+
+    <span class="n">crosscorrs</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">rates</span><span class="o">.</span><span class="n">T</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="n">lags</span><span class="p">,</span> <span class="n">columns</span><span class="o">=</span><span class="n">newgroup</span><span class="o">.</span><span class="n">index</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">crosscorrs</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="s2">&quot;float&quot;</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="compute_isi_distribution">
+<a class="viewcode-back" href="../../../generated/pynapple.process.correlograms.html#pynapple.process.correlograms.compute_isi_distribution">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">compute_isi_distribution</span><span class="p">(</span>
+    <span class="n">data</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">nap</span><span class="o">.</span><span class="n">Ts</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">Tsd</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">TsdFrame</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">TsdTensor</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">TsGroup</span><span class="p">],</span>
+    <span class="n">bins</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">list</span><span class="p">,</span> <span class="n">npt</span><span class="o">.</span><span class="n">NDArray</span><span class="p">]</span> <span class="o">=</span> <span class="mi">10</span><span class="p">,</span>
+    <span class="n">log_scale</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+    <span class="n">epochs</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">nap</span><span class="o">.</span><span class="n">IntervalSet</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Computes the interspike interval distribution.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    data : Ts, TsGroup, Tsd, TsdFrame or TsdTensor</span>
+<span class="sd">        The Ts, TsGroup, Tsd, TsdFrame or TsdTensor to compute the interspike interval distribution for.</span>
+<span class="sd">    bins : int or sequence of scalars</span>
+<span class="sd">        If bins is an int, it defines the number of equal-width bins in the given range (10, by default).</span>
+<span class="sd">        If bins is a sequence, it defines a monotonically increasing array of bin edges, including the rightmost edge, allowing for non-uniform bin widths.</span>
+<span class="sd">    log_scale: bool, optional</span>
+<span class="sd">        If True, the computed ISI&#39;s are log-transformed. Default is False.</span>
+<span class="sd">    epochs : IntervalSet, optional</span>
+<span class="sd">        The epochs on which interspike intervals are computed.</span>
+<span class="sd">        If None, the time support of the input is used.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    pandas.DataFrame</span>
+<span class="sd">        DataFrame to hold the distribution data.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    TypeError</span>
+<span class="sd">        If data is not a Ts, TsGroup, Tsd, TsdFrame, or TsdTensor.</span>
+<span class="sd">    TypeError</span>
+<span class="sd">        If bins is not an int, list, or np.ndarray.</span>
+<span class="sd">    TypeError</span>
+<span class="sd">        If log_scale is not a bool.</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If bins is less than 1 (when int) or not monotonically increasing (when array).</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    &gt;&gt;&gt; import numpy as np; np.random.seed(42)</span>
+<span class="sd">    &gt;&gt;&gt; import pynapple as nap</span>
+<span class="sd">    &gt;&gt;&gt; ts1 = nap.Ts(t=np.sort(np.random.uniform(0, 1000, 2000)), time_units=&quot;s&quot;)</span>
+<span class="sd">    &gt;&gt;&gt; ts2 = nap.Ts(t=np.sort(np.random.uniform(0, 1000, 1000)), time_units=&quot;s&quot;)</span>
+<span class="sd">    &gt;&gt;&gt; epochs = nap.IntervalSet(start=0, end=1000, time_units=&quot;s&quot;)</span>
+<span class="sd">    &gt;&gt;&gt; ts_group = nap.TsGroup({0: ts1, 1: ts2}, time_support=epochs)</span>
+<span class="sd">    &gt;&gt;&gt; isi_distribution = nap.compute_isi_distribution(data=ts_group, bins=10, epochs=epochs)</span>
+<span class="sd">    &gt;&gt;&gt; isi_distribution</span>
+<span class="sd">                 0    1</span>
+<span class="sd">    0.322415  1474  477</span>
+<span class="sd">    0.966402   378  237</span>
+<span class="sd">    1.610388   100  140</span>
+<span class="sd">    2.254375    34   67</span>
+<span class="sd">    2.898362    12   39</span>
+<span class="sd">    3.542349     1   17</span>
+<span class="sd">    4.186335     0   12</span>
+<span class="sd">    4.830322     0    6</span>
+<span class="sd">    5.474309     0    2</span>
+<span class="sd">    6.118296     0    2</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="p">(</span><span class="n">nap</span><span class="o">.</span><span class="n">base_class</span><span class="o">.</span><span class="n">_Base</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">TsGroup</span><span class="p">)):</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">&quot;data should be a Ts, TsGroup, Tsd, TsdFrame, TsdTensor.&quot;</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">bins</span><span class="p">,</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="nb">list</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)):</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">&quot;bins should be either int, list or np.ndarray.&quot;</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">log_scale</span><span class="p">,</span> <span class="nb">bool</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">&quot;log_scale should be of type bool.&quot;</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">epochs</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">epochs</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">time_support</span>
+
+    <span class="n">time_diffs</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">time_diff</span><span class="p">(</span><span class="n">epochs</span><span class="o">=</span><span class="n">epochs</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">time_diffs</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+        <span class="n">time_diffs</span> <span class="o">=</span> <span class="p">{</span><span class="mi">0</span><span class="p">:</span> <span class="n">time_diffs</span><span class="p">}</span>
+
+    <span class="k">if</span> <span class="n">log_scale</span><span class="p">:</span>
+        <span class="n">time_diffs</span> <span class="o">=</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">time_diffs</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
+
+    <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">ndim</span><span class="p">(</span><span class="n">bins</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">bins</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;`bins` must be positive, when an integer&quot;</span><span class="p">)</span>
+        <span class="n">all_time_diffs</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">hstack</span><span class="p">([</span><span class="n">time_diff</span><span class="o">.</span><span class="n">d</span> <span class="k">for</span> <span class="n">time_diff</span> <span class="ow">in</span> <span class="n">time_diffs</span><span class="o">.</span><span class="n">values</span><span class="p">()])</span>
+        <span class="n">min_isi</span><span class="p">,</span> <span class="n">max_isi</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">all_time_diffs</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">all_time_diffs</span><span class="p">)</span>
+        <span class="n">histogram_range</span> <span class="o">=</span> <span class="p">(</span><span class="n">min_isi</span><span class="p">,</span> <span class="n">max_isi</span><span class="p">)</span>
+        <span class="n">bin_edges</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">histogram_bin_edges</span><span class="p">(</span>
+            <span class="n">all_time_diffs</span><span class="p">,</span> <span class="n">bins</span><span class="o">=</span><span class="n">bins</span><span class="p">,</span> <span class="nb">range</span><span class="o">=</span><span class="n">histogram_range</span>
+        <span class="p">)</span>
+        <span class="n">histograms</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="n">i</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">histogram</span><span class="p">(</span>
+                <span class="n">time_diffs</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">,</span>
+                <span class="n">bins</span><span class="o">=</span><span class="n">bins</span><span class="p">,</span>
+                <span class="nb">range</span><span class="o">=</span><span class="n">histogram_range</span><span class="p">,</span>
+            <span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+            <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">time_diffs</span>
+        <span class="p">}</span>
+    <span class="k">elif</span> <span class="n">np</span><span class="o">.</span><span class="n">ndim</span><span class="p">(</span><span class="n">bins</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="n">bin_edges</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">bins</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">bin_edges</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">&gt;</span> <span class="n">bin_edges</span><span class="p">[</span><span class="mi">1</span><span class="p">:]):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;`bins` must increase monotonically, when an array&quot;</span><span class="p">)</span>
+        <span class="n">histograms</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="n">i</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">histogram</span><span class="p">(</span><span class="n">time_diffs</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">,</span> <span class="n">bin_edges</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">time_diffs</span>
+        <span class="p">}</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;`bins` must be 1d, when an array&quot;</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span>
+        <span class="n">index</span><span class="o">=</span><span class="p">(</span><span class="n">bin_edges</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="n">bin_edges</span><span class="p">[</span><span class="mi">1</span><span class="p">:])</span> <span class="o">/</span> <span class="mi">2</span><span class="p">,</span>
+        <span class="n">data</span><span class="o">=</span><span class="n">histograms</span><span class="p">,</span>
+    <span class="p">)</span></div>
+
+</pre></div>
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
+
+<footer class="footer" style="border-top: 1px solid #ccc; padding-top: 10px">
+  <div class="container">
+    <div id="credits" style="width: 50%; float: left">
+      <p>
+      &#169; Copyright 2021-2026, <a href="https://www.simonsfoundation.org/people/guillaume-viejo/">pynapple authors</a>.<br/>
+      Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> and the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/">PyData Theme</a>.<br/>
+      </p>
+    </div>
+    <div id="version" style="color: #999; float: right; margin: 15px">v0.11.4</div>
+    </div>
+  </div>
+</footer>
+  </body>
+</html>

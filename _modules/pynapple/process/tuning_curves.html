@@ -1,0 +1,1832 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../../" data-theme="light">
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>pynapple.process.tuning_curves &#8212; pynapple 0.11.4.post1.dev174 documentation</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "light";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "light";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/sphinx_contributors.css?v=fe9086e2" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/plot_directive.css" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/sphinx-design.min.css?v=6a604523" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/custom.css?v=7037ddb8" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
+
+    <script src="../../../_static/documentation_options.js?v=48c929aa"></script>
+    <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../../_static/copybutton.js?v=c57da192"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../../_static/design-tabs.js?v=fcb327ea"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = '_modules/pynapple/process/tuning_curves';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="icon" href="../../../_static/Pynapple_final_icon.png"/>
+    <link rel="author" title="About these documents" href="../../../about.html" />
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="0.11.4" />
+  
+    
+    <script src="../../../_static/searchtools.js"></script>
+    <script src="../../../_static/language_data.js"></script>
+    <script src="../../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="light">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../../index.html">
+  
+  
+  
+  
+  
+    
+    
+    
+    <img src="../../../_static/Pynapple_final_logo.png" class="logo__image only-light" alt="pynapple 0.11.4.post1.dev174 documentation - Home"/>
+    <img src="../../../_static/Pynapple_final_logo.png" class="logo__image only-dark pst-js-only" alt="pynapple 0.11.4.post1.dev174 documentation - Home"/>
+  
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../installing.html">
+    Installing
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../user_guide.html">
+    User guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../learning_material.html">
+    Learning material
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../api.html">
+    API
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../external.html">
+    External projects
+  </a>
+</li>
+
+            <li class="nav-item dropdown">
+                <button class="btn dropdown-toggle nav-item" type="button"
+                data-bs-toggle="dropdown" aria-expanded="false"
+                aria-controls="pst-nav-more-links">
+                    More
+                </button>
+                <ul id="pst-nav-more-links" class="dropdown-menu">
+                    
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../about.html">
+    About us
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../releases.html">
+    Releases
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../pynajax.html">
+    GPU acceleration
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../citing.html">
+    Citing
+  </a>
+</li>
+
+                </ul>
+            </li>
+            
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+        <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/pynapple-org/pynapple" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fab fa-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://twitter.com/thepynapple" title="Twitter" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fab fa-twitter fa-lg" aria-hidden="true"></i><span class="visually-hidden">Twitter</span></a>
+        </li>
+</ul></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+        
+      
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../installing.html">
+    Installing
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../user_guide.html">
+    User guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../learning_material.html">
+    Learning material
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../api.html">
+    API
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../external.html">
+    External projects
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../about.html">
+    About us
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../releases.html">
+    Releases
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../pynajax.html">
+    GPU acceleration
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../citing.html">
+    Citing
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+          <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/pynapple-org/pynapple" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fab fa-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://twitter.com/thepynapple" title="Twitter" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fab fa-twitter fa-lg" aria-hidden="true"></i><span class="visually-hidden">Twitter</span></a>
+        </li>
+</ul></div>
+        
+      </div>
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+<form class="bd-search d-flex align-items-center"
+      action="../../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../../../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-house"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../../index.html" class="nav-link">Module code</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">pynapple.process.tuning_curves</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <h1>Source code for pynapple.process.tuning_curves</h1><div class="highlight"><pre>
+<span></span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">Functions to compute n-dimensional tuning curves.</span>
+<span class="sd">&quot;&quot;&quot;</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">inspect</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Iterable</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">functools</span><span class="w"> </span><span class="kn">import</span> <span class="n">wraps</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span><span class="p">,</span> <span class="n">Dict</span><span class="p">,</span> <span class="n">Hashable</span><span class="p">,</span> <span class="n">Optional</span><span class="p">,</span> <span class="n">Sequence</span><span class="p">,</span> <span class="n">Tuple</span><span class="p">,</span> <span class="n">Union</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy.typing</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">npt</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">numba</span><span class="w"> </span><span class="kn">import</span> <span class="n">jit</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">..</span><span class="w"> </span><span class="kn">import</span> <span class="n">core</span> <span class="k">as</span> <span class="n">nap</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">..core._core_functions</span><span class="w"> </span><span class="kn">import</span> <span class="n">_concat_ranges</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">..core._jitted_functions</span><span class="w"> </span><span class="kn">import</span> <span class="n">jitvaluefrom</span>
+
+<span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">xarray</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">xr</span>
+
+
+<span class="nd">@jit</span><span class="p">(</span><span class="n">nopython</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">cache</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_jitcount_spikes</span><span class="p">(</span><span class="n">idx</span><span class="p">,</span> <span class="n">units</span><span class="p">,</span> <span class="n">feature_bins</span><span class="p">,</span> <span class="n">n_units</span><span class="p">,</span> <span class="n">n_flat</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Count the spikes of each unit, in total and in each feature bin.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    idx : ndarray[int64]</span>
+<span class="sd">        The matched feature sample of each spike, or -1 if none.</span>
+<span class="sd">    units : ndarray[int]</span>
+<span class="sd">        The position of the unit of each spike, in ``range(n_units)``.</span>
+<span class="sd">    feature_bins : ndarray[intp]</span>
+<span class="sd">        The flat bin of each feature sample, in ``range(n_flat)``.</span>
+<span class="sd">    n_units, n_flat : int</span>
+<span class="sd">        The number of units and of flat bins.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    counts : ndarray[float64]</span>
+<span class="sd">        ``(n_units, n_flat)``. The matched spikes of each unit in each bin.</span>
+<span class="sd">    n_spikes : ndarray[int64]</span>
+<span class="sd">        ``(n_units,)``. All the spikes of each unit, matched or not.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">counts</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">n_units</span><span class="p">,</span> <span class="n">n_flat</span><span class="p">))</span>
+    <span class="n">n_spikes</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">n_units</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">idx</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]):</span>
+        <span class="n">n_spikes</span><span class="p">[</span><span class="n">units</span><span class="p">[</span><span class="n">i</span><span class="p">]]</span> <span class="o">+=</span> <span class="mi">1</span>
+        <span class="k">if</span> <span class="n">idx</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">&gt;=</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">counts</span><span class="p">[</span><span class="n">units</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="n">feature_bins</span><span class="p">[</span><span class="n">idx</span><span class="p">[</span><span class="n">i</span><span class="p">]]]</span> <span class="o">+=</span> <span class="mi">1</span>
+    <span class="k">return</span> <span class="n">counts</span><span class="p">,</span> <span class="n">n_spikes</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_match_and_count_spikes</span><span class="p">(</span><span class="n">group</span><span class="p">,</span> <span class="n">features</span><span class="p">,</span> <span class="n">feature_bins</span><span class="p">,</span> <span class="n">n_flat</span><span class="p">,</span> <span class="n">bin_edges</span><span class="p">,</span> <span class="n">epochs</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Match each spike to a feature sample, and count the spikes of each unit</span>
+<span class="sd">    in each feature bin. Also return the rate of each unit.</span>
+
+<span class="sd">    Equivalent to restricting ``group`` to ``epochs``, matching it against the</span>
+<span class="sd">    feature&#39;s bin index with `value_from` and histogramming each unit, without</span>
+<span class="sd">    building either intermediate group.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    counts : ndarray</span>
+<span class="sd">        ``(n_units, *n_bins)`` float64 spike counts per unit and bin.</span>
+<span class="sd">    rates : ndarray</span>
+<span class="sd">        ``(n_units,)`` rates within ``epochs``, as ``group.restrict(epochs).rates``.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="c1"># a lazy group reads only the spikes in the span of `epochs`</span>
+    <span class="n">group</span> <span class="o">=</span> <span class="n">group</span><span class="o">.</span><span class="n">_load_in_memory</span><span class="p">(</span><span class="n">epochs</span><span class="p">)</span>
+    <span class="n">times</span> <span class="o">=</span> <span class="n">group</span><span class="o">.</span><span class="n">_times</span>
+    <span class="n">target_times</span> <span class="o">=</span> <span class="n">features</span><span class="o">.</span><span class="n">index</span><span class="o">.</span><span class="n">values</span>
+
+    <span class="n">in_start</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">searchsorted</span><span class="p">(</span><span class="n">times</span><span class="p">,</span> <span class="n">epochs</span><span class="o">.</span><span class="n">start</span><span class="p">,</span> <span class="n">side</span><span class="o">=</span><span class="s2">&quot;left&quot;</span><span class="p">)</span>
+    <span class="n">in_stop</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">searchsorted</span><span class="p">(</span><span class="n">times</span><span class="p">,</span> <span class="n">epochs</span><span class="o">.</span><span class="n">end</span><span class="p">,</span> <span class="n">side</span><span class="o">=</span><span class="s2">&quot;right&quot;</span><span class="p">)</span>
+    <span class="c1"># the matched feature sample of each spike in the epochs, -1 if none</span>
+    <span class="n">idx</span> <span class="o">=</span> <span class="n">jitvaluefrom</span><span class="p">(</span>
+        <span class="n">times</span><span class="p">,</span>
+        <span class="n">target_times</span><span class="p">,</span>
+        <span class="n">in_start</span><span class="p">,</span>
+        <span class="n">in_stop</span><span class="p">,</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">searchsorted</span><span class="p">(</span><span class="n">target_times</span><span class="p">,</span> <span class="n">epochs</span><span class="o">.</span><span class="n">start</span><span class="p">,</span> <span class="n">side</span><span class="o">=</span><span class="s2">&quot;left&quot;</span><span class="p">),</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">searchsorted</span><span class="p">(</span><span class="n">target_times</span><span class="p">,</span> <span class="n">epochs</span><span class="o">.</span><span class="n">end</span><span class="p">,</span> <span class="n">side</span><span class="o">=</span><span class="s2">&quot;right&quot;</span><span class="p">),</span>
+        <span class="mi">1</span><span class="p">,</span>  <span class="c1"># closest</span>
+    <span class="p">)</span>
+    <span class="c1"># the unit of each spike in the epochs</span>
+    <span class="n">units</span> <span class="o">=</span> <span class="n">_concat_ranges</span><span class="p">(</span><span class="n">group</span><span class="o">.</span><span class="n">_cluster_positions</span><span class="p">,</span> <span class="n">in_start</span><span class="p">,</span> <span class="n">in_stop</span><span class="p">,</span> <span class="n">copy</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="n">n_units</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">group</span><span class="o">.</span><span class="n">index</span><span class="p">)</span>
+    <span class="n">counts</span><span class="p">,</span> <span class="n">n_in_epochs</span> <span class="o">=</span> <span class="n">_jitcount_spikes</span><span class="p">(</span><span class="n">idx</span><span class="p">,</span> <span class="n">units</span><span class="p">,</span> <span class="n">feature_bins</span><span class="p">,</span> <span class="n">n_units</span><span class="p">,</span> <span class="n">n_flat</span><span class="p">)</span>
+    <span class="n">padded_shape</span> <span class="o">=</span> <span class="p">[</span><span class="n">n_units</span><span class="p">,</span> <span class="o">*</span><span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="n">edges</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span> <span class="k">for</span> <span class="n">edges</span> <span class="ow">in</span> <span class="n">bin_edges</span><span class="p">]]</span>
+    <span class="n">interior</span> <span class="o">=</span> <span class="p">(</span><span class="nb">slice</span><span class="p">(</span><span class="kc">None</span><span class="p">),</span> <span class="o">*</span><span class="p">[</span><span class="nb">slice</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">bin_edges</span><span class="p">])</span>
+    <span class="n">counts</span> <span class="o">=</span> <span class="n">counts</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">padded_shape</span><span class="p">)[</span><span class="n">interior</span><span class="p">]</span>
+
+    <span class="n">duration</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">epochs</span><span class="o">.</span><span class="n">end</span> <span class="o">-</span> <span class="n">epochs</span><span class="o">.</span><span class="n">start</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">duration</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="n">rates</span> <span class="o">=</span> <span class="n">n_in_epochs</span> <span class="o">/</span> <span class="n">duration</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">rates</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">n_units</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">counts</span><span class="p">,</span> <span class="n">rates</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_bin_edges</span><span class="p">(</span><span class="n">sample</span><span class="p">,</span> <span class="n">bins</span><span class="p">,</span> <span class="nb">range</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;The bin edges ``np.histogramdd(sample, bins=bins, range=range)`` would use.</span>
+
+<span class="sd">    Without a ``range``, ``histogramdd`` derives edges from each feature&#39;s minimum</span>
+<span class="sd">    and maximum only, so histogramming those two rows gives the same edges (and</span>
+<span class="sd">    raises the same errors) without binning the whole sample.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">sample</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">sample</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">sample</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="n">sample</span> <span class="o">=</span> <span class="n">sample</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">]</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">sample</span><span class="p">):</span>
+        <span class="n">sample</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">stack</span><span class="p">([</span><span class="n">sample</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">),</span> <span class="n">sample</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)])</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">histogramdd</span><span class="p">(</span><span class="n">sample</span><span class="p">,</span> <span class="n">bins</span><span class="o">=</span><span class="n">bins</span><span class="p">,</span> <span class="nb">range</span><span class="o">=</span><span class="nb">range</span><span class="p">)[</span><span class="mi">1</span><span class="p">]</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_flat_bin_index</span><span class="p">(</span><span class="n">sample</span><span class="p">,</span> <span class="n">bin_edges</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Assign each sample to a bin of the ``histogramdd`` grid, once.</span>
+
+<span class="sd">    ``np.histogramdd`` re-derives this assignment on every call. When many</span>
+<span class="sd">    histograms share one set of edges -- one per unit or per column -- computing it</span>
+<span class="sd">    once and reusing it turns each subsequent histogram into a single</span>
+<span class="sd">    :func:`numpy.bincount`.</span>
+
+<span class="sd">    The grid is the padded one numpy uses internally: each dimension gets two extra</span>
+<span class="sd">    bins holding the samples that fall outside the edges, so out-of-range samples</span>
+<span class="sd">    (and NaN, which sorts to the far end) are carried along and dropped later by</span>
+<span class="sd">    :func:`_histogram_from_bin_index` rather than needing a mask here.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    sample : array_like</span>
+<span class="sd">        ``(n_samples,)`` or ``(n_samples, n_features)``. A 1-D array is read as</span>
+<span class="sd">        many samples of one feature.</span>
+<span class="sd">    bin_edges : sequence of ndarray</span>
+<span class="sd">        One monotonically increasing edge array per feature, as returned by</span>
+<span class="sd">        :func:`numpy.histogramdd`.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    flat_index : ndarray</span>
+<span class="sd">        ``(n_samples,)`` index into the flattened padded grid.</span>
+<span class="sd">    n_flat : int</span>
+<span class="sd">        Size of the flattened padded grid.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">sample</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">sample</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">sample</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="c1"># (n_samples,) is n samples of one feature, never one sample of n</span>
+        <span class="n">sample</span> <span class="o">=</span> <span class="n">sample</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">]</span>
+
+    <span class="n">n_bins</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">bin_edges</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">intp</span><span class="p">)</span>
+    <span class="n">per_dim</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">edges</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">bin_edges</span><span class="p">):</span>
+        <span class="n">n_bins</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">edges</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span>
+        <span class="n">index</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">searchsorted</span><span class="p">(</span><span class="n">edges</span><span class="p">,</span> <span class="n">sample</span><span class="p">[:,</span> <span class="n">i</span><span class="p">],</span> <span class="n">side</span><span class="o">=</span><span class="s2">&quot;right&quot;</span><span class="p">)</span>
+        <span class="c1"># numpy puts samples sitting exactly on the rightmost edge in the last</span>
+        <span class="c1"># real bin rather than in the outlier bin above it</span>
+        <span class="n">index</span><span class="p">[</span><span class="n">sample</span><span class="p">[:,</span> <span class="n">i</span><span class="p">]</span> <span class="o">==</span> <span class="n">edges</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]]</span> <span class="o">-=</span> <span class="mi">1</span>
+        <span class="n">per_dim</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">index</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">ravel_multi_index</span><span class="p">(</span><span class="n">per_dim</span><span class="p">,</span> <span class="n">n_bins</span><span class="p">),</span> <span class="nb">int</span><span class="p">(</span><span class="n">n_bins</span><span class="o">.</span><span class="n">prod</span><span class="p">())</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_histogram_from_bin_index</span><span class="p">(</span><span class="n">flat_index</span><span class="p">,</span> <span class="n">n_flat</span><span class="p">,</span> <span class="n">bin_edges</span><span class="p">,</span> <span class="n">weights</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Histogram from a precomputed :func:`_flat_bin_index`, dropping outliers.</span>
+
+<span class="sd">    Equivalent to ``np.histogramdd(sample, bins=bin_edges, weights=weights)[0]``</span>
+<span class="sd">    for the sample the index was built from.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">padded_shape</span> <span class="o">=</span> <span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="n">edges</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span> <span class="k">for</span> <span class="n">edges</span> <span class="ow">in</span> <span class="n">bin_edges</span><span class="p">]</span>
+    <span class="n">counts</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">bincount</span><span class="p">(</span><span class="n">flat_index</span><span class="p">,</span> <span class="n">weights</span><span class="o">=</span><span class="n">weights</span><span class="p">,</span> <span class="n">minlength</span><span class="o">=</span><span class="n">n_flat</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">weights</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="c1"># bincount counts as int64, histogramdd always returns float64</span>
+        <span class="n">counts</span> <span class="o">=</span> <span class="n">counts</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
+    <span class="n">interior</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="nb">slice</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">bin_edges</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">counts</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">padded_shape</span><span class="p">)[</span><span class="n">interior</span><span class="p">]</span>
+
+
+<div class="viewcode-block" id="compute_tuning_curves">
+<a class="viewcode-back" href="../../../generated/pynapple.process.tuning_curves.html#pynapple.process.tuning_curves.compute_tuning_curves">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">compute_tuning_curves</span><span class="p">(</span>
+    <span class="n">data</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">nap</span><span class="o">.</span><span class="n">TsGroup</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">Ts</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">TsdFrame</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">Tsd</span><span class="p">],</span>
+    <span class="n">features</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">nap</span><span class="o">.</span><span class="n">Tsd</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">TsdFrame</span><span class="p">],</span>
+    <span class="n">bins</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">int</span><span class="p">],</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">npt</span><span class="o">.</span><span class="n">ArrayLike</span><span class="p">],</span> <span class="n">npt</span><span class="o">.</span><span class="n">ArrayLike</span><span class="p">]</span> <span class="o">=</span> <span class="mi">10</span><span class="p">,</span>
+    <span class="nb">range</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span>
+        <span class="n">Union</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">],</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">Optional</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]]]]</span>
+    <span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">epochs</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">nap</span><span class="o">.</span><span class="n">IntervalSet</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">fs</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">feature_names</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">return_pandas</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+    <span class="n">return_counts</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Union</span><span class="p">[</span><span class="n">xr</span><span class="o">.</span><span class="n">DataArray</span><span class="p">,</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Compute the tuning curve of each unit of ``data`` as a function of one or</span>
+<span class="sd">    more features.</span>
+
+<span class="sd">    A tuning curve gives the mean response of a unit for each value of a</span>
+<span class="sd">    feature. An example is the firing rate of a neuron for each head</span>
+<span class="sd">    direction. The function divides the feature space into bins, and gives one</span>
+<span class="sd">    value for each unit and each bin.</span>
+
+<span class="sd">    Let :math:`x(t)` be the feature samples, at the sampling rate :math:`f_s`,</span>
+<span class="sd">    and let :math:`B` be a bin. The **occupancy** :math:`\\mathrm{occ}(B)` is</span>
+<span class="sd">    the number of feature samples in :math:`B`. Thus</span>
+<span class="sd">    :math:`\\mathrm{occ}(B) / f_s` is the time spent in :math:`B`.</span>
+
+<span class="sd">    **Spike times** (TsGroup or Ts). The function matches each spike to the</span>
+<span class="sd">    closest feature sample. Let :math:`N_u(B)` be the number of spikes of the</span>
+<span class="sd">    unit :math:`u` whose matched sample is in :math:`B`. The tuning curve is the</span>
+<span class="sd">    firing rate in :math:`B`, in Hz:</span>
+
+<span class="sd">    .. math::</span>
+
+<span class="sd">        \\lambda_u(B) = \\frac{N_u(B)}{\\mathrm{occ}(B) / f_s}</span>
+<span class="sd">        = f_s \\frac{N_u(B)}{\\mathrm{occ}(B)}</span>
+
+<span class="sd">    **Continuous values** (TsdFrame or Tsd), for example calcium imaging. The</span>
+<span class="sd">    function matches each sample :math:`y_u(t)` of the data to the closest</span>
+<span class="sd">    feature sample. Let :math:`T(B)` be the set of data timestamps whose matched</span>
+<span class="sd">    sample is in :math:`B`. The tuning curve is the mean value in :math:`B`:</span>
+
+<span class="sd">    .. math::</span>
+
+<span class="sd">        \\bar{y}_u(B) = \\frac{1}{|T(B)|} \\sum_{t \\in T(B)} y_u(t)</span>
+
+<span class="sd">    The function uses only the spikes, the data samples and the feature samples</span>
+<span class="sd">    in ``epochs``. A spike or a data sample matches only a feature sample of the</span>
+<span class="sd">    same epoch. A feature value outside the bin edges is not in any bin.</span>
+
+<span class="sd">    Empty bins:</span>
+
+<span class="sd">    - If :math:`\\mathrm{occ}(B) = 0`, the tuning curve is NaN in :math:`B`.</span>
+<span class="sd">    - For continuous values, if :math:`\\mathrm{occ}(B) &gt; 0` but :math:`T(B)` is</span>
+<span class="sd">      empty, the tuning curve is 0 in :math:`B`.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    data : TsGroup, Ts, TsdFrame or Tsd</span>
+<span class="sd">        The responses: spike times (a TsGroup, or a Ts for one unit), or</span>
+<span class="sd">        continuous values (a TsdFrame, or a Tsd for one unit). A Ts or a Tsd</span>
+<span class="sd">        becomes the unit 0. The function uses a TsGroup member that is a Tsd as</span>
+<span class="sd">        a Ts, and gives a warning.</span>
+<span class="sd">    features : Tsd or TsdFrame</span>
+<span class="sd">        The features, with one column for each feature. Examples are the</span>
+<span class="sd">        position, the head direction or the speed.</span>
+<span class="sd">    bins : int, sequence of int, or sequence of arrays, optional</span>
+<span class="sd">        The bins of the features:</span>
+
+<span class="sd">        - An int: the number of bins of each feature. Default is 10.</span>
+<span class="sd">        - A sequence of int: the number of bins of each feature, in order.</span>
+<span class="sd">        - A sequence of arrays: the increasing bin edges of each feature. For</span>
+<span class="sd">          one feature, one array of edges is also accepted.</span>
+
+<span class="sd">        Each bin includes its left edge. The last bin also includes its right</span>
+<span class="sd">        edge.</span>
+<span class="sd">    range : sequence of (float, float), optional</span>
+<span class="sd">        The lower edge and the upper edge of each feature, when ``bins`` does</span>
+<span class="sd">        not give the edges. An entry of None uses the minimum and the maximum of</span>
+<span class="sd">        the feature. For one feature, one tuple is also accepted. If None</span>
+<span class="sd">        (default), the function uses the minimum and the maximum of each</span>
+<span class="sd">        feature.</span>
+<span class="sd">    epochs : IntervalSet, optional</span>
+<span class="sd">        The epochs to use. If None (default), the function uses the time</span>
+<span class="sd">        support of ``features``.</span>
+<span class="sd">    fs : float, optional</span>
+<span class="sd">        The sampling rate :math:`f_s` of the features, in Hz. If None</span>
+<span class="sd">        (default), the function uses 1 divided by the mean interval between two</span>
+<span class="sd">        feature samples in ``epochs``. Give the exact value when you know it.</span>
+<span class="sd">    feature_names : list of str, optional</span>
+<span class="sd">        The name of each feature, used as the dimension names of the result. If</span>
+<span class="sd">        None (default), the function uses the column names of ``features``, or</span>
+<span class="sd">        ``&quot;0&quot;`` for a Tsd.</span>
+<span class="sd">    return_pandas : bool, optional</span>
+<span class="sd">        If True, return a pandas.DataFrame with one row for each bin and one</span>
+<span class="sd">        column for each unit. Only for one feature. The DataFrame does not</span>
+<span class="sd">        keep the attributes. Default is False.</span>
+<span class="sd">    return_counts : bool, optional</span>
+<span class="sd">        Only for spike times. If True, return the spike counts</span>
+<span class="sd">        :math:`N_u(B)`, not divided by the occupancy. The attributes keep the</span>
+<span class="sd">        occupancy and :math:`f_s`, so that you can divide later. Default is</span>
+<span class="sd">        False.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    xarray.DataArray</span>
+<span class="sd">        The tuning curves. The first dimension is ``&quot;unit&quot;``, then one</span>
+<span class="sd">        dimension for each feature, with the bin centers as coordinates. The</span>
+<span class="sd">        attributes are:</span>
+
+<span class="sd">        - ``occupancy``: :math:`\\mathrm{occ}(B)`, with one value for each bin.</span>
+<span class="sd">        - ``bin_edges``: one array of edges for each feature.</span>
+<span class="sd">        - ``fs``: the sampling rate :math:`f_s`.</span>
+<span class="sd">        - ``rates``: only for spike times. The mean firing rate of each unit</span>
+<span class="sd">          in ``epochs``: its number of spikes divided by the total duration of</span>
+<span class="sd">          the epochs.</span>
+<span class="sd">    pandas.DataFrame</span>
+<span class="sd">        If ``return_pandas`` is True.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    TypeError</span>
+<span class="sd">        If ``data`` or ``features`` has an incorrect type, if</span>
+<span class="sd">        ``feature_names`` is not a list of str, if ``epochs`` is not an</span>
+<span class="sd">        IntervalSet, if ``fs`` is not a number, or if ``return_pandas`` or</span>
+<span class="sd">        ``return_counts`` is not a boolean.</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If ``feature_names`` or ``bins`` does not have one entry for each</span>
+<span class="sd">        feature, or if ``range`` is one tuple with more than one feature.</span>
+
+<span class="sd">    See Also</span>
+<span class="sd">    --------</span>
+<span class="sd">    compute_response_per_epoch : The mean response of each unit in each epoch.</span>
+<span class="sd">    compute_mutual_information : The information that tuning curves give.</span>
+<span class="sd">    decode_bayes : Decode the features from spikes and tuning curves.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    Spike times and one feature:</span>
+
+<span class="sd">        &gt;&gt;&gt; import pynapple as nap</span>
+<span class="sd">        &gt;&gt;&gt; import numpy as np; np.random.seed(42)</span>
+<span class="sd">        &gt;&gt;&gt; group = nap.TsGroup({</span>
+<span class="sd">        ...     1: nap.Ts(np.arange(0, 100, 0.1)),</span>
+<span class="sd">        ...     2: nap.Ts(np.arange(0, 100, 0.2))</span>
+<span class="sd">        ... })</span>
+<span class="sd">        &gt;&gt;&gt; feature = nap.Tsd(d=np.arange(0, 100, 0.1) % 1, t=np.arange(0, 100, 0.1))</span>
+<span class="sd">        &gt;&gt;&gt; tcs = nap.compute_tuning_curves(group, feature, bins=10)</span>
+<span class="sd">        &gt;&gt;&gt; tcs</span>
+<span class="sd">        &lt;xarray.DataArray (unit: 2, 0: 10)&gt; Size: 160B</span>
+<span class="sd">        array([[10., 10., 10., 10., 10., 10., 10., 10., 10., 10.],</span>
+<span class="sd">               [10.,  0., 10.,  0., 10.,  0., 10.,  0., 10.,  0.]])</span>
+<span class="sd">        Coordinates:</span>
+<span class="sd">          * unit     (unit) int64 16B 1 2</span>
+<span class="sd">          * 0        (0) float64 80B 0.045 0.135 0.225 0.315 ... 0.585 0.675 0.765 0.855</span>
+<span class="sd">        Attributes:</span>
+<span class="sd">            occupancy:  [100. 100. 100. 100. 100. 100. 100. 100. 100. 100.]</span>
+<span class="sd">            bin_edges:  [array([0.  , 0.09, 0.18, 0.27, 0.36, 0.45, 0.54, 0.63, 0.72,...</span>
+<span class="sd">            fs:         10.0</span>
+<span class="sd">            rates:      [10.01001001  5.00500501]</span>
+
+<span class="sd">    With more than one feature, the tuning curves have more than one dimension.</span>
+<span class="sd">    ``bins`` can give the number of bins of each feature:</span>
+
+<span class="sd">        &gt;&gt;&gt; features = nap.TsdFrame(</span>
+<span class="sd">        ...     d=np.stack(</span>
+<span class="sd">        ...         [</span>
+<span class="sd">        ...             np.arange(0, 100, 0.1) % 1,</span>
+<span class="sd">        ...             np.arange(0, 100, 0.1) % 2</span>
+<span class="sd">        ...         ],</span>
+<span class="sd">        ...         axis=1</span>
+<span class="sd">        ...     ),</span>
+<span class="sd">        ...     t=np.arange(0, 100, 0.1)</span>
+<span class="sd">        ... )</span>
+<span class="sd">        &gt;&gt;&gt; tcs = nap.compute_tuning_curves(group, features, bins=[5, 3])</span>
+<span class="sd">        &gt;&gt;&gt; tcs</span>
+<span class="sd">        &lt;xarray.DataArray (unit: 2, 0: 5, 1: 3)&gt; Size: 240B</span>
+<span class="sd">        array([[[10., 10., nan],</span>
+<span class="sd">                [10., 10., 10.],</span>
+<span class="sd">                [10., nan, 10.],</span>
+<span class="sd">                [10., 10., 10.],</span>
+<span class="sd">                [nan, 10., 10.]],</span>
+<span class="sd">        ...</span>
+<span class="sd">               [[ 5.,  5., nan],</span>
+<span class="sd">                [ 5., 10.,  0.],</span>
+<span class="sd">                [ 5., nan,  5.],</span>
+<span class="sd">                [10.,  0.,  5.],</span>
+<span class="sd">                [nan,  5.,  5.]]])</span>
+<span class="sd">        Coordinates:</span>
+<span class="sd">          * unit     (unit) int64 16B 1 2</span>
+<span class="sd">          * 0        (0) float64 40B 0.09 0.27 0.45 0.63 0.81</span>
+<span class="sd">          * 1        (1) float64 24B 0.3167 0.95 1.583</span>
+<span class="sd">        Attributes:</span>
+<span class="sd">            occupancy:  [[100. 100.   0.]\\n [100.  50.  50.]\\n [100.   0. 100.]\\n [ 5...</span>
+<span class="sd">            bin_edges:  [array([0.  , 0.18, 0.36, 0.54, 0.72, 0.9 ]), array([0.      ...</span>
+<span class="sd">            fs:         10.0</span>
+<span class="sd">            rates:      [10.01001001  5.00500501]</span>
+
+<span class="sd">    ``bins`` can also give the bin edges of each feature:</span>
+
+<span class="sd">        &gt;&gt;&gt; tcs = nap.compute_tuning_curves(</span>
+<span class="sd">        ...     group,</span>
+<span class="sd">        ...     features,</span>
+<span class="sd">        ...     bins=[np.linspace(0, 1, 5), np.linspace(0, 2, 3)]</span>
+<span class="sd">        ... )</span>
+<span class="sd">        &gt;&gt;&gt; tcs</span>
+<span class="sd">        &lt;xarray.DataArray (unit: 2, 0: 4, 1: 2)&gt; Size: 128B</span>
+<span class="sd">        array([[[10.        , 10.        ],</span>
+<span class="sd">                [10.        , 10.        ],</span>
+<span class="sd">                [10.        , 10.        ],</span>
+<span class="sd">                [10.        , 10.        ]],</span>
+<span class="sd">        ...</span>
+<span class="sd">               [[ 6.66666667,  6.66666667],</span>
+<span class="sd">                [ 5.        ,  5.        ],</span>
+<span class="sd">                [ 3.33333333,  3.33333333],</span>
+<span class="sd">                [ 5.        ,  5.        ]]])</span>
+<span class="sd">        Coordinates:</span>
+<span class="sd">          * unit     (unit) int64 16B 1 2</span>
+<span class="sd">          * 0        (0) float64 32B 0.125 0.375 0.625 0.875</span>
+<span class="sd">          * 1        (1) float64 16B 0.5 1.5</span>
+<span class="sd">        Attributes:</span>
+<span class="sd">            occupancy:  [[150. 150.]\\n [100. 100.]\\n [150. 150.]\\n [100. 100.]]</span>
+<span class="sd">            bin_edges:  [array([0.  , 0.25, 0.5 , 0.75, 1.  ]), array([0., 1., 2.])]</span>
+<span class="sd">            fs:         10.0</span>
+<span class="sd">            rates:      [10.01001001  5.00500501]</span>
+
+<span class="sd">    With continuous values (for example calcium imaging), the tuning curves are</span>
+<span class="sd">    the mean values in each bin:</span>
+
+<span class="sd">        &gt;&gt;&gt; frame = nap.TsdFrame(d=np.random.rand(2000, 3), t=np.arange(0, 100, 0.05))</span>
+<span class="sd">        &gt;&gt;&gt; tcs = nap.compute_tuning_curves(frame, feature, bins=10)</span>
+<span class="sd">        &gt;&gt;&gt; tcs</span>
+<span class="sd">        &lt;xarray.DataArray (unit: 3, 0: 10)&gt; Size: 240B</span>
+<span class="sd">        array([[0.50188524, 0.47039876, 0.52645761, 0.50672026, 0.51754981,</span>
+<span class="sd">                0.49333603, 0.50215856, 0.51170549, 0.53723666, 0.51711987],</span>
+<span class="sd">               [0.49673344, 0.45840472, 0.49148886, 0.49107241, 0.53621963,</span>
+<span class="sd">                0.52414748, 0.49547209, 0.47547469, 0.4688882 , 0.49582293],</span>
+<span class="sd">               [0.47057384, 0.48928271, 0.48659081, 0.49216857, 0.50806709,</span>
+<span class="sd">                0.50675432, 0.47783004, 0.51557003, 0.41351384, 0.52013083]])</span>
+<span class="sd">        Coordinates:</span>
+<span class="sd">          * unit     (unit) int64 24B 0 1 2</span>
+<span class="sd">          * 0        (0) float64 80B 0.045 0.135 0.225 0.315 ... 0.585 0.675 0.765 0.855</span>
+<span class="sd">        Attributes:</span>
+<span class="sd">            occupancy:  [100. 100. 100. 100. 100. 100. 100. 100. 100. 100.]</span>
+<span class="sd">            bin_edges:  [array([0.  , 0.09, 0.18, 0.27, 0.36, 0.45, 0.54, 0.63, 0.72,...</span>
+<span class="sd">            fs:         10.0</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">xarray</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">xr</span>
+
+    <span class="c1"># check data</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="p">(</span><span class="n">nap</span><span class="o">.</span><span class="n">TsdFrame</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">TsGroup</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">Ts</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">Tsd</span><span class="p">)):</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">&quot;data should be a TsdFrame, TsGroup, Ts, or Tsd.&quot;</span><span class="p">)</span>
+
+    <span class="c1"># check features</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">features</span><span class="p">,</span> <span class="p">(</span><span class="n">nap</span><span class="o">.</span><span class="n">TsdFrame</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">Tsd</span><span class="p">)):</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">&quot;features should be a Tsd or TsdFrame.&quot;</span><span class="p">)</span>
+
+    <span class="c1"># check feature names</span>
+    <span class="k">if</span> <span class="n">feature_names</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">feature_names</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="n">features</span><span class="o">.</span><span class="n">columns</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">features</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">TsdFrame</span><span class="p">)</span> <span class="k">else</span> <span class="p">[</span><span class="s2">&quot;0&quot;</span><span class="p">]</span>
+        <span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">if</span> <span class="p">(</span>
+            <span class="ow">not</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">feature_names</span><span class="p">,</span> <span class="s2">&quot;__len__&quot;</span><span class="p">)</span>
+            <span class="ow">or</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">feature_names</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span>
+            <span class="ow">or</span> <span class="ow">not</span> <span class="nb">all</span><span class="p">(</span><span class="nb">isinstance</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">feature_names</span><span class="p">)</span>
+        <span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">&quot;feature_names should be a list of strings.&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">feature_names</span><span class="p">)</span> <span class="o">!=</span> <span class="p">(</span>
+            <span class="mi">1</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">features</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">Tsd</span><span class="p">)</span> <span class="k">else</span> <span class="n">features</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+        <span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;feature_names should match the number of features.&quot;</span><span class="p">)</span>
+
+    <span class="c1"># check bins</span>
+    <span class="n">n_features</span> <span class="o">=</span> <span class="mi">1</span> <span class="k">if</span> <span class="n">features</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">1</span> <span class="k">else</span> <span class="n">features</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">n_features</span> <span class="o">==</span> <span class="mi">1</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">ndim</span><span class="p">(</span><span class="n">bins</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">bins</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="n">bins</span> <span class="o">=</span> <span class="p">[</span><span class="n">bins</span><span class="p">]</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">n_bin_specs</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">bins</span><span class="p">)</span>
+    <span class="k">except</span> <span class="ne">TypeError</span><span class="p">:</span>
+        <span class="n">n_bin_specs</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="k">if</span> <span class="n">n_bin_specs</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">n_bin_specs</span> <span class="o">!=</span> <span class="n">n_features</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="s2">&quot;bins should contain one specification per feature &quot;</span>
+            <span class="sa">f</span><span class="s2">&quot;(expected </span><span class="si">{</span><span class="n">n_features</span><span class="si">}</span><span class="s2">, got </span><span class="si">{</span><span class="n">n_bin_specs</span><span class="si">}</span><span class="s2">). To use explicit bin &quot;</span>
+            <span class="s2">&quot;edges with multiple features, pass one array per feature.&quot;</span>
+        <span class="p">)</span>
+
+    <span class="c1"># check epochs</span>
+    <span class="k">if</span> <span class="n">epochs</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">epochs</span> <span class="o">=</span> <span class="n">features</span><span class="o">.</span><span class="n">time_support</span>
+    <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">epochs</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">IntervalSet</span><span class="p">):</span>
+        <span class="n">features</span> <span class="o">=</span> <span class="n">features</span><span class="o">.</span><span class="n">restrict</span><span class="p">(</span><span class="n">epochs</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">&quot;epochs should be an IntervalSet.&quot;</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">Ts</span><span class="p">):</span>
+        <span class="n">data</span> <span class="o">=</span> <span class="n">nap</span><span class="o">.</span><span class="n">TsGroup</span><span class="p">({</span><span class="mi">0</span><span class="p">:</span> <span class="n">data</span><span class="p">})</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">TsGroup</span><span class="p">):</span>
+        <span class="c1"># spikes are restricted while being matched, see `_match_and_count_spikes`</span>
+        <span class="n">data</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">restrict</span><span class="p">(</span><span class="n">epochs</span><span class="p">)</span>
+
+    <span class="c1"># check fs</span>
+    <span class="k">if</span> <span class="n">fs</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">fs</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">features</span><span class="o">.</span><span class="n">time_diff</span><span class="p">(</span><span class="n">epochs</span><span class="o">=</span><span class="n">epochs</span><span class="p">)</span><span class="o">.</span><span class="n">values</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">fs</span><span class="p">,</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">)):</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">&quot;fs should be a number (int or float)&quot;</span><span class="p">)</span>
+
+    <span class="c1"># check range</span>
+    <span class="k">if</span> <span class="nb">range</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="nb">range</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">features</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">1</span> <span class="ow">or</span> <span class="n">features</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="nb">range</span> <span class="o">=</span> <span class="p">[</span><span class="nb">range</span><span class="p">]</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="s2">&quot;range should be a sequence of tuples, one for each feature.&quot;</span>
+            <span class="p">)</span>
+
+    <span class="c1"># check return_pandas</span>
+    <span class="k">if</span> <span class="p">(</span>
+        <span class="n">return_pandas</span> <span class="o">!=</span> <span class="mi">1</span>
+        <span class="ow">and</span> <span class="n">return_pandas</span> <span class="o">!=</span> <span class="mi">0</span>
+        <span class="ow">and</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">return_pandas</span><span class="p">,</span> <span class="nb">bool</span><span class="p">)</span>
+    <span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">&quot;return_pandas should be a boolean.&quot;</span><span class="p">)</span>
+
+    <span class="c1"># check return_counts</span>
+    <span class="k">if</span> <span class="p">(</span>
+        <span class="n">return_counts</span> <span class="o">!=</span> <span class="mi">1</span>
+        <span class="ow">and</span> <span class="n">return_counts</span> <span class="o">!=</span> <span class="mi">0</span>
+        <span class="ow">and</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">return_counts</span><span class="p">,</span> <span class="nb">bool</span><span class="p">)</span>
+    <span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">&quot;return_counts should be a boolean.&quot;</span><span class="p">)</span>
+
+    <span class="c1"># occupancy</span>
+    <span class="c1"># The feature is binned once: the same bin index gives the occupancy and,</span>
+    <span class="c1"># for spikes, each spike&#39;s bin.</span>
+    <span class="n">bin_edges</span> <span class="o">=</span> <span class="n">_bin_edges</span><span class="p">(</span><span class="n">features</span><span class="p">,</span> <span class="n">bins</span><span class="p">,</span> <span class="nb">range</span><span class="p">)</span>
+    <span class="n">feature_bins</span><span class="p">,</span> <span class="n">n_flat</span> <span class="o">=</span> <span class="n">_flat_bin_index</span><span class="p">(</span><span class="n">features</span><span class="p">,</span> <span class="n">bin_edges</span><span class="p">)</span>
+    <span class="n">occupancy</span> <span class="o">=</span> <span class="n">_histogram_from_bin_index</span><span class="p">(</span><span class="n">feature_bins</span><span class="p">,</span> <span class="n">n_flat</span><span class="p">,</span> <span class="n">bin_edges</span><span class="p">)</span>
+
+    <span class="c1"># tuning curves</span>
+    <span class="c1"># np.asarray drops any name carried by a pandas Index (TsdFrame.columns</span>
+    <span class="c1"># loaded from NWB is named &quot;id&quot;), which xarray would otherwise use as the</span>
+    <span class="c1"># coordinate dimension instead of &quot;unit&quot;.</span>
+    <span class="n">keys</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span>
+        <span class="n">data</span><span class="o">.</span><span class="n">keys</span><span class="p">()</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">TsGroup</span><span class="p">)</span>
+        <span class="k">else</span> <span class="n">data</span><span class="o">.</span><span class="n">columns</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">TsdFrame</span><span class="p">)</span>
+        <span class="k">else</span> <span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="p">)</span>
+    <span class="n">rates</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">TsGroup</span><span class="p">):</span>
+        <span class="c1"># SPIKES</span>
+        <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">data</span><span class="o">.</span><span class="n">index</span><span class="p">[</span><span class="n">data</span><span class="o">.</span><span class="n">_is_tsd</span><span class="p">]:</span>
+            <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;TsGroup entry </span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2"> was not a Ts, but treating it as one!&quot;</span><span class="p">)</span>
+
+        <span class="c1"># Every unit is matched against the same feature, so the whole group is</span>
+        <span class="c1"># matched at once, and against the feature&#39;s bin index rather than its</span>
+        <span class="c1"># values: the bin of each spike&#39;s matching sample is counted directly,</span>
+        <span class="c1"># with exactly the matching and epochs `value_from` would have used on</span>
+        <span class="c1"># the feature itself.</span>
+        <span class="n">tcs</span><span class="p">,</span> <span class="n">rates</span> <span class="o">=</span> <span class="n">_match_and_count_spikes</span><span class="p">(</span>
+            <span class="n">data</span><span class="p">,</span> <span class="n">features</span><span class="p">,</span> <span class="n">feature_bins</span><span class="p">,</span> <span class="n">n_flat</span><span class="p">,</span> <span class="n">bin_edges</span><span class="p">,</span> <span class="n">epochs</span>
+        <span class="p">)</span>
+        <span class="k">with</span> <span class="n">np</span><span class="o">.</span><span class="n">errstate</span><span class="p">(</span><span class="n">divide</span><span class="o">=</span><span class="s2">&quot;ignore&quot;</span><span class="p">,</span> <span class="n">invalid</span><span class="o">=</span><span class="s2">&quot;ignore&quot;</span><span class="p">):</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">return_counts</span><span class="p">:</span>
+                <span class="n">tcs</span> <span class="o">=</span> <span class="p">(</span><span class="n">tcs</span> <span class="o">/</span> <span class="n">occupancy</span><span class="p">)</span> <span class="o">*</span> <span class="n">fs</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="c1"># RATES</span>
+        <span class="n">values</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">value_from</span><span class="p">(</span><span class="n">features</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">Tsd</span><span class="p">):</span>
+            <span class="n">data</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">expand_dims</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">values</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="c1"># the raw array: `data[:, i]` below would rebuild a Tsd per column</span>
+            <span class="n">data</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">values</span>
+        <span class="c1"># every column is histogrammed over the same samples and the same edges,</span>
+        <span class="c1"># so the bin assignment is computed once and only the weights change</span>
+        <span class="n">flat_index</span><span class="p">,</span> <span class="n">n_flat</span> <span class="o">=</span> <span class="n">_flat_bin_index</span><span class="p">(</span><span class="n">values</span><span class="p">,</span> <span class="n">bin_edges</span><span class="p">)</span>
+        <span class="n">counts</span> <span class="o">=</span> <span class="n">_histogram_from_bin_index</span><span class="p">(</span><span class="n">flat_index</span><span class="p">,</span> <span class="n">n_flat</span><span class="p">,</span> <span class="n">bin_edges</span><span class="p">)</span>
+        <span class="n">counts</span><span class="p">[</span><span class="n">counts</span> <span class="o">==</span> <span class="mi">0</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span>
+        <span class="n">tcs</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">stack</span><span class="p">(</span>
+            <span class="p">[</span>
+                <span class="n">_histogram_from_bin_index</span><span class="p">(</span>
+                    <span class="n">flat_index</span><span class="p">,</span> <span class="n">n_flat</span><span class="p">,</span> <span class="n">bin_edges</span><span class="p">,</span> <span class="n">weights</span><span class="o">=</span><span class="n">data</span><span class="p">[:,</span> <span class="n">i</span><span class="p">]</span>
+                <span class="p">)</span>
+                <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">keys</span><span class="p">))</span>
+            <span class="p">]</span>
+        <span class="p">)</span>
+        <span class="n">tcs</span> <span class="o">/=</span> <span class="n">counts</span>
+        <span class="n">tcs</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">isnan</span><span class="p">(</span><span class="n">tcs</span><span class="p">)]</span> <span class="o">=</span> <span class="mf">0.0</span>
+        <span class="n">tcs</span><span class="p">[:,</span> <span class="n">occupancy</span> <span class="o">==</span> <span class="mf">0.0</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span>
+
+    <span class="n">attrs</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;occupancy&quot;</span><span class="p">:</span> <span class="n">occupancy</span><span class="p">,</span> <span class="s2">&quot;bin_edges&quot;</span><span class="p">:</span> <span class="n">bin_edges</span><span class="p">,</span> <span class="s2">&quot;fs&quot;</span><span class="p">:</span> <span class="n">fs</span><span class="p">}</span>
+    <span class="k">if</span> <span class="n">rates</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">attrs</span><span class="p">[</span><span class="s2">&quot;rates&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">rates</span>
+    <span class="n">tcs</span> <span class="o">=</span> <span class="n">xr</span><span class="o">.</span><span class="n">DataArray</span><span class="p">(</span>
+        <span class="n">tcs</span><span class="p">,</span>
+        <span class="n">coords</span><span class="o">=</span><span class="p">{</span>
+            <span class="s2">&quot;unit&quot;</span><span class="p">:</span> <span class="n">keys</span><span class="p">,</span>
+            <span class="o">**</span><span class="p">{</span>
+                <span class="nb">str</span><span class="p">(</span><span class="n">feature_name</span><span class="p">):</span> <span class="n">e</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">diff</span><span class="p">(</span><span class="n">e</span><span class="p">)</span> <span class="o">/</span> <span class="mi">2</span>
+                <span class="k">for</span> <span class="n">feature_name</span><span class="p">,</span> <span class="n">e</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">feature_names</span><span class="p">,</span> <span class="n">bin_edges</span><span class="p">)</span>
+            <span class="p">},</span>
+        <span class="p">},</span>
+        <span class="n">attrs</span><span class="o">=</span><span class="n">attrs</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="k">if</span> <span class="n">return_pandas</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">tcs</span><span class="o">.</span><span class="n">to_pandas</span><span class="p">()</span><span class="o">.</span><span class="n">T</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">tcs</span></div>
+
+
+
+<div class="viewcode-block" id="compute_response_per_epoch">
+<a class="viewcode-back" href="../../../generated/pynapple.process.tuning_curves.html#pynapple.process.tuning_curves.compute_response_per_epoch">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">compute_response_per_epoch</span><span class="p">(</span>
+    <span class="n">data</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">nap</span><span class="o">.</span><span class="n">TsGroup</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">Ts</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">TsdFrame</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">Tsd</span><span class="p">],</span>
+    <span class="n">epochs_dict</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Hashable</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">IntervalSet</span><span class="p">],</span>
+    <span class="n">return_pandas</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Union</span><span class="p">[</span><span class="n">xr</span><span class="o">.</span><span class="n">DataArray</span><span class="p">,</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Compute the mean response of each unit of ``data`` in each set of epochs.</span>
+
+<span class="sd">    Use this function for discrete conditions, for example stimuli that are</span>
+<span class="sd">    presented more than once. Each entry of ``epochs_dict`` is one condition,</span>
+<span class="sd">    and its IntervalSet holds all the presentations of the condition.</span>
+
+<span class="sd">    Let :math:`E` be the IntervalSet of one condition, and let :math:`|E|` be</span>
+<span class="sd">    its total duration, in seconds.</span>
+
+<span class="sd">    **Spike times** (TsGroup or Ts). Let :math:`N_u(E)` be the number of</span>
+<span class="sd">    spikes of the unit :math:`u` in :math:`E`. The response is the firing</span>
+<span class="sd">    rate in :math:`E`, in Hz:</span>
+
+<span class="sd">    .. math::</span>
+
+<span class="sd">        \\lambda_u(E) = \\frac{N_u(E)}{|E|}</span>
+
+<span class="sd">    **Continuous values** (TsdFrame or Tsd), for example calcium imaging. Let</span>
+<span class="sd">    :math:`T(E)` be the set of data timestamps in :math:`E`. The response is</span>
+<span class="sd">    the mean value in :math:`E`:</span>
+
+<span class="sd">    .. math::</span>
+
+<span class="sd">        \\bar{y}_u(E) = \\frac{1}{|T(E)|} \\sum_{t \\in T(E)} y_u(t)</span>
+
+<span class="sd">    A spike or a sample exactly on the start or on the end of an epoch is in</span>
+<span class="sd">    the epoch. The IntervalSets of two conditions can overlap, but the epochs</span>
+<span class="sd">    of one IntervalSet cannot overlap. For continuous values, a condition</span>
+<span class="sd">    with no data sample gives NaN.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    data : TsGroup, Ts, TsdFrame or Tsd</span>
+<span class="sd">        The responses: spike times (a TsGroup, or a Ts for one unit), or</span>
+<span class="sd">        continuous values (a TsdFrame, or a Tsd for one unit). A Ts or a Tsd</span>
+<span class="sd">        becomes the unit 0.</span>
+<span class="sd">    epochs_dict : dict of IntervalSet</span>
+<span class="sd">        One entry for each condition. The keys are the names of the</span>
+<span class="sd">        conditions, and the values are their epochs. The dict must not be</span>
+<span class="sd">        empty.</span>
+<span class="sd">    return_pandas : bool, optional</span>
+<span class="sd">        If True, return a pandas.DataFrame with one row for each condition and</span>
+<span class="sd">        one column for each unit. Default is False.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    xarray.DataArray</span>
+<span class="sd">        The responses, with the dimensions ``&quot;unit&quot;`` and ``&quot;epochs&quot;``. The</span>
+<span class="sd">        coordinates are the unit labels and the keys of ``epochs_dict``.</span>
+<span class="sd">    pandas.DataFrame</span>
+<span class="sd">        If ``return_pandas`` is True.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    TypeError</span>
+<span class="sd">        If ``data`` has an incorrect type, if ``epochs_dict`` is not a</span>
+<span class="sd">        non-empty dict of IntervalSets, or if ``return_pandas`` is not a</span>
+<span class="sd">        boolean.</span>
+
+<span class="sd">    See Also</span>
+<span class="sd">    --------</span>
+<span class="sd">    compute_tuning_curves : The response of each unit as a function of</span>
+<span class="sd">        continuous features.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    Spike times, with two conditions:</span>
+
+<span class="sd">        &gt;&gt;&gt; import pynapple as nap</span>
+<span class="sd">        &gt;&gt;&gt; import numpy as np; np.random.seed(42)</span>
+<span class="sd">        &gt;&gt;&gt; epochs_dict =  {</span>
+<span class="sd">        ...     &quot;stim0&quot;: nap.IntervalSet(start=0, end=30),</span>
+<span class="sd">        ...     &quot;stim1&quot;:nap.IntervalSet(start=60, end=90)</span>
+<span class="sd">        ... }</span>
+<span class="sd">        &gt;&gt;&gt; group = nap.TsGroup({</span>
+<span class="sd">        ...     1: nap.Ts(np.arange(0, 100, 0.1)),</span>
+<span class="sd">        ...     2: nap.Ts(np.arange(0, 100, 0.2))</span>
+<span class="sd">        ... })</span>
+<span class="sd">        &gt;&gt;&gt; tcs = nap.compute_response_per_epoch(group, epochs_dict)</span>
+<span class="sd">        &gt;&gt;&gt; tcs</span>
+<span class="sd">        &lt;xarray.DataArray (unit: 2, epochs: 2)&gt; Size: 32B</span>
+<span class="sd">        array([[10.03333333, 10.03333333],</span>
+<span class="sd">               [ 5.03333333,  5.03333333]])</span>
+<span class="sd">        Coordinates:</span>
+<span class="sd">          * unit     (unit) int64 16B 1 2</span>
+<span class="sd">          * epochs   (epochs) &lt;U5 40B &#39;stim0&#39; &#39;stim1&#39;</span>
+
+<span class="sd">    The same responses as a pandas.DataFrame:</span>
+
+<span class="sd">        &gt;&gt;&gt; nap.compute_response_per_epoch(</span>
+<span class="sd">        ...     group, epochs_dict, return_pandas=True</span>
+<span class="sd">        ... )  # doctest: +NORMALIZE_WHITESPACE</span>
+<span class="sd">        unit            1         2</span>
+<span class="sd">        epochs</span>
+<span class="sd">        stim0   10.033333  5.033333</span>
+<span class="sd">        stim1   10.033333  5.033333</span>
+
+<span class="sd">    Continuous values (for example calcium imaging), with the mean value in</span>
+<span class="sd">    each condition:</span>
+
+<span class="sd">        &gt;&gt;&gt; frame = nap.TsdFrame(d=np.random.rand(2000, 3), t=np.arange(0, 100, 0.05))</span>
+<span class="sd">        &gt;&gt;&gt; tcs = nap.compute_response_per_epoch(frame, epochs_dict)</span>
+<span class="sd">        &gt;&gt;&gt; tcs</span>
+<span class="sd">        &lt;xarray.DataArray (unit: 3, epochs: 2)&gt; Size: 48B</span>
+<span class="sd">        array([[0.50946668, 0.50897635],</span>
+<span class="sd">               [0.48343249, 0.48191892],</span>
+<span class="sd">               [0.50063158, 0.48748094]])</span>
+<span class="sd">        Coordinates:</span>
+<span class="sd">          * unit     (unit) int64 24B 0 1 2</span>
+<span class="sd">          * epochs   (epochs) &lt;U5 40B &#39;stim0&#39; &#39;stim1&#39;</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">xarray</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">xr</span>
+
+    <span class="c1"># check data</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="p">(</span><span class="n">nap</span><span class="o">.</span><span class="n">TsdFrame</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">TsGroup</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">Ts</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">Tsd</span><span class="p">)):</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">&quot;data should be a TsdFrame, TsGroup, Ts, or Tsd.&quot;</span><span class="p">)</span>
+
+    <span class="c1"># check epochs_dict</span>
+    <span class="k">if</span> <span class="p">(</span>
+        <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">epochs_dict</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span>
+        <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="n">epochs_dict</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span>
+        <span class="ow">or</span> <span class="ow">not</span> <span class="nb">all</span><span class="p">(</span><span class="nb">isinstance</span><span class="p">(</span><span class="n">epoch</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">IntervalSet</span><span class="p">)</span> <span class="k">for</span> <span class="n">epoch</span> <span class="ow">in</span> <span class="n">epochs_dict</span><span class="o">.</span><span class="n">values</span><span class="p">())</span>
+    <span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">&quot;epochs_dict should be a dictionary of IntervalSets.&quot;</span><span class="p">)</span>
+
+    <span class="c1"># check return_pandas</span>
+    <span class="k">if</span> <span class="p">(</span>
+        <span class="n">return_pandas</span> <span class="o">!=</span> <span class="mi">1</span>
+        <span class="ow">and</span> <span class="n">return_pandas</span> <span class="o">!=</span> <span class="mi">0</span>
+        <span class="ow">and</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">return_pandas</span><span class="p">,</span> <span class="nb">bool</span><span class="p">)</span>
+    <span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">&quot;return_pandas should be a boolean.&quot;</span><span class="p">)</span>
+
+    <span class="c1"># tuning curves</span>
+    <span class="c1"># See compute_tuning_curves: np.asarray drops the pandas Index name.</span>
+    <span class="n">keys</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span>
+        <span class="n">data</span><span class="o">.</span><span class="n">keys</span><span class="p">()</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">TsGroup</span><span class="p">)</span>
+        <span class="k">else</span> <span class="n">data</span><span class="o">.</span><span class="n">columns</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">TsdFrame</span><span class="p">)</span>
+        <span class="k">else</span> <span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="p">)</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="p">(</span><span class="n">nap</span><span class="o">.</span><span class="n">TsGroup</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">Ts</span><span class="p">)):</span>
+        <span class="c1"># SPIKES</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">Ts</span><span class="p">):</span>
+            <span class="n">data</span> <span class="o">=</span> <span class="n">nap</span><span class="o">.</span><span class="n">TsGroup</span><span class="p">({</span><span class="mi">0</span><span class="p">:</span> <span class="n">data</span><span class="p">},</span> <span class="n">time_support</span><span class="o">=</span><span class="n">data</span><span class="o">.</span><span class="n">time_support</span><span class="p">)</span>
+        <span class="n">tcs</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">stack</span><span class="p">(</span>
+            <span class="p">[</span>
+                <span class="n">data</span><span class="o">.</span><span class="n">restrict</span><span class="p">(</span><span class="n">epoch</span><span class="p">)</span><span class="o">.</span><span class="n">count</span><span class="p">()</span><span class="o">.</span><span class="n">values</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span> <span class="o">/</span> <span class="n">epoch</span><span class="o">.</span><span class="n">tot_length</span><span class="p">(</span><span class="s2">&quot;s&quot;</span><span class="p">)</span>
+                <span class="k">for</span> <span class="n">epoch</span> <span class="ow">in</span> <span class="n">epochs_dict</span><span class="o">.</span><span class="n">values</span><span class="p">()</span>
+            <span class="p">],</span>
+            <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
+        <span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="c1"># RATES</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">Tsd</span><span class="p">):</span>
+            <span class="n">data</span> <span class="o">=</span> <span class="n">nap</span><span class="o">.</span><span class="n">TsdFrame</span><span class="p">(</span>
+                <span class="n">d</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">expand_dims</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">values</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">),</span>
+                <span class="n">t</span><span class="o">=</span><span class="n">data</span><span class="o">.</span><span class="n">times</span><span class="p">(),</span>
+                <span class="n">time_support</span><span class="o">=</span><span class="n">data</span><span class="o">.</span><span class="n">time_support</span><span class="p">,</span>
+            <span class="p">)</span>
+        <span class="n">tcs</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">stack</span><span class="p">(</span>
+            <span class="p">[</span>
+                <span class="n">data</span><span class="o">.</span><span class="n">restrict</span><span class="p">(</span><span class="n">epoch</span><span class="p">)</span><span class="o">.</span><span class="n">values</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+                <span class="k">for</span> <span class="n">epoch</span> <span class="ow">in</span> <span class="n">epochs_dict</span><span class="o">.</span><span class="n">values</span><span class="p">()</span>
+            <span class="p">],</span>
+            <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
+        <span class="p">)</span>
+    <span class="n">tcs</span> <span class="o">=</span> <span class="n">xr</span><span class="o">.</span><span class="n">DataArray</span><span class="p">(</span>
+        <span class="n">tcs</span><span class="p">,</span>
+        <span class="n">coords</span><span class="o">=</span><span class="p">{</span>
+            <span class="s2">&quot;unit&quot;</span><span class="p">:</span> <span class="n">keys</span><span class="p">,</span>
+            <span class="s2">&quot;epochs&quot;</span><span class="p">:</span> <span class="nb">list</span><span class="p">(</span><span class="n">epochs_dict</span><span class="o">.</span><span class="n">keys</span><span class="p">()),</span>
+        <span class="p">},</span>
+    <span class="p">)</span>
+    <span class="k">if</span> <span class="n">return_pandas</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">tcs</span><span class="o">.</span><span class="n">to_pandas</span><span class="p">()</span><span class="o">.</span><span class="n">T</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">tcs</span></div>
+
+
+
+<div class="viewcode-block" id="compute_mutual_information">
+<a class="viewcode-back" href="../../../generated/pynapple.process.tuning_curves.html#pynapple.process.tuning_curves.compute_mutual_information">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">compute_mutual_information</span><span class="p">(</span>
+    <span class="n">tuning_curves</span><span class="p">:</span> <span class="n">xr</span><span class="o">.</span><span class="n">DataArray</span><span class="p">,</span>
+    <span class="n">rates</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Union</span><span class="p">[</span><span class="nb">list</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Compute the mutual information between the firing of each unit and the</span>
+<span class="sd">    features, from n-dimensional tuning curves.</span>
+
+<span class="sd">    The function uses the metric of Skaggs et al. [1]_. It gives how much</span>
+<span class="sd">    information the spikes of a unit carry about the features, for example</span>
+<span class="sd">    about the position.</span>
+
+<span class="sd">    The mutual information in bits per second is given by:</span>
+
+<span class="sd">    .. math::</span>
+
+<span class="sd">        I_\\text{bits/s} = \\sum_x P(x) \\lambda(x) \\log_2 \\left( \\frac{\\lambda(x)}{\\bar{\\lambda}} \\right)</span>
+
+<span class="sd">    where:</span>
+
+<span class="sd">    - :math:`P(x)` is the probability of being in bin :math:`x` (occupancy),</span>
+<span class="sd">    - :math:`\\lambda(x)` is the firing rate of the neuron in bin :math:`x`,</span>
+<span class="sd">    - :math:`\\bar{\\lambda}` is the overall mean firing rate.</span>
+
+<span class="sd">    The information per spike is computed by dividing the result by the mean firing rate:</span>
+
+<span class="sd">    .. math::</span>
+
+<span class="sd">        I_\\text{bits/spike} = \\frac{I}{\\bar{\\lambda}}</span>
+
+<span class="sd">    :math:`P(x)` is the occupancy of the bin :math:`x` divided by the sum of</span>
+<span class="sd">    the occupancy. A bin with :math:`\\lambda(x) = 0` adds 0 to the sum, and</span>
+<span class="sd">    a bin with no occupancy (NaN) is not in the sum.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    tuning_curves : xarray.DataArray</span>
+<span class="sd">        The tuning curves, as :func:`~pynapple.process.tuning_curves.compute_tuning_curves`</span>
+<span class="sd">        returns them. The attribute ``occupancy`` is necessary.</span>
+<span class="sd">    rates : list or numpy.ndarray, optional</span>
+<span class="sd">        The mean firing rate :math:`\\bar{\\lambda}` of each unit, in the</span>
+<span class="sd">        order of the units. If None (default), the function uses the attribute</span>
+<span class="sd">        ``rates`` of ``tuning_curves``: the mean firing rates in the epochs of</span>
+<span class="sd">        the tuning curves. If ``tuning_curves`` has no attribute ``rates``,</span>
+<span class="sd">        the function uses :math:`\\sum_x P(x) \\lambda(x)`, and gives a</span>
+<span class="sd">        warning.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    pandas.DataFrame</span>
+<span class="sd">        One row for each unit, with the unit labels as index. The column</span>
+<span class="sd">        ``&quot;bits/sec&quot;`` is :math:`I_\\text{bits/s}`, and the column</span>
+<span class="sd">        ``&quot;bits/spike&quot;`` is :math:`I_\\text{bits/spike}`.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    TypeError</span>
+<span class="sd">        If ``tuning_curves`` is not an xarray.DataArray, or if ``rates`` is not</span>
+<span class="sd">        a list or a numpy.ndarray.</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If ``rates`` does not have one value for each unit, or if</span>
+<span class="sd">        ``tuning_curves`` has no attribute ``occupancy``.</span>
+
+<span class="sd">    Warns</span>
+<span class="sd">    -----</span>
+<span class="sd">    UserWarning</span>
+<span class="sd">        If ``rates`` is None and ``tuning_curves`` has no attribute ``rates``.</span>
+
+<span class="sd">    See Also</span>
+<span class="sd">    --------</span>
+<span class="sd">    compute_tuning_curves : Compute the tuning curves and their occupancy.</span>
+
+<span class="sd">    References</span>
+<span class="sd">    ----------</span>
+<span class="sd">    .. [1] Skaggs, W. E., McNaughton, B. L., &amp; Gothard, K. M. (1993).</span>
+<span class="sd">           An information-theoretic approach to deciphering the hippocampal code.</span>
+<span class="sd">           In Advances in neural information processing systems (pp. 1030-1037).</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    Two units, each with spikes in one bin of the feature:</span>
+
+<span class="sd">        &gt;&gt;&gt; import pynapple as nap</span>
+<span class="sd">        &gt;&gt;&gt; import numpy as np; np.random.seed(42)</span>
+<span class="sd">        &gt;&gt;&gt; epoch = nap.IntervalSet([0, 100])</span>
+<span class="sd">        &gt;&gt;&gt; t = np.arange(0, 100, 0.01)</span>
+<span class="sd">        &gt;&gt;&gt; feature = nap.Tsd(t=t, d=np.clip(t*0.01 + np.random.normal(0, 0.02, len(t)), 0, 1), time_support=epoch)</span>
+<span class="sd">        &gt;&gt;&gt; group = nap.TsGroup({</span>
+<span class="sd">        ...     1: nap.Ts(t[(feature.values &gt;= 0.2) &amp; (feature.values &lt; 0.3)]),</span>
+<span class="sd">        ...     2: nap.Ts(t[(feature.values &gt;= 0.7) &amp; (feature.values &lt; 0.8)])</span>
+<span class="sd">        ... }, time_support=epoch)</span>
+<span class="sd">        &gt;&gt;&gt; tcs = nap.compute_tuning_curves(group, feature, bins=10)</span>
+<span class="sd">        &gt;&gt;&gt; tcs</span>
+<span class="sd">        &lt;xarray.DataArray (unit: 2, 0: 10)&gt; Size: 160B</span>
+<span class="sd">        array([[  0.,   0., 100.,   0.,   0.,   0.,   0.,   0.,   0.,   0.],</span>
+<span class="sd">               [  0.,   0.,   0.,   0.,   0.,   0.,   0., 100.,   0.,   0.]])</span>
+<span class="sd">        Coordinates:</span>
+<span class="sd">          * unit     (unit) int64 16B 1 2</span>
+<span class="sd">          * 0        (0) float64 80B 0.05 0.15 0.25 0.35 0.45 0.55 0.65 0.75 0.85 0.95</span>
+<span class="sd">        Attributes:</span>
+<span class="sd">            occupancy:  [ 985. 1009. 1014.  996.  993. 1008.  991. 1008.  999.  997.]</span>
+<span class="sd">            bin_edges:  [array([0. , 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1. ])]</span>
+<span class="sd">            fs:         100.0</span>
+<span class="sd">            rates:      [10.14 10.08]</span>
+
+<span class="sd">    The mutual information of each unit:</span>
+
+<span class="sd">        &gt;&gt;&gt; MI = nap.compute_mutual_information(tcs)</span>
+<span class="sd">        &gt;&gt;&gt; MI</span>
+<span class="sd">            bits/sec  bits/spike</span>
+<span class="sd">        1  33.480966    3.301870</span>
+<span class="sd">        2  33.369159    3.310432</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">xarray</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">xr</span>
+
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">tuning_curves</span><span class="p">,</span> <span class="n">xr</span><span class="o">.</span><span class="n">DataArray</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span>
+            <span class="s2">&quot;tuning_curves should be an xr.DataArray as computed by compute_tuning_curves.&quot;</span>
+        <span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">rates</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">rates</span><span class="p">,</span> <span class="p">(</span><span class="nb">list</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)):</span>
+            <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">&quot;rates should be a list or array.&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">tuning_curves</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">rates</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="s2">&quot;dimension of rates should match that of the tuning curves.&quot;</span>
+            <span class="p">)</span>
+
+    <span class="k">if</span> <span class="s2">&quot;occupancy&quot;</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">tuning_curves</span><span class="o">.</span><span class="n">attrs</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;No occupancy found in tuning curves.&quot;</span><span class="p">)</span>
+    <span class="n">occupancy</span> <span class="o">=</span> <span class="n">tuning_curves</span><span class="o">.</span><span class="n">attrs</span><span class="p">[</span><span class="s2">&quot;occupancy&quot;</span><span class="p">]</span>
+    <span class="n">occupancy</span> <span class="o">=</span> <span class="n">occupancy</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">nansum</span><span class="p">(</span><span class="n">occupancy</span><span class="p">)</span>  <span class="c1"># (D1, D2, ..., Dn)</span>
+
+    <span class="n">fx</span> <span class="o">=</span> <span class="n">tuning_curves</span><span class="o">.</span><span class="n">values</span>  <span class="c1"># (N, D1, D2, ...Dn)</span>
+    <span class="n">fr</span> <span class="o">=</span> <span class="n">tuning_curves</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;rates&quot;</span><span class="p">)</span> <span class="k">if</span> <span class="n">rates</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">rates</span>  <span class="c1"># (N,)</span>
+
+    <span class="n">axes</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">fx</span><span class="o">.</span><span class="n">ndim</span><span class="p">))</span>
+
+    <span class="k">if</span> <span class="n">fr</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
+            <span class="s2">&quot;Estimating mean firing rates from tuning curves, &quot;</span>
+            <span class="s2">&quot;they were not in the tuning curves nor passed.&quot;</span><span class="p">,</span>
+            <span class="ne">UserWarning</span><span class="p">,</span>
+            <span class="n">stacklevel</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="n">fr</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">nansum</span><span class="p">(</span><span class="n">fx</span> <span class="o">*</span> <span class="n">occupancy</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="n">axes</span><span class="p">)</span>  <span class="c1"># (N,)</span>
+
+    <span class="k">with</span> <span class="n">warnings</span><span class="o">.</span><span class="n">catch_warnings</span><span class="p">():</span>
+        <span class="n">warnings</span><span class="o">.</span><span class="n">simplefilter</span><span class="p">(</span><span class="s2">&quot;ignore&quot;</span><span class="p">)</span>
+        <span class="n">fxfr</span> <span class="o">=</span> <span class="n">fx</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">expand_dims</span><span class="p">(</span><span class="n">fr</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="n">axes</span><span class="p">)</span>  <span class="c1"># (N, D1, D2, ..., Dn)</span>
+        <span class="n">logfx</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">log2</span><span class="p">(</span><span class="n">fxfr</span><span class="p">)</span>  <span class="c1"># (N, D1, D2, ..., Dn)</span>
+    <span class="n">logfx</span><span class="p">[</span><span class="o">~</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">logfx</span><span class="p">)]</span> <span class="o">=</span> <span class="mf">0.0</span>
+
+    <span class="n">MI_bits_per_sec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">nansum</span><span class="p">(</span><span class="n">occupancy</span> <span class="o">*</span> <span class="n">fx</span> <span class="o">*</span> <span class="n">logfx</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="n">axes</span><span class="p">)</span>  <span class="c1"># (N,)</span>
+    <span class="k">with</span> <span class="n">np</span><span class="o">.</span><span class="n">errstate</span><span class="p">(</span><span class="n">divide</span><span class="o">=</span><span class="s2">&quot;ignore&quot;</span><span class="p">,</span> <span class="n">invalid</span><span class="o">=</span><span class="s2">&quot;ignore&quot;</span><span class="p">):</span>
+        <span class="n">MI_bits_per_spike</span> <span class="o">=</span> <span class="n">MI_bits_per_sec</span> <span class="o">/</span> <span class="n">fr</span>  <span class="c1"># (N,)</span>
+
+    <span class="k">return</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span>
+        <span class="n">data</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">stack</span><span class="p">([</span><span class="n">MI_bits_per_sec</span><span class="p">,</span> <span class="n">MI_bits_per_spike</span><span class="p">],</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">),</span>
+        <span class="n">index</span><span class="o">=</span><span class="n">tuning_curves</span><span class="o">.</span><span class="n">coords</span><span class="p">[</span><span class="s2">&quot;unit&quot;</span><span class="p">],</span>
+        <span class="n">columns</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;bits/sec&quot;</span><span class="p">,</span> <span class="s2">&quot;bits/spike&quot;</span><span class="p">],</span>
+    <span class="p">)</span></div>
+
+
+
+<span class="c1"># =====================================================================================</span>
+<span class="c1"># OLD FUNCTIONS, DEPRECATED</span>
+<span class="c1"># =====================================================================================</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_validate_tuning_inputs</span><span class="p">(</span><span class="n">func</span><span class="p">):</span>
+    <span class="nd">@wraps</span><span class="p">(</span><span class="n">func</span><span class="p">)</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">wrapper</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+        <span class="c1"># Validate each positional argument</span>
+        <span class="n">sig</span> <span class="o">=</span> <span class="n">inspect</span><span class="o">.</span><span class="n">signature</span><span class="p">(</span><span class="n">func</span><span class="p">)</span>
+        <span class="n">kwargs</span> <span class="o">=</span> <span class="n">sig</span><span class="o">.</span><span class="n">bind_partial</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span><span class="o">.</span><span class="n">arguments</span>
+
+        <span class="k">if</span> <span class="s2">&quot;feature&quot;</span> <span class="ow">in</span> <span class="n">kwargs</span><span class="p">:</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">kwargs</span><span class="p">[</span><span class="s2">&quot;feature&quot;</span><span class="p">],</span> <span class="p">(</span><span class="n">nap</span><span class="o">.</span><span class="n">Tsd</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">TsdFrame</span><span class="p">)):</span>
+                <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span>
+                    <span class="s2">&quot;feature should be a Tsd (or TsdFrame with 1 column only)&quot;</span>
+                <span class="p">)</span>
+            <span class="k">if</span> <span class="p">(</span>
+                <span class="nb">isinstance</span><span class="p">(</span><span class="n">kwargs</span><span class="p">[</span><span class="s2">&quot;feature&quot;</span><span class="p">],</span> <span class="n">nap</span><span class="o">.</span><span class="n">TsdFrame</span><span class="p">)</span>
+                <span class="ow">and</span> <span class="ow">not</span> <span class="n">kwargs</span><span class="p">[</span><span class="s2">&quot;feature&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">==</span> <span class="mi">1</span>
+            <span class="p">):</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                    <span class="s2">&quot;feature should be a Tsd (or TsdFrame with 1 column only)&quot;</span>
+                <span class="p">)</span>
+        <span class="k">if</span> <span class="s2">&quot;features&quot;</span> <span class="ow">in</span> <span class="n">kwargs</span><span class="p">:</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">kwargs</span><span class="p">[</span><span class="s2">&quot;features&quot;</span><span class="p">],</span> <span class="n">nap</span><span class="o">.</span><span class="n">TsdFrame</span><span class="p">):</span>
+                <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">&quot;features should be a TsdFrame with 2 columns&quot;</span><span class="p">)</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">kwargs</span><span class="p">[</span><span class="s2">&quot;features&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">==</span> <span class="mi">2</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;features should have 2 columns only.&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="s2">&quot;nb_bins&quot;</span> <span class="ow">in</span> <span class="n">kwargs</span><span class="p">:</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">kwargs</span><span class="p">[</span><span class="s2">&quot;nb_bins&quot;</span><span class="p">],</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">)):</span>
+                <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span>
+                    <span class="s2">&quot;nb_bins should be of type int (or tuple with (int, int) for 2D tuning curves).&quot;</span>
+                <span class="p">)</span>
+        <span class="k">if</span> <span class="s2">&quot;group&quot;</span> <span class="ow">in</span> <span class="n">kwargs</span><span class="p">:</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">kwargs</span><span class="p">[</span><span class="s2">&quot;group&quot;</span><span class="p">],</span> <span class="n">nap</span><span class="o">.</span><span class="n">TsGroup</span><span class="p">):</span>
+                <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">&quot;group should be a TsGroup.&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="s2">&quot;ep&quot;</span> <span class="ow">in</span> <span class="n">kwargs</span><span class="p">:</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">kwargs</span><span class="p">[</span><span class="s2">&quot;ep&quot;</span><span class="p">],</span> <span class="n">nap</span><span class="o">.</span><span class="n">IntervalSet</span><span class="p">):</span>
+                <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">&quot;ep should be an IntervalSet&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="s2">&quot;minmax&quot;</span> <span class="ow">in</span> <span class="n">kwargs</span><span class="p">:</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">kwargs</span><span class="p">[</span><span class="s2">&quot;minmax&quot;</span><span class="p">],</span> <span class="n">Iterable</span><span class="p">):</span>
+                <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">&quot;minmax should be a tuple/list of 2 numbers&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="s2">&quot;dict_ep&quot;</span> <span class="ow">in</span> <span class="n">kwargs</span><span class="p">:</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">kwargs</span><span class="p">[</span><span class="s2">&quot;dict_ep&quot;</span><span class="p">],</span> <span class="nb">dict</span><span class="p">):</span>
+                <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">&quot;dict_ep should be a dictionary of IntervalSet&quot;</span><span class="p">)</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="nb">all</span><span class="p">(</span>
+                <span class="nb">isinstance</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">IntervalSet</span><span class="p">)</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">kwargs</span><span class="p">[</span><span class="s2">&quot;dict_ep&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">()</span>
+            <span class="p">):</span>
+                <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">&quot;dict_ep argument should contain only IntervalSet.&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="s2">&quot;tc&quot;</span> <span class="ow">in</span> <span class="n">kwargs</span><span class="p">:</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">kwargs</span><span class="p">[</span><span class="s2">&quot;tc&quot;</span><span class="p">],</span> <span class="p">(</span><span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)):</span>
+                <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span>
+                    <span class="s2">&quot;Argument tc should be of type pandas.DataFrame or numpy.ndarray&quot;</span>
+                <span class="p">)</span>
+        <span class="k">if</span> <span class="s2">&quot;dict_tc&quot;</span> <span class="ow">in</span> <span class="n">kwargs</span><span class="p">:</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">kwargs</span><span class="p">[</span><span class="s2">&quot;dict_tc&quot;</span><span class="p">],</span> <span class="p">(</span><span class="nb">dict</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)):</span>
+                <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span>
+                    <span class="s2">&quot;Argument dict_tc should be a dictionary of numpy.ndarray or numpy.ndarray.&quot;</span>
+                <span class="p">)</span>
+        <span class="k">if</span> <span class="s2">&quot;bitssec&quot;</span> <span class="ow">in</span> <span class="n">kwargs</span><span class="p">:</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">kwargs</span><span class="p">[</span><span class="s2">&quot;bitssec&quot;</span><span class="p">],</span> <span class="nb">bool</span><span class="p">):</span>
+                <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">&quot;Argument bitssec should be of type bool&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="s2">&quot;tsdframe&quot;</span> <span class="ow">in</span> <span class="n">kwargs</span><span class="p">:</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">kwargs</span><span class="p">[</span><span class="s2">&quot;tsdframe&quot;</span><span class="p">],</span> <span class="p">(</span><span class="n">nap</span><span class="o">.</span><span class="n">Tsd</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">TsdFrame</span><span class="p">)):</span>
+                <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">&quot;Argument tsdframe should be of type Tsd or TsdFrame.&quot;</span><span class="p">)</span>
+        <span class="c1"># Call the original function with validated inputs</span>
+        <span class="k">return</span> <span class="n">func</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">wrapper</span>
+
+
+<div class="viewcode-block" id="compute_1d_tuning_curves">
+<a class="viewcode-back" href="../../../generated/pynapple.process.tuning_curves.html#pynapple.process.tuning_curves.compute_1d_tuning_curves">[docs]</a>
+<span class="nd">@_validate_tuning_inputs</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">compute_1d_tuning_curves</span><span class="p">(</span><span class="n">group</span><span class="p">,</span> <span class="n">feature</span><span class="p">,</span> <span class="n">nb_bins</span><span class="p">,</span> <span class="n">ep</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">minmax</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    .. deprecated:: 0.9.2</span>
+<span class="sd">          `compute_1d_tuning_curves` will be removed in Pynapple 1.0.0, it is replaced by</span>
+<span class="sd">          `compute_tuning_curves` because the latter works for N dimensions.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
+        <span class="s2">&quot;compute_1d_tuning_curves is deprecated and will be removed in a future version;&quot;</span>
+        <span class="s2">&quot;use compute_tuning_curves instead.&quot;</span><span class="p">,</span>
+        <span class="ne">FutureWarning</span><span class="p">,</span>
+        <span class="n">stacklevel</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="p">(</span>
+        <span class="n">compute_tuning_curves</span><span class="p">(</span>
+            <span class="n">group</span><span class="p">,</span>
+            <span class="n">feature</span><span class="p">,</span>
+            <span class="n">nb_bins</span><span class="p">,</span>
+            <span class="nb">range</span><span class="o">=</span><span class="kc">None</span> <span class="k">if</span> <span class="n">minmax</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="p">[</span><span class="n">minmax</span><span class="p">],</span>
+            <span class="n">epochs</span><span class="o">=</span><span class="n">ep</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="o">.</span><span class="n">to_pandas</span><span class="p">()</span>
+        <span class="o">.</span><span class="n">T</span>
+    <span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="compute_1d_tuning_curves_continuous">
+<a class="viewcode-back" href="../../../generated/pynapple.process.tuning_curves.html#pynapple.process.tuning_curves.compute_1d_tuning_curves_continuous">[docs]</a>
+<span class="nd">@_validate_tuning_inputs</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">compute_1d_tuning_curves_continuous</span><span class="p">(</span>
+    <span class="n">tsdframe</span><span class="p">,</span> <span class="n">feature</span><span class="p">,</span> <span class="n">nb_bins</span><span class="p">,</span> <span class="n">ep</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">minmax</span><span class="o">=</span><span class="kc">None</span>
+<span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    .. deprecated:: 0.9.2</span>
+<span class="sd">          `compute_1d_tuning_curves` will be removed in Pynapple 1.0.0, it is replaced by</span>
+<span class="sd">          `compute_tuning_curves` because the latter works for N dimensions and continuous data.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
+        <span class="s2">&quot;compute_1d_tuning_curves_continuous is deprecated and will be removed in a future version;&quot;</span>
+        <span class="s2">&quot;use compute_tuning_curves instead.&quot;</span><span class="p">,</span>
+        <span class="ne">FutureWarning</span><span class="p">,</span>
+        <span class="n">stacklevel</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="p">(</span>
+        <span class="n">compute_tuning_curves</span><span class="p">(</span>
+            <span class="n">tsdframe</span><span class="p">,</span>
+            <span class="n">feature</span><span class="p">,</span>
+            <span class="n">nb_bins</span><span class="p">,</span>
+            <span class="nb">range</span><span class="o">=</span><span class="kc">None</span> <span class="k">if</span> <span class="n">minmax</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="p">[</span><span class="n">minmax</span><span class="p">],</span>
+            <span class="n">epochs</span><span class="o">=</span><span class="n">ep</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="o">.</span><span class="n">to_pandas</span><span class="p">()</span>
+        <span class="o">.</span><span class="n">T</span>
+    <span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="compute_2d_tuning_curves">
+<a class="viewcode-back" href="../../../generated/pynapple.process.tuning_curves.html#pynapple.process.tuning_curves.compute_2d_tuning_curves">[docs]</a>
+<span class="nd">@_validate_tuning_inputs</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">compute_2d_tuning_curves</span><span class="p">(</span><span class="n">group</span><span class="p">,</span> <span class="n">features</span><span class="p">,</span> <span class="n">nb_bins</span><span class="p">,</span> <span class="n">ep</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">minmax</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    .. deprecated:: 0.9.2</span>
+<span class="sd">          `compute_1d_tuning_curves` will be removed in Pynapple 1.0.0, it is replaced by</span>
+<span class="sd">          `compute_tuning_curves` because the latter works for N dimensions.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
+        <span class="s2">&quot;compute_2d_tuning_curves is deprecated and will be removed in a future version;&quot;</span>
+        <span class="s2">&quot;use compute_tuning_curves instead.&quot;</span><span class="p">,</span>
+        <span class="ne">FutureWarning</span><span class="p">,</span>
+        <span class="n">stacklevel</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="n">xarray</span> <span class="o">=</span> <span class="n">compute_tuning_curves</span><span class="p">(</span>
+        <span class="n">group</span><span class="p">,</span>
+        <span class="n">features</span><span class="p">,</span>
+        <span class="n">nb_bins</span><span class="p">,</span>
+        <span class="nb">range</span><span class="o">=</span><span class="p">(</span>
+            <span class="kc">None</span> <span class="k">if</span> <span class="n">minmax</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="p">[[</span><span class="n">minmax</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">minmax</span><span class="p">[</span><span class="mi">1</span><span class="p">]],</span> <span class="p">[</span><span class="n">minmax</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span> <span class="n">minmax</span><span class="p">[</span><span class="mi">3</span><span class="p">]]]</span>
+        <span class="p">),</span>
+        <span class="n">epochs</span><span class="o">=</span><span class="n">ep</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="n">tcs</span> <span class="o">=</span> <span class="p">{</span><span class="n">c</span><span class="p">:</span> <span class="n">xarray</span><span class="o">.</span><span class="n">sel</span><span class="p">(</span><span class="n">unit</span><span class="o">=</span><span class="n">c</span><span class="p">)</span><span class="o">.</span><span class="n">values</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">xarray</span><span class="o">.</span><span class="n">coords</span><span class="p">[</span><span class="s2">&quot;unit&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">}</span>
+    <span class="n">bins</span> <span class="o">=</span> <span class="p">[</span><span class="n">xarray</span><span class="o">.</span><span class="n">coords</span><span class="p">[</span><span class="n">dim</span><span class="p">]</span><span class="o">.</span><span class="n">values</span> <span class="k">for</span> <span class="n">dim</span> <span class="ow">in</span> <span class="n">xarray</span><span class="o">.</span><span class="n">coords</span> <span class="k">if</span> <span class="n">dim</span> <span class="o">!=</span> <span class="s2">&quot;unit&quot;</span><span class="p">]</span>
+    <span class="k">return</span> <span class="n">tcs</span><span class="p">,</span> <span class="n">bins</span></div>
+
+
+
+<div class="viewcode-block" id="compute_2d_tuning_curves_continuous">
+<a class="viewcode-back" href="../../../generated/pynapple.process.tuning_curves.html#pynapple.process.tuning_curves.compute_2d_tuning_curves_continuous">[docs]</a>
+<span class="nd">@_validate_tuning_inputs</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">compute_2d_tuning_curves_continuous</span><span class="p">(</span>
+    <span class="n">tsdframe</span><span class="p">,</span> <span class="n">features</span><span class="p">,</span> <span class="n">nb_bins</span><span class="p">,</span> <span class="n">ep</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">minmax</span><span class="o">=</span><span class="kc">None</span>
+<span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    .. deprecated:: 0.9.2</span>
+<span class="sd">          `compute_1d_tuning_curves` will be removed in Pynapple 1.0.0, it is replaced by</span>
+<span class="sd">          `compute_tuning_curves` because the latter works for N dimensions and continuous data.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
+        <span class="s2">&quot;compute_2d_tuning_curves_continuous is deprecated and will be removed in a future version;&quot;</span>
+        <span class="s2">&quot;use compute_tuning_curves instead.&quot;</span><span class="p">,</span>
+        <span class="ne">FutureWarning</span><span class="p">,</span>
+        <span class="n">stacklevel</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="n">xarray</span> <span class="o">=</span> <span class="n">compute_tuning_curves</span><span class="p">(</span>
+        <span class="n">tsdframe</span><span class="p">,</span>
+        <span class="n">features</span><span class="p">,</span>
+        <span class="n">nb_bins</span><span class="p">,</span>
+        <span class="nb">range</span><span class="o">=</span><span class="p">(</span>
+            <span class="kc">None</span> <span class="k">if</span> <span class="n">minmax</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="p">[[</span><span class="n">minmax</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">minmax</span><span class="p">[</span><span class="mi">1</span><span class="p">]],</span> <span class="p">[</span><span class="n">minmax</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span> <span class="n">minmax</span><span class="p">[</span><span class="mi">3</span><span class="p">]]]</span>
+        <span class="p">),</span>
+        <span class="n">epochs</span><span class="o">=</span><span class="n">ep</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="n">tcs</span> <span class="o">=</span> <span class="p">{</span><span class="n">c</span><span class="p">:</span> <span class="n">xarray</span><span class="o">.</span><span class="n">sel</span><span class="p">(</span><span class="n">unit</span><span class="o">=</span><span class="n">c</span><span class="p">)</span><span class="o">.</span><span class="n">values</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">xarray</span><span class="o">.</span><span class="n">coords</span><span class="p">[</span><span class="s2">&quot;unit&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">}</span>
+    <span class="n">bins</span> <span class="o">=</span> <span class="p">[</span><span class="n">xarray</span><span class="o">.</span><span class="n">coords</span><span class="p">[</span><span class="n">dim</span><span class="p">]</span><span class="o">.</span><span class="n">values</span> <span class="k">for</span> <span class="n">dim</span> <span class="ow">in</span> <span class="n">xarray</span><span class="o">.</span><span class="n">coords</span> <span class="k">if</span> <span class="n">dim</span> <span class="o">!=</span> <span class="s2">&quot;unit&quot;</span><span class="p">]</span>
+    <span class="k">return</span> <span class="n">tcs</span><span class="p">,</span> <span class="n">bins</span></div>
+
+
+
+<div class="viewcode-block" id="compute_discrete_tuning_curves">
+<a class="viewcode-back" href="../../../generated/pynapple.process.tuning_curves.html#pynapple.process.tuning_curves.compute_discrete_tuning_curves">[docs]</a>
+<span class="nd">@_validate_tuning_inputs</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">compute_discrete_tuning_curves</span><span class="p">(</span><span class="n">group</span><span class="p">,</span> <span class="n">dict_ep</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    .. deprecated:: 0.9.2</span>
+<span class="sd">          `compute_discrete_tuning_curves` will be removed in Pynapple 1.0.0, it is replaced by</span>
+<span class="sd">          `compute_response_per_epoch`.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
+        <span class="s2">&quot;compute_discrete_tuning_curves is deprecated and will be removed in a future version;&quot;</span>
+        <span class="s2">&quot;use compute_response_per_epoch instead.&quot;</span><span class="p">,</span>
+        <span class="ne">FutureWarning</span><span class="p">,</span>
+        <span class="n">stacklevel</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
+    <span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">compute_response_per_epoch</span><span class="p">(</span><span class="n">group</span><span class="p">,</span> <span class="n">dict_ep</span><span class="p">,</span> <span class="n">return_pandas</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="compute_2d_mutual_info">
+<a class="viewcode-back" href="../../../generated/pynapple.process.tuning_curves.html#pynapple.process.tuning_curves.compute_2d_mutual_info">[docs]</a>
+<span class="nd">@_validate_tuning_inputs</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">compute_2d_mutual_info</span><span class="p">(</span><span class="n">dict_tc</span><span class="p">,</span> <span class="n">features</span><span class="p">,</span> <span class="n">ep</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">minmax</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">bitssec</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    .. deprecated:: 0.9.2</span>
+<span class="sd">          `compute_2d_mutual_info` will be removed in Pynapple 1.0.0, it is replaced by</span>
+<span class="sd">          `compute_mutual_information` because the latter works for N dimensions.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">xarray</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">xr</span>
+
+    <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
+        <span class="s2">&quot;compute_2d_mutual_info is deprecated and will be removed in a future version;&quot;</span>
+        <span class="s2">&quot;use compute_mutual_information instead.&quot;</span><span class="p">,</span>
+        <span class="ne">FutureWarning</span><span class="p">,</span>
+        <span class="n">stacklevel</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="k">if</span> <span class="nb">type</span><span class="p">(</span><span class="n">dict_tc</span><span class="p">)</span> <span class="ow">is</span> <span class="nb">dict</span><span class="p">:</span>
+        <span class="n">tcs</span> <span class="o">=</span> <span class="n">xr</span><span class="o">.</span><span class="n">DataArray</span><span class="p">(</span>
+            <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">dict_tc</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">dict_tc</span><span class="o">.</span><span class="n">keys</span><span class="p">()]),</span>
+            <span class="n">coords</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;unit&quot;</span><span class="p">:</span> <span class="nb">list</span><span class="p">(</span><span class="n">dict_tc</span><span class="o">.</span><span class="n">keys</span><span class="p">())},</span>
+            <span class="n">dims</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;unit&quot;</span><span class="p">,</span> <span class="s2">&quot;0&quot;</span><span class="p">,</span> <span class="s2">&quot;1&quot;</span><span class="p">],</span>
+        <span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">tcs</span> <span class="o">=</span> <span class="n">xr</span><span class="o">.</span><span class="n">DataArray</span><span class="p">(</span>
+            <span class="n">dict_tc</span><span class="p">,</span>
+            <span class="n">coords</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;unit&quot;</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">dict_tc</span><span class="p">))},</span>
+            <span class="n">dims</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;unit&quot;</span><span class="p">,</span> <span class="s2">&quot;0&quot;</span><span class="p">,</span> <span class="s2">&quot;1&quot;</span><span class="p">],</span>
+        <span class="p">)</span>
+
+    <span class="n">nb_bins</span> <span class="o">=</span> <span class="p">(</span><span class="n">tcs</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">tcs</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="n">bins</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">2</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">minmax</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">bins</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span>
+                    <span class="n">np</span><span class="o">.</span><span class="n">nanmin</span><span class="p">(</span><span class="n">features</span><span class="p">[:,</span> <span class="n">i</span><span class="p">]),</span> <span class="n">np</span><span class="o">.</span><span class="n">nanmax</span><span class="p">(</span><span class="n">features</span><span class="p">[:,</span> <span class="n">i</span><span class="p">]),</span> <span class="n">nb_bins</span><span class="p">[</span><span class="n">i</span><span class="p">]</span>
+                <span class="p">)</span>
+            <span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">bins</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="n">minmax</span><span class="p">[</span><span class="n">i</span> <span class="o">+</span> <span class="n">i</span> <span class="o">%</span> <span class="mi">2</span><span class="p">],</span> <span class="n">minmax</span><span class="p">[</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span> <span class="o">+</span> <span class="n">i</span> <span class="o">%</span> <span class="mi">2</span><span class="p">],</span> <span class="n">nb_bins</span><span class="p">[</span><span class="n">i</span><span class="p">])</span>
+            <span class="p">)</span>
+
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">ep</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">IntervalSet</span><span class="p">):</span>
+        <span class="n">features</span> <span class="o">=</span> <span class="n">features</span><span class="o">.</span><span class="n">restrict</span><span class="p">(</span><span class="n">ep</span><span class="p">)</span>
+
+    <span class="n">occupancy</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">histogram2d</span><span class="p">(</span>
+        <span class="n">features</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="o">.</span><span class="n">flatten</span><span class="p">(),</span>
+        <span class="n">features</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="o">.</span><span class="n">flatten</span><span class="p">(),</span>
+        <span class="p">[</span><span class="n">bins</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">bins</span><span class="p">[</span><span class="mi">1</span><span class="p">]],</span>
+    <span class="p">)</span>
+    <span class="n">occupancy</span> <span class="o">=</span> <span class="n">occupancy</span> <span class="o">/</span> <span class="n">occupancy</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+
+    <span class="n">tcs</span><span class="o">.</span><span class="n">attrs</span><span class="p">[</span><span class="s2">&quot;occupancy&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">occupancy</span>
+    <span class="n">MI</span> <span class="o">=</span> <span class="n">compute_mutual_information</span><span class="p">(</span><span class="n">tcs</span><span class="p">)</span>
+
+    <span class="n">column</span> <span class="o">=</span> <span class="s2">&quot;bits/sec&quot;</span> <span class="k">if</span> <span class="n">bitssec</span> <span class="k">else</span> <span class="s2">&quot;bits/spike&quot;</span>
+    <span class="k">return</span> <span class="n">MI</span><span class="p">[[</span><span class="n">column</span><span class="p">]]</span><span class="o">.</span><span class="n">rename</span><span class="p">({</span><span class="n">column</span><span class="p">:</span> <span class="s2">&quot;SI&quot;</span><span class="p">},</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="compute_1d_mutual_info">
+<a class="viewcode-back" href="../../../generated/pynapple.process.tuning_curves.html#pynapple.process.tuning_curves.compute_1d_mutual_info">[docs]</a>
+<span class="nd">@_validate_tuning_inputs</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">compute_1d_mutual_info</span><span class="p">(</span><span class="n">tc</span><span class="p">,</span> <span class="n">feature</span><span class="p">,</span> <span class="n">ep</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">minmax</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">bitssec</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    .. deprecated:: 0.9.2</span>
+<span class="sd">          `compute_1d_mutual_info` will be removed in Pynapple 1.0.0, it is replaced by</span>
+<span class="sd">          `compute_mutual_information` because the latter works for N dimensions.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">xarray</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">xr</span>
+
+    <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
+        <span class="s2">&quot;compute_1d_mutual_info is deprecated and will be removed in a future version;&quot;</span>
+        <span class="s2">&quot;use compute_mutual_information instead.&quot;</span><span class="p">,</span>
+        <span class="ne">FutureWarning</span><span class="p">,</span>
+        <span class="n">stacklevel</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">tc</span><span class="p">,</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">):</span>
+        <span class="n">tcs</span> <span class="o">=</span> <span class="n">xr</span><span class="o">.</span><span class="n">DataArray</span><span class="p">(</span>
+            <span class="n">tc</span><span class="o">.</span><span class="n">values</span><span class="o">.</span><span class="n">T</span><span class="p">,</span> <span class="n">coords</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;unit&quot;</span><span class="p">:</span> <span class="n">tc</span><span class="o">.</span><span class="n">columns</span><span class="o">.</span><span class="n">values</span><span class="p">,</span> <span class="s2">&quot;0&quot;</span><span class="p">:</span> <span class="n">tc</span><span class="o">.</span><span class="n">index</span><span class="p">}</span>
+        <span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">tcs</span> <span class="o">=</span> <span class="n">xr</span><span class="o">.</span><span class="n">DataArray</span><span class="p">(</span>
+            <span class="n">tc</span><span class="o">.</span><span class="n">T</span><span class="p">,</span> <span class="n">coords</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;unit&quot;</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">tc</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">])},</span> <span class="n">dims</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;unit&quot;</span><span class="p">,</span> <span class="s2">&quot;0&quot;</span><span class="p">]</span>
+        <span class="p">)</span>
+
+    <span class="n">nb_bins</span> <span class="o">=</span> <span class="n">tc</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="mi">1</span>
+    <span class="k">if</span> <span class="n">minmax</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">bins</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">nanmin</span><span class="p">(</span><span class="n">feature</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">nanmax</span><span class="p">(</span><span class="n">feature</span><span class="p">),</span> <span class="n">nb_bins</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">bins</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="n">minmax</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">minmax</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">nb_bins</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">ep</span><span class="p">,</span> <span class="n">nap</span><span class="o">.</span><span class="n">IntervalSet</span><span class="p">):</span>
+        <span class="n">occupancy</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">histogram</span><span class="p">(</span><span class="n">feature</span><span class="o">.</span><span class="n">restrict</span><span class="p">(</span><span class="n">ep</span><span class="p">)</span><span class="o">.</span><span class="n">values</span><span class="p">,</span> <span class="n">bins</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">occupancy</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">histogram</span><span class="p">(</span><span class="n">feature</span><span class="o">.</span><span class="n">values</span><span class="p">,</span> <span class="n">bins</span><span class="p">)</span>
+    <span class="n">occupancy</span> <span class="o">=</span> <span class="n">occupancy</span> <span class="o">/</span> <span class="n">occupancy</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+    <span class="n">tcs</span><span class="o">.</span><span class="n">attrs</span><span class="p">[</span><span class="s2">&quot;occupancy&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">occupancy</span>
+    <span class="n">MI</span> <span class="o">=</span> <span class="n">compute_mutual_information</span><span class="p">(</span><span class="n">tcs</span><span class="p">)</span>
+
+    <span class="n">column</span> <span class="o">=</span> <span class="s2">&quot;bits/sec&quot;</span> <span class="k">if</span> <span class="n">bitssec</span> <span class="k">else</span> <span class="s2">&quot;bits/spike&quot;</span>
+    <span class="k">return</span> <span class="n">MI</span><span class="p">[[</span><span class="n">column</span><span class="p">]]</span><span class="o">.</span><span class="n">rename</span><span class="p">({</span><span class="n">column</span><span class="p">:</span> <span class="s2">&quot;SI&quot;</span><span class="p">},</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span></div>
+
+</pre></div>
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
+
+<footer class="footer" style="border-top: 1px solid #ccc; padding-top: 10px">
+  <div class="container">
+    <div id="credits" style="width: 50%; float: left">
+      <p>
+      &#169; Copyright 2021-2026, <a href="https://www.simonsfoundation.org/people/guillaume-viejo/">pynapple authors</a>.<br/>
+      Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> and the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/">PyData Theme</a>.<br/>
+      </p>
+    </div>
+    <div id="version" style="color: #999; float: right; margin: 15px">v0.11.4</div>
+    </div>
+  </div>
+</footer>
+  </body>
+</html>

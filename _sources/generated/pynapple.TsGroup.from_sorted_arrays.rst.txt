@@ -1,0 +1,6 @@
+pynapple.TsGroup.from\_sorted\_arrays
+=====================================
+
+.. currentmodule:: pynapple
+
+.. automethod:: TsGroup.from_sorted_arrays
