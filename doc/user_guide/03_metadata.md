@@ -26,7 +26,7 @@ Metadata can be added to `TsGroup`, `IntervalSet`, and `TsdFrame` objects at ini
 
 
 ## Adding metadata at initialization
-At initialization, metadata can be passed via a dictionary or pandas DataFrame using the keyword argument `metadata`. The metadata name is taken from the dictionary key or DataFrame column, and it can be set to any string name with a couple class-specific exceptions. 
+At initialization, metadata can be passed via a dictionary or pandas DataFrame using the keyword argument `metadata`. The metadata name is taken from the dictionary key or DataFrame column, and it can be set to any string name with a couple class-specific exceptions.
 
 ```{admonition} Class-specific exceptions
 - If column names are supplied to `TsdFrame`, metadata cannot overlap with those names.
@@ -89,7 +89,7 @@ Metadata added to `IntervalSet` must match the number of intervals, or the lengt
 ```{code-cell} ipython3
 metadata = {
     "reward": [1, 0, 1],
-    "choice": ["left", "right", "left"],    
+    "choice": ["left", "right", "left"],
 }
 intervalset = nap.IntervalSet(starts, ends, metadata=metadata)
 print(intervalset)
@@ -99,7 +99,7 @@ Metadata can be initialized as a DataFrame using the metadata argument, or it ca
 
 ```{code-cell} ipython3
 df = pd.DataFrame(
-    data=[[0, 30, 1, "left"], [35, 65, 0, "right"], [70, 100, 1, "left"]], 
+    data=[[0, 30, 1, "left"], [35, 65, 0, "right"], [70, 100, 1, "left"]],
     columns=["start", "end", "reward", "choice"]
     )
 
@@ -112,7 +112,7 @@ Metadata added to `TsdFrame` must match the number of data columns, or the lengt
 
 ```{code-cell} ipython3
 metadata = {
-    "color": ["red", "blue", "green"], 
+    "color": ["red", "blue", "green"],
     "position": [10,20,30],
     "label": ["x", "x", "y"]
     }
@@ -126,7 +126,7 @@ When initializing with a DataFrame, the DataFrame index must match the `TsdFrame
 ```{code-cell} ipython3
 metadata = pd.DataFrame(
     index=["a", "b", "c"],
-    data=[["red", 10, "x"], ["blue", 20, "x"], ["green", 30, "y"]], 
+    data=[["red", 10, "x"], ["blue", 20, "x"], ["green", 30, "y"]],
     columns=["color", "position", "label"],
 )
 
@@ -272,9 +272,9 @@ If the applied function requires additional inputs, these can be passed as addit
 ```{code-cell} ipython3
 feature = nap.Tsd(t=np.arange(100), d=np.repeat([0,1], 50))
 tsgroup.groupby_apply(
-    "region", 
-    nap.compute_tuning_curves, 
-    features=feature, 
+    "region",
+    nap.compute_tuning_curves,
+    features=feature,
     bins=2)
 ```
 
@@ -289,9 +289,9 @@ An anonymous function can also be used to apply a function where the grouped obj
 
 ```{code-cell} ipython3
 func = lambda x: nap.compute_tuning_curves(
-    data=tsgroup, 
-    features=feature, 
-    bins=2, 
+    data=tsgroup,
+    features=feature,
+    bins=2,
     epochs=x)
 intervalset.groupby_apply("choice", func)
 ```
@@ -300,10 +300,37 @@ Alternatively, the optional parameter `input_key` can be passed to specify which
 
 ```{code-cell} ipython3
 intervalset.groupby_apply(
-    "choice", 
-    nap.compute_tuning_curves, 
-    input_key="epochs", 
-    data=tsgroup, 
-    features=feature, 
+    "choice",
+    nap.compute_tuning_curves,
+    input_key="epochs",
+    data=tsgroup,
+    features=feature,
     bins=2)
 ```
+
+When the applied function preserves time, the group results can be stacked into a single `TsdFrame` instead of a dictionary by passing `return_tsdframe=True`. This is convenient for aggregating columns that belong to the same group, for example averaging the signals of all the ROIs of a cell. Each group becomes one column, named after the group, and the metadata used for grouping is added back so that the result can be grouped again.
+
+```{code-cell} ipython3
+tsdframe.groupby_apply("label", np.mean, axis=1, return_tsdframe=True)
+```
+
+If the function returns the columns of each group instead of aggregating them, those columns keep their own names and inherit all of the metadata of the grouped object.
+
+```{code-cell} ipython3
+tsdframe.groupby_apply("label", lambda x: x - np.mean(x.values, 1, keepdims=True), return_tsdframe=True)
+```
+
+If the returned column names repeat across groups, they are prefixed with the group they came from, as `(group, name)`. This happens in two ways: the function invents the names, such as `["mean", "std"]` for every group, or it returns the columns of another object, such as an event-triggered average returning all units for every group of epochs. Columns that come from the grouped object itself never repeat, since the groups partition them. Pass `column_name` to keep the name they were given as a metadata column too, e.g. `column_name="statistic"` in the first case and `column_name="unit"` in the second, so that the result can also be grouped by it.
+
+```{code-cell} ipython3
+def summary(group):
+    return nap.TsdFrame(
+        t=group.index,
+        d=np.stack([np.mean(group.values, 1), np.std(group.values, 1)], axis=1),
+        columns=["mean", "std"],
+    )
+
+tsdframe.groupby_apply("label", summary, return_tsdframe=True, column_name="statistic")
+```
+
+If the group results cannot be stacked, for instance when the applied function does not return a time series or when the groups are not defined on the same timestamps, a `ValueError` is raised describing why.

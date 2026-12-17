@@ -1,7 +1,23 @@
 # Releases
 
-### Unreleased
+### 0.12.0 (2026-12-16)
 
+- Dropped Python 3.8 and 3.9. Python 3.10 to 3.14 are supported.
+- Breaking: NPZ loading disables pickle by default. Files with an `IntervalSet`, `TsdFrame` or `TsGroup` saved by earlier versions need `nap.load_file(path, allow_pickle=True)`; only use it for trusted files (#688).
+- `TsGroup` now stores all timestamps in one sorted array, which speeds up group operations (at 1000 units x 2000 spikes, `count` 217 ms -> 42 ms, `value_from` 253 ms -> 45 ms). Building a group, selecting a few units and indexing one element are slower.
+- Breaking: `TsGroup` no longer subclasses `UserDict` (`pop`, `popitem`, `clear`, `setdefault`, `update` and `fromkeys` are gone) and `TsGroup.data` is read-only. `==` compares content. Elements with values must share the same shape after the time axis and are cast to a common dtype. `bypass_check` and metadata as keyword arguments are removed: use `metadata=`, whose index must match the keys.
+- `data["units"]` of an NWB file is now lazy: spike times are read only when needed, so the file must stay open. Use `lazy_loading=False` for the previous behavior.
+- Hilbert functions process each epoch separately, with no leakage across gaps. Epochs are zero-padded for speed, which changes values near epoch edges; use `pad=False` to avoid it (#692).
+- `compute_crosscorrelogram` and `compute_autocorrelogram` accept `TsdFrame` for lagged correlations (#640).
+- `compute_event_triggered_average` accepts an `IntervalSet` as events, using the interval starts (#639).
+- `groupby_apply` can stack its results into one `TsdFrame` with `return_tsdframe=True` (#659).
+- Faster `value_from`, `compute_tuning_curves`, `compute_isi_distribution` and lazy loading (#647, #649, #655, #661, #665).
+- Indexing with new axes, empty selections or multidimensional keys keeps timestamps and columns aligned, or returns a plain array when the first axis is no longer time (#666, #687).
+- Fixed `TsdFrame` selection with a list of one label, which returned a `Tsd`, and with tuple labels (#653, #654, #660).
+- Fixed `compute_power_spectral_density` underestimating the density when zero-padding (#673).
+- Fixed Butterworth filters truncating integer inputs. `float32` inputs now give `float64` outputs (#672).
+- Fixed the number of bins of correlograms and continuous `compute_perievent`, which varied with floating-point errors, and the bins of `compute_isi_distribution` for constant intervals (#656, #678).
+- Fixed `get` and `get_slice` dropping duplicates of the `end` timestamp, `TsGroup.time_diff` crashing on empty elements, and correlograms failing with an explicit `ep=None`.
 
 ### 0.11.4 (2026-08-19)
 
@@ -78,7 +94,7 @@
 
 ### 0.10.0 (2025-10-27)
 
-- Generalizing `nap.compute_tuning_curves`. It can take any time series object (Tsd, TsdFrame, TsGroup, TsdTensor) as input and 
+- Generalizing `nap.compute_tuning_curves`. It can take any time series object (Tsd, TsdFrame, TsGroup, TsdTensor) as input and
   work for any dimension of data.
 - `nap.compute_1d_tuning_curve`, `nap.compute_2d_tuning_curve`, `nap.compute_1d_tuning_curve_continuous`, `nap.compute_2d_tuning_curve_continuous`
   are being deprecated in favor of the general `nap.compute_tuning_curves`.
@@ -97,7 +113,7 @@
 - Implement `time_diff` method for time series objects
 - Implement `nap.compute_isi_distribution`, which uses `time_diff` to compute the distribution of inter spike intervals
 - Fix IntervalSet and TsGroup `__repr__`
-- Fix backward compatibility for loading old npz files. 
+- Fix backward compatibility for loading old npz files.
 
 ### 0.9.1 (2025-06-04)
 
@@ -108,7 +124,7 @@
 - New private class: `_MetadataMixin` and `_Metadata(UserDict)` (core/metadata_class.py). Can be inherited by:
     - IntervalSet
     - TsdFrame
-    - TsGroup 
+    - TsGroup
   This class assumes that whatever is inheriting it has the private property `self._initialized`.
   `metadata`: public read-only view of metadata
 - Add a decimate method to _BaseTsd.
@@ -124,10 +140,10 @@
 
 ### 0.8.4 (2025-02-07)
 
-- Fix value printing of IntervalSet when rows are collapsed 
+- Fix value printing of IntervalSet when rows are collapsed
 - Backward compatibility fix for loading npz files with TsGroup
 - Fix indexing of IntervalSet to be able to use -1
-- Add column names for compute_wavelet_transform 
+- Add column names for compute_wavelet_transform
 
 ### 0.8.3 (2025-01-24)
 
@@ -140,12 +156,12 @@
 
 ### 0.8.1 (2025-01-17)
 
-- Bugfix : time support was not updated for `bin_average` and `interpolate` with new `_initialize_tsd_output` method 
+- Bugfix : time support was not updated for `bin_average` and `interpolate` with new `_initialize_tsd_output` method
 
 ### 0.8.0 (2025-01-15)
 
 - New private class: `_MetadataMixin` (core/metadata_class.py). Can be inherited by `IntervalSet`, `TsdFrame` and `TsGroup`.
-- `decode_1d` and `decode_2d` now accepts `TsdFrame` as input. 
+- `decode_1d` and `decode_2d` now accepts `TsdFrame` as input.
 
 ### 0.7.1 (2024-09-24)
 
@@ -261,7 +277,7 @@
 - 	`count` can take IntervalSet
 -	Saving to npz functions for all objects.
 - 	`tsd.value_from` can take TsdFrame
-- 	Warning message for deprecating current IO. 
+- 	Warning message for deprecating current IO.
 
 
 ### 0.3.3 (2023-04-17)

@@ -11,13 +11,18 @@ import numpy as np
 from ._core_functions import (
     _count,
     _restrict,
-    _restrict_ranges,
+    _restrict_arrays,
     _use_searchsorted_restrict,
     _value_from,
 )
 from .interval_set import IntervalSet
 from .time_index import TsIndex, trusted_construction
-from .utils import check_filename, convert_to_numpy_array
+from .utils import (
+    _load_npz_metadata,
+    check_filename,
+    convert_to_numpy_array,
+    is_lazy_array,
+)
 
 
 class _Base(abc.ABC):
@@ -44,9 +49,9 @@ class _Base(abc.ABC):
             self.index = TsIndex(convert_to_numpy_array(t, "t"), time_units)
 
         if time_support is not None:
-            assert isinstance(
-                time_support, IntervalSet
-            ), "time_support should be an IntervalSet"
+            assert isinstance(time_support, IntervalSet), (
+                "time_support should be an IntervalSet"
+            )
 
         # Restrict should occur in the inherited class
         if len(self.index):
@@ -322,6 +327,10 @@ class _Base(abc.ABC):
         Tsd
             The time differences.
 
+        Notes
+        -----
+        Only timestamps are used; signal values are not loaded.
+
         """
         if align not in ["start", "center", "end"]:
             raise RuntimeError("align should be 'start', 'center' or 'end'")
@@ -338,15 +347,14 @@ class _Base(abc.ABC):
 
         start = 0
         alpha = 0.0 if align == "start" else 0.5 if align == "center" else 1.0
+        time_array = self.index.values
         for i in range(len(epochs)):
-            tmp = self.get(epochs[i, 0], epochs[i, 1])
+            tmp = time_array[self.get_slice(epochs[i, 0], epochs[i, 1])]
 
             if len(tmp) > 1:
-                diff = tmp.index.values[1:] - tmp.index.values[:-1]
+                diff = tmp[1:] - tmp[:-1]
                 new_d[start : start + len(tmp) - 1] = diff
-                new_t[start : start + len(tmp) - 1] = (
-                    tmp.index.values[:-1] + alpha * diff
-                )
+                new_t[start : start + len(tmp) - 1] = tmp[:-1] + alpha * diff
                 start += len(tmp) - 1
 
         # differences are emitted per-epoch in order -> sorted and within `epochs`
@@ -377,17 +385,24 @@ class _Base(abc.ABC):
         ends = iset.end
 
         values = getattr(self, "values", None)
-        if (
-            values is None or isinstance(values, np.ndarray)
-        ) and _use_searchsorted_restrict(len(starts), len(time_array)):
-            # few intervals: locate boundaries with searchsorted and copy
-            # contiguous ranges (no O(n) scan, no fancy-index gather)
-            new_t, data = _restrict_ranges(time_array, values, starts, ends)
+        if values is not None and is_lazy_array(values):
+            # Disk-backed data always takes the searchsorted/slice path: gathering
+            # is a point selection there, measured 100-670x slower than the slice
+            # reads at every interval count, so the heuristic never applies.
+            use_ranges = True
+        elif values is None or isinstance(values, np.ndarray):
+            use_ranges = _use_searchsorted_restrict(len(starts), len(time_array))
         else:
-            # many intervals (or non-numpy/lazy data): single merge scan + gather
-            idx = _restrict(time_array, starts, ends)
-            new_t = time_array[idx]
-            data = None if values is None else values[idx]
+            # In-memory duck array (jax, cupy, torch): one fancy gather is a single
+            # device op, while the slice path is one op per interval -- measured
+            # ~200x slower on jax at 512 intervals. Never take the range path.
+            use_ranges = False
+
+        # ranges: searchsorted boundaries + contiguous copies (no O(n) scan, no
+        # fancy-index gather); otherwise a single merge scan + gather
+        new_t, data = _restrict_arrays(
+            time_array, starts, ends, values, use_ranges=use_ranges
+        )
 
         # output timestamps are a sorted subset already within `iset`
         with trusted_construction():
@@ -669,7 +684,8 @@ class _Base(abc.ABC):
         elif mode == "after_t" and idx_end == len(self.t) - 1:
             idx_end += add_if_forward  # add one if idx_start < len(self.t)
         elif mode == "restrict":
-            idx_end += int(self.t[idx_end] <= end)
+            # `side="right"` keeps all the timestamps that are equal to `end`
+            idx_end = np.searchsorted(self.t, end, side="right")
 
         step = None
         if n_points:
@@ -703,7 +719,7 @@ class _Base(abc.ABC):
         return check_filename(filename)
 
     @classmethod
-    def _from_npz_reader(cls, file):
+    def _from_npz_reader(cls, file, allow_pickle=False):
         """Load a time series object from a npz file interface.
 
         Parameters
@@ -723,14 +739,8 @@ class _Base(abc.ABC):
         }
         iset = IntervalSet(start=file["start"], end=file["end"])
         ts = cls(time_support=iset, **kwargs)
-        if "_metadata" in file:  # load metadata if it exists
-            if file["_metadata"]:  # check if metadata is not empty
-                m = file["_metadata"].item()
-                # check if first field is a dictionary, meaning it was saved from a pandas.DataFrame
-                if isinstance(next(iter(m.values())), dict):
-                    import pandas as pd
-
-                    m = pd.DataFrame.from_dict(m)
-
-                ts.set_info(m)
+        if "_metadata" in file:
+            metadata = _load_npz_metadata(file, allow_pickle=allow_pickle)
+            if metadata:
+                ts.set_info(metadata)
         return ts

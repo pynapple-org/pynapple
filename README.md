@@ -1,4 +1,6 @@
-
+<p align="center">
+  <img width="100%" src="https://raw.githubusercontent.com/pynapple-org/pynapple/main/doc/_static/pynapple_core.svg" alt="Working with pynapple: load data, represent it as time series and intervals on one time axis, then analyze it">
+</p>
 
 [![image](https://img.shields.io/pypi/v/pynapple.svg)](https://pypi.python.org/pypi/pynapple)
 [![pynapple CI](https://github.com/pynapple-org/pynapple/actions/workflows/main.yml/badge.svg)](https://github.com/pynapple-org/pynapple/actions/workflows/main.yml)
@@ -10,6 +12,7 @@
 PYthon Neural Analysis Package.
 
 pynapple is a light-weight python library for neurophysiological data analysis. The goal is to offer a versatile set of tools to study typical data in the field, i.e. time series (spike times, behavioral events, etc.) and time intervals (trials, brain states, etc.). It also provides users with generic functions for neuroscience such as tuning curves and cross-correlograms.
+
 
 -   Free software: MIT License
 -   __Documentation__: [<https://pynapple.org>](https://pynapple-org.github.io/pynapple/)
@@ -23,8 +26,8 @@ pynapple is a light-weight python library for neurophysiological data analysis. 
 Learning pynapple
 -----------------
 
-Workshops are regularly organized by the [center for Computational Neuroscience ](https://www.simonsfoundation.org/flatiron/center-for-computational-neuroscience/) of the Flatiron institute 
-to teach pynapple & [NeMos](https://nemos.readthedocs.io/en/latest/) to new users. 
+Workshops are regularly organized by the [center for Computational Neuroscience ](https://www.simonsfoundation.org/flatiron/center-for-computational-neuroscience/) of the Flatiron institute
+to teach pynapple & [NeMos](https://nemos.readthedocs.io/en/latest/) to new users.
 
 **The next workshop will take place in NYC in 2027.**
 
@@ -40,7 +43,7 @@ It can now return a [xarray DataArray](https://docs.xarray.dev/en/stable/) inste
 
 ### pynapple >= 0.8.2
 
-The objects `IntervalSet`, `TsdFrame` and `TsGroup` inherits a new metadata class. It is now possible to add labels for 
+The objects `IntervalSet`, `TsdFrame` and `TsGroup` inherits a new metadata class. It is now possible to add labels for
 each interval of an `IntervalSet`, each column of a `TsdFrame` and each unit of a `TsGroup`.
 
 See the [documentation](https://pynapple.org/user_guide/03_metadata.html) for more details
@@ -81,7 +84,7 @@ Getting Started
 ### Installation
 
 The best way to install pynapple is with pip inside a new [conda](https://docs.conda.io/en/latest/) environment:
-    
+
 ``` {.sourceCode .shell}
 $ conda create --name pynapple pip python=3.11
 $ conda activate pynapple
@@ -89,7 +92,7 @@ $ pip install pynapple
 ```
 
 
-Running `pip install pynapple` will install all the dependencies, including: 
+Running `pip install pynapple` will install all the dependencies, including:
 
 -   pandas
 -   numpy
@@ -116,7 +119,7 @@ $ spyder
 Basic Usage
 -----------
 
-After installation, you can now import the package: 
+After installation, you can now import the package:
 
 ``` {.sourceCode .shell}
 $ python
@@ -144,11 +147,8 @@ tuning_curves = nap.compute_tuning_curves(
 )
 
 # PLOT
-g=tuning_curves.plot(
-    row="unit", 
-    col_wrap=5, 
-    subplot_kws={"projection": "polar"}, 
-    sharey=False
+g = tuning_curves.plot(
+    row="unit", col_wrap=5, subplot_kws={"projection": "polar"}, sharey=False
 )
 plt.xticks([0, np.pi / 2, np.pi, 3 * np.pi / 2])
 g.set_titles("")
@@ -159,7 +159,7 @@ Shown below, the final figure from the example code displays the firing rate of 
 
 <!-- ![pic1](readme_figure.png) -->
 <p align="center">
-  <img width="80%" src="doc/_static/readme_figure.png">
+  <img width="80%" src="https://raw.githubusercontent.com/pynapple-org/pynapple/main/doc/_static/readme_figure.png">
 </p>
 
 

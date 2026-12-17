@@ -354,3 +354,101 @@ def test_compute_hilbert_envelope(data):
     np.testing.assert_array_equal(data.times(), result.times())
 
     np.testing.assert_array_equal(result.values, expected)
+
+
+def test_apply_hilbert_transform_per_epoch_no_leakage():
+    fs = 1250
+    t = np.arange(0, 20, 1 / fs)
+    d = np.where(t < 10, np.sin(2 * np.pi * 150 * t), 0.0)
+    ep = nap.IntervalSet([0, 15], [5, 20])
+    tsd = nap.Tsd(t=t, d=d).restrict(ep)
+
+    env = nap.compute_hilbert_envelope(tsd)
+    assert env.restrict(nap.IntervalSet(15, 20)).max() == 0.0
+
+    frame = nap.TsdFrame(t=t, d=np.column_stack([d, d])).restrict(ep)
+    env_frame = nap.compute_hilbert_envelope(frame)
+    assert np.max(env_frame.restrict(nap.IntervalSet(15, 20)).values) == 0.0
+
+
+def test_apply_hilbert_transform_fast_len_and_float32():
+    from scipy.fft import next_fast_len
+
+    t = np.arange(1009, dtype=np.float64) / 100.0
+    d = np.sin(2 * np.pi * 5 * t).astype(np.float32)
+    tsd = nap.Tsd(t=t, d=d)
+
+    result = nap.apply_hilbert_transform(tsd)
+    expected = hilbert(d, N=next_fast_len(len(d)), axis=0)[: len(d)]
+    assert result.values.dtype == np.complex64
+    np.testing.assert_array_equal(result.values, expected)
+
+
+def test_apply_hilbert_transform_repeated_boundary_timestamps():
+    ep = nap.IntervalSet([0, 3], [1, 4])
+    tsd = nap.Tsd(
+        t=np.array([0.0, 1.0, 1.0, 3.0, 4.0]),
+        d=np.array([1.0, 2.0, 3.0, 0.0, 0.0]),
+        time_support=ep,
+    )
+    result = nap.apply_hilbert_transform(tsd)
+    np.testing.assert_allclose(np.real(result.values), tsd.values)
+
+
+@pytest.mark.parametrize(
+    "func",
+    [
+        nap.apply_hilbert_transform,
+        nap.compute_hilbert_envelope,
+        nap.compute_hilbert_phase,
+    ],
+)
+def test_hilbert_pad_type_error(func):
+    tsd = nap.Tsd(t=np.arange(10, dtype=float), d=np.ones(10))
+    with pytest.raises(TypeError, match="pad should be of type bool."):
+        func(tsd, pad="false")
+
+
+def test_hilbert_pad_false_matches_per_epoch_scipy():
+    # Use prime (non-FFT-friendly) epoch lengths: 1009 and 503 samples
+    n1, n2 = 1009, 503
+    t1 = np.arange(n1, dtype=float) / n1
+    t2 = 10.0 + np.arange(n2, dtype=float) / n2
+    s1 = np.cos(2 * np.pi * 10 * t1)
+    s2 = np.sin(2 * np.pi * 7 * (t2 - 10.0)) + 2.0
+
+    t = np.concatenate([t1, t2])
+    d = np.concatenate([s1, s2])
+    ep = nap.IntervalSet([t1[0], t2[0]], [t1[-1], t2[-1]])
+
+    tsd = nap.Tsd(t=t, d=d, time_support=ep)
+    expected_analytic = np.concatenate([hilbert(s1, axis=0), hilbert(s2, axis=0)])
+    expected_env = np.abs(expected_analytic)
+    expected_phase = np.mod(np.unwrap(np.angle(expected_analytic)), 2 * np.pi)
+
+    np.testing.assert_array_equal(
+        nap.apply_hilbert_transform(tsd, pad=False).values, expected_analytic
+    )
+    env = nap.compute_hilbert_envelope(tsd, pad=False)
+    np.testing.assert_array_equal(env.values, expected_env)
+    # Exact 10 cycles of unit cosine in 1009 samples keeps unit envelope even at edges
+    np.testing.assert_allclose(env.values[:n1], 1.0, atol=1e-12)
+    np.testing.assert_array_equal(
+        nap.compute_hilbert_phase(tsd, pad=False).values, expected_phase
+    )
+
+    frame_data = np.column_stack([d, np.concatenate([s1 * 2.0, s2 * 0.5])])
+    frame = nap.TsdFrame(t=t, d=frame_data, time_support=ep)
+    expected_frame = np.concatenate(
+        [hilbert(frame_data[:n1], axis=0), hilbert(frame_data[n1:], axis=0)], axis=0
+    )
+    np.testing.assert_array_equal(
+        nap.apply_hilbert_transform(frame, pad=False).values, expected_frame
+    )
+    np.testing.assert_array_equal(
+        nap.compute_hilbert_envelope(frame, pad=False).values, np.abs(expected_frame)
+    )
+    np.testing.assert_array_equal(
+        nap.compute_hilbert_phase(frame, pad=False).values,
+        np.mod(np.unwrap(np.angle(expected_frame)), 2 * np.pi),
+    )

@@ -8,9 +8,10 @@
     { "pattern": "^https://mkdocs-gallery.github.io" },
     { "pattern": "^\\./doc/_build/html/_static/" },
     { "pattern": "^https://www.nature.com/articles/s41593-022-01020-w" },
-    { "pattern": "^https://elifesciences.org/reviewed-preprints/85786" }
+    { "pattern": "^https://elifesciences.org/reviewed-preprints/85786" },
+    { "pattern": "^https://raw.githubusercontent.com/pynapple-org/pynapple/main/doc/_static/" }
   ],
-  "aliveStatusCodes": [200, 206, 302, 403, 0, 503, 504],
+  "aliveStatusCodes": [200, 206, 302, 403, 429, 0, 503, 504],
   "timeout": "20s",
   "retryOn429": true,
   "retryCount": 5,

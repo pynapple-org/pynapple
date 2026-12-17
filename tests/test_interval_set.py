@@ -8,6 +8,7 @@ import pandas as pd
 import pytest
 
 import pynapple as nap
+from pynapple.core.utils import _deserialize_metadata
 
 from .helper_tests import MockArray
 
@@ -700,16 +701,19 @@ def test_save_npz(metadata):
     ep.save("ep2")
     assert "ep2.npz" in [f.name for f in Path(".").iterdir()]
 
-    with np.load("ep.npz", allow_pickle=True) as file:
+    with np.load("ep.npz", allow_pickle=False) as file:
         keys = list(file.keys())
         assert "start" in keys
         assert "end" in keys
 
         if metadata is not None:
             assert "_metadata" in keys
-            assert "label" in file["_metadata"].item().keys()
-            df = pd.DataFrame.from_dict(file["_metadata"].item())
-            assert np.all(df["label"] == metadata["label"])
+            stored_metadata = _deserialize_metadata(file["_metadata"].item())
+            assert "label" in stored_metadata
+            np.testing.assert_array_equal(
+                stored_metadata["label"],
+                metadata["label"],
+            )
 
         np.testing.assert_array_almost_equal(file["start"], start)
         np.testing.assert_array_almost_equal(file["end"], end)
