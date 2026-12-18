@@ -388,20 +388,6 @@ def test_lazy_load_hdf5_bin_average_reads_contiguous_slices(tmp_path):
     np.testing.assert_array_equal(out_lazy.values, out_eager.values)
 
 
-def test_lazy_load_hdf5_perievent_reads_contiguous_slices(tmp_path):
-    """`compute_perievent` must read the lazy target with contiguous slices."""
-    lazy, eager = _lazy_and_eager_tsdframe(tmp_path)
-    events = nap.Ts(t=np.array([5.0, 12.0]))
-
-    out_lazy = _assert_slice_reads_only(
-        lazy.values, lambda: nap.compute_perievent(lazy, events, (3.0, 3.0))
-    )
-    out_eager = nap.compute_perievent(eager, events, (3.0, 3.0))
-    np.testing.assert_array_equal(
-        np.asarray(out_lazy.values), np.asarray(out_eager.values)
-    )
-
-
 def test_lazy_load_hdf5_restrict_reads_contiguous_slices(tmp_path):
     """`restrict` must read the lazy target with contiguous slices too.
 

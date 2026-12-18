@@ -1179,6 +1179,22 @@ class TsGroup(_MetadataMixin):
         """
         return self._metadata["rate"]
 
+    def load_in_memory(self) -> TsGroup:
+        """Return a TsGroup with its timestamps in memory.
+
+        For a lazy group, read all timestamps and return a regular TsGroup.
+        The original group stays lazy. Its source must still be open when
+        this method is called.
+
+        For an in-memory group, return the group itself.
+
+        Returns
+        -------
+        TsGroup
+            An in-memory group with the same keys, time support and metadata.
+        """
+        return self._load_in_memory()
+
     def copy(self) -> TsGroup:
         """
         Make a deep copy of the TsGroup.
@@ -3575,3 +3591,30 @@ class TsGroup(_MetadataMixin):
             metadata=self._metadata[cols],
             columns=self._columns,
         )
+
+    def _iter_trial_events(
+        self,
+        keys: np.ndarray,
+        starts: np.ndarray,
+        ends: np.ndarray,
+    ) -> Iterator[tuple[int, np.ndarray, np.ndarray]]:
+        """Yield trial positions, absolute timestamps, and unit keys."""
+        if not len(keys):
+            return
+
+        left = np.searchsorted(self._times, starts, side="left")
+        right = np.searchsorted(self._times, ends, side="right")
+
+        for trial, (first, last) in enumerate(zip(left, right)):
+            if first >= last:
+                continue
+
+            clusters = self._clusters[first:last]
+            selected = np.isin(clusters, keys)
+
+            if selected.any():
+                yield (
+                    trial,
+                    self._times[first:last][selected],
+                    clusters[selected],
+                )

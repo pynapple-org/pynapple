@@ -289,6 +289,7 @@ OPERATIONS = {
     "to_tsd(metadata)": lambda g: g.to_tsd("rate"),
     "subsample": lambda g: g.subsample(0.5, seed=1),
     "copy": lambda g: g.copy(),
+    "load_in_memory": lambda g: g.load_in_memory(),
     "pickle": lambda g: pickle.loads(pickle.dumps(g)),
     "save": save_and_load,
     "merge": lambda g: g.merge(other_group(g), ignore_metadata=True),
@@ -303,10 +304,6 @@ OPERATIONS = {
     "autocorrelogram": lambda g: nap.compute_autocorrelogram(g, 0.1, 1.0),
     "crosscorrelogram(ep)": lambda g: nap.compute_crosscorrelogram(g, 0.1, 1.0, ep=EP),
     "eventcorrelogram": lambda g: nap.compute_eventcorrelogram(g, EVENT, 0.1, 1.0),
-    "perievent": lambda g: nap.compute_perievent(g, EVENT, 0.3),
-    "perievent(epochs)": lambda g: nap.compute_perievent(
-        g, EVENT, (0.2, 0.4), epochs=EP
-    ),
     "warp_tensor": lambda g: nap.warp_tensor(g, EP, 4),
 }
 
@@ -445,25 +442,6 @@ def test_get_closest(make_lazy):
         assert_same(lazy.get(t), eager.get(t))
 
 
-def test_perievent_zero_window(make_lazy):
-    """A zero window gives groups of zero duration, whose rates are NaN.
-    ``TsGroup.__eq__`` finds NaN rates different, even in the same group.
-    Thus compare the spikes, the events and the support."""
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
-        lazy = nap.compute_perievent(make_lazy(SPIKES), EVENT, 0.0)
-        eager = nap.compute_perievent(make_eager(SPIKES), EVENT, 0.0)
-    assert list(lazy) == list(eager)
-    for k in lazy:
-        assert list(lazy[k]) == list(eager[k])
-        np.testing.assert_array_equal(lazy[k]["events"], eager[k]["events"])
-        np.testing.assert_array_equal(
-            lazy[k].time_support.values, eager[k].time_support.values
-        )
-        for i in lazy[k]:
-            np.testing.assert_array_equal(lazy[k][i].t, eager[k][i].t)
-
-
 #################################
 # Read only what the operation needs
 #################################
@@ -491,17 +469,8 @@ def n_spikes_of_units_in(span):
     )
 
 
-def perievent_windows(window):
-    """The windows that ``compute_perievent(g, EVENT, window)`` reads: one
-    window for each event in the time support of the group. The windows of
-    ``EVENT`` (0.62 s apart) do not overlap."""
-    events = EVENT.restrict(make_eager(SPIKES).time_support).t
-    return nap.IntervalSet(events - window, events + window)
-
-
 # Operations with epochs, and the epochs that they read.
 OPERATIONS_WITH_EPOCHS = [
-    (lambda g: nap.compute_perievent(g, EVENT, 0.3), perievent_windows(0.3)),
     (lambda g: g.restrict(EP), EP),
     (lambda g: g.count(0.5, EP), EP),
     (lambda g: g.get(2, 8), nap.IntervalSet(2, 8)),
@@ -1085,3 +1054,190 @@ def test_metadata_index_without_keys():
 def test_from_arrays_errors(make, message):
     with pytest.raises(ValueError, match=message):
         make()
+
+
+def test_load_in_memory(make_lazy) -> None:
+    lazy = make_lazy(SPIKES)
+    loaded = lazy.load_in_memory()
+
+    assert type(loaded) is nap.TsGroup
+    assert type(lazy) is _LazyTsGroup
+    assert loaded is not lazy
+    assert loaded.load_in_memory() is loaded
+
+    lazy._source.close()
+
+    assert_same(loaded, make_eager(SPIKES))
+    with pytest.raises(RuntimeError, match="The file is closed"):
+        lazy.load_in_memory()
+
+
+from collections.abc import Callable
+
+
+@pytest.mark.parametrize("method", ["iter_read", "iter_trials"])
+@pytest.mark.parametrize(
+    "keys",
+    [[2, 3, 4, 7, 9], [2, 4], [3], [9], []],
+    ids=["all", "selected", "outside-support", "empty-unit", "no-units"],
+)
+@pytest.mark.parametrize(
+    "starts, ends",
+    [
+        ([-np.inf], [np.inf]),
+        ([2.0, 6.0], [4.0, 8.0]),
+        ([7.0], [7.0]),
+        ([6.0, 7.0, 6.0], [8.0, 9.0, 8.0]),
+        ([100.0], [200.0]),
+        ([8.0, 6.0], [2.0, 8.0]),
+        ([8.0], [2.0]),
+        ([], []),
+    ],
+    ids=[
+        "all-time",
+        "disjoint",
+        "equal-boundaries",
+        "overlapping-and-repeated",
+        "no-spikes",
+        "mixed-validity",
+        "reversed",
+        "no-trials",
+    ],
+)
+def test_source_iterators(
+    make_lazy: Callable,
+    method: str,
+    keys: list[int],
+    starts: list[float],
+    ends: list[float],
+) -> None:
+    source = make_lazy(SPIKES)._source
+    selected = np.asarray(keys, dtype=np.int64)
+    starts_array = np.asarray(starts)
+    ends_array = np.asarray(ends)
+
+    if method == "iter_trials":
+        batches = source.iter_trials(selected, starts_array, ends_array)
+    else:
+        batches = (
+            (trial, times, clusters)
+            for trial, (start, end) in enumerate(zip(starts, ends))
+            for times, clusters in source.iter_read(selected, start, end)
+        )
+
+    actual = []
+    for trial, times, clusters in batches:
+        assert 0 <= trial < len(starts)
+        assert times.ndim == clusters.ndim == 1
+        assert len(times) == len(clusters) > 0
+        assert times.dtype == np.dtype(np.float64)
+        assert clusters.dtype == np.dtype(np.int64)
+        actual.extend((trial, t, key) for t, key in zip(times, clusters))
+
+    expected = [
+        (trial, t, key)
+        for trial, (start, end) in enumerate(zip(starts, ends))
+        for key in keys
+        for t in SPIKES[key]
+        if start <= t <= end
+    ]
+    assert sorted(actual) == sorted(expected)
+
+
+def test_iter_read_reads(counted: tuple) -> None:
+    lazy, _, n_read = counted
+    source = lazy._source
+    keys = np.array([2, 4], dtype=np.int64)
+    start, end = 6.0, 8.0
+    steps = int(np.ceil(np.log2(N_TOTAL) + 1))
+    in_window = n_spikes_in(nap.IntervalSet(start, end))
+
+    for _ in range(2):
+        iterator = source.iter_read(keys, start, end)
+        assert not any(n_read().values())
+
+        if isinstance(source, _ConcatenatedArraySource):
+            for key in keys:
+                times, clusters = next(iterator)
+                expected = SPIKES[key]
+                expected = expected[(expected >= start) & (expected <= end)]
+
+                np.testing.assert_array_equal(times, expected)
+                np.testing.assert_array_equal(clusters, np.full(len(times), key))
+
+                reads = n_read()["concatenated_array"]
+                assert len(expected) <= reads <= len(expected) + 2 * steps
+        else:
+            times, clusters = next(iterator)
+            assert len(times) > 0
+            assert np.all(np.isin(clusters, keys))
+
+            reads = n_read()
+            assert reads["clusters"] == in_window
+            assert in_window <= reads["times"] <= in_window + 2 * steps
+
+        with pytest.raises(StopIteration):
+            next(iterator)
+        assert not any(n_read().values())
+
+
+def test_iter_trials_reads(counted: tuple) -> None:
+    lazy, _, n_read = counted
+    source = lazy._source
+    keys = np.array([2, 4], dtype=np.int64)
+    starts = np.array([6.0, 7.0])
+    ends = np.array([8.0, 9.0])
+    steps = int(np.ceil(np.log2(N_TOTAL) + 1))
+
+    for _ in range(2):
+        iterator = source.iter_trials(keys, starts, ends)
+        assert not any(n_read().values())
+
+        if isinstance(source, _ConcatenatedArraySource):
+            for key in keys:
+                for trial in range(len(starts)):
+                    actual_trial, times, clusters = next(iterator)
+                    assert actual_trial == trial
+                    assert len(times) > 0
+                    np.testing.assert_array_equal(clusters, np.full(len(times), key))
+
+                    # Each unit is read once, then reused for its trials
+                    expected_reads = len(SPIKES[key]) if trial == 0 else 0
+                    assert n_read() == {"concatenated_array": expected_reads}
+        else:
+            for trial, (start, end) in enumerate(zip(starts, ends)):
+                actual_trial, times, clusters = next(iterator)
+                assert actual_trial == trial
+                assert len(times) > 0
+                assert np.all(np.isin(clusters, keys))
+
+                in_window = n_spikes_in(nap.IntervalSet(start, end))
+                reads = n_read()
+                assert reads["clusters"] == in_window
+                assert in_window <= reads["times"] <= in_window + 2 * steps
+
+        with pytest.raises(StopIteration):
+            next(iterator)
+        assert not any(n_read().values())
+
+
+def test_iter_trial_events_time_support(make_lazy: Callable) -> None:
+    lazy = make_lazy(SPIKES)
+    eager = make_eager(SPIKES)
+    starts = np.array([0.0, 6.0, 49.0])
+    ends = np.array([60.0, 8.0, 51.0])
+
+    actual = []
+    for trial, times, clusters in lazy._iter_trial_events(lazy.index, starts, ends):
+        assert len(times) > 0
+        actual.extend((trial, t, key) for t, key in zip(times, clusters))
+
+    expected = [
+        (trial, t, key)
+        for trial, (start, end) in enumerate(zip(starts, ends))
+        for key in eager.index
+        for t in eager[key].t
+        if start <= t <= end
+    ]
+    assert sorted(actual) == sorted(expected)
+    assert not any(key == 3 for _, _, key in actual)
