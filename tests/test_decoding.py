@@ -577,3 +577,28 @@ def test_decode_2d_with_time_units():
     for t, tu in zip([1, 1e3, 1e6], ["s", "ms", "us"]):
         decoded, proba = nap.decode_2d(tc, group, ep, 1.0 * t, xy, time_units=tu)
         np.testing.assert_array_almost_equal(features.values, decoded.values)
+
+
+def test_decode_bayes_ignores_unvisited_bins():
+    # The feature only visits the first half of the range, so the last bins
+    # of the tuning curves are NaN. A time bin without spikes must not be
+    # decoded to a position that was never visited.
+    t = np.arange(0, 100, 0.1)
+    feature = nap.Tsd(t=t, d=0.25 + 0.2 * np.sin(2 * np.pi * t / 10))
+    group = nap.TsGroup(
+        {
+            0: nap.Ts(t=t[feature.values < 0.25][::2]),
+            1: nap.Ts(t=t[feature.values >= 0.25][::2]),
+        }
+    )
+    tuning_curves = nap.compute_tuning_curves(group, feature, bins=4, range=(0, 1))
+    unvisited = np.isnan(tuning_curves.values).all(axis=0)
+    assert unvisited.sum() == 2
+
+    epochs = nap.IntervalSet(0, 100)
+    decoded, proba = nap.decode_bayes(
+        tuning_curves, group, epochs=epochs, bin_size=0.1
+    )
+    assert np.all(decoded.values < 0.5)
+    np.testing.assert_array_equal(proba.values[:, unvisited], 0.0)
+    np.testing.assert_allclose(proba.values.sum(axis=1), 1.0)
