@@ -394,6 +394,10 @@ def decode_bayes(
         observed_counts_expanded * np.log(rate_map + EPS) - bin_size_s * rate_map,
         axis=-1,
     )
+    # A bin where every tuning curve is NaN was never visited, so it has no
+    # likelihood. `nansum` would give it a log-likelihood of 0, the highest
+    # possible value when no spikes are observed, so exclude it explicitly.
+    log_likelihood[:, np.isnan(rate_map).all(axis=1)] = -np.inf
 
     log_posterior = log_likelihood + np.log(prior)
     posterior = np.exp(log_posterior - log_posterior.max(axis=1, keepdims=True))
