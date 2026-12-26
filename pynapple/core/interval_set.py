@@ -266,31 +266,67 @@ class IntervalSet(NDArrayOperatorsMixin, _MetadataMixin):
                     metadata = {k: np.array(v)[valid] for k, v in metadata.items()}
 
         drop_meta = False
-        if not (np.diff(start) > 0).all():
-            if metadata is not None:
-                msg1 = "Cannot add metadata to unsorted start times. "
-                msg2 = " and dropping metadata"
-            else:
-                msg1 = ""
-                msg2 = ""
-            warnings.warn(
-                "start is not sorted. " + msg1 + "Sorting it" + msg2 + ".", stacklevel=2
-            )
-            start = np.sort(start)
-            drop_meta = True
+        start_unsorted = not (np.diff(start) > 0).all()
+        end_unsorted = not (np.diff(end) > 0).all()
+        if start_unsorted or end_unsorted:
+            start_idx = np.argsort(start, kind="stable")
+            end_idx = np.argsort(end, kind="stable")
+            same_sort_order = np.array_equal(start_idx, end_idx)
+            if not same_sort_order:
+                drop_meta = True
 
-        if not (np.diff(end) > 0).all():
-            if metadata is not None:
-                msg1 = "Cannot add metadata to unsorted end times. "
-                msg2 = " and dropping metadata"
-            else:
-                msg1 = ""
-                msg2 = ""
-            warnings.warn(
-                "end is not sorted. " + msg1 + "Sorting it" + msg2 + ".", stacklevel=2
-            )
-            end = np.sort(end)
-            drop_meta = True
+            if start_unsorted:
+                if metadata is not None and drop_meta:
+                    msg1 = "Cannot add metadata to unsorted start times. "
+                    msg2 = " and dropping metadata"
+                else:
+                    msg1 = ""
+                    msg2 = ""
+                warnings.warn(
+                    "start is not sorted. " + msg1 + "Sorting it" + msg2 + ".",
+                    stacklevel=2,
+                )
+                start = start[start_idx]
+
+            if end_unsorted:
+                if metadata is not None and drop_meta:
+                    msg1 = "Cannot add metadata to unsorted end times. "
+                    msg2 = " and dropping metadata"
+                else:
+                    msg1 = ""
+                    msg2 = ""
+                warnings.warn(
+                    "end is not sorted. " + msg1 + "Sorting it" + msg2 + ".",
+                    stacklevel=2,
+                )
+                end = end[end_idx]
+
+            if same_sort_order and metadata is not None:
+                if isinstance(metadata, pd.DataFrame):
+                    if len(metadata) == len(start_idx):
+                        reordered_df = metadata.iloc[start_idx]
+                        if np.array_equal(
+                            metadata.index.values, np.arange(len(start_idx))
+                        ):
+                            reordered_df = reordered_df.reset_index(drop=True)
+                        metadata = reordered_df
+                elif isinstance(metadata, dict):
+                    reordered = {}
+                    for k, v in metadata.items():
+                        if isinstance(v, pd.Series) and len(v) == len(start_idx):
+                            reordered_s = v.iloc[start_idx]
+                            if np.array_equal(
+                                v.index.values, np.arange(len(start_idx))
+                            ):
+                                reordered_s = reordered_s.reset_index(drop=True)
+                            reordered[k] = reordered_s
+                        elif isinstance(v, np.ndarray) and len(v) == len(start_idx):
+                            reordered[k] = v[start_idx]
+                        elif isinstance(v, (list, tuple)) and len(v) == len(start_idx):
+                            reordered[k] = type(v)(v[i] for i in start_idx)
+                        else:
+                            reordered[k] = v
+                    metadata = reordered
 
         data, to_warn = _jitfix_iset(start, end)
 
