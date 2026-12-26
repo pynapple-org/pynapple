@@ -85,6 +85,16 @@ class TestIntervalSetMetadata:
                 np.array([0, 5, 16, 25]),
                 np.array([10, 15, 20, 40]),
             ),
+            # starts and ends sorted in different orders
+            (
+                np.array([10, 0, 5, 25]),
+                np.array([2, 12, 7, 40]),
+            ),
+            # out-of-order intervals that overlap after sorting
+            (
+                np.array([16, 5, 0, 25]),
+                np.array([20, 15, 10, 40]),
+            ),
         ],
     )
     def test_create_iset_with_metadata_warn_drop(self, start, end, label_meta):
@@ -114,6 +124,47 @@ class TestIntervalSetMetadata:
             ep = nap.IntervalSet(start=start, end=end, metadata=label_meta)
         assert "dropping metadata" not in str(w[-1].message)
         assert len(ep.metadata_columns) == 1
+
+    @pytest.mark.parametrize(
+        "metadata_factory",
+        [
+            lambda: {"label": ["c", "a", "b", "d"]},
+            lambda: {"label": ("c", "a", "b", "d")},
+            lambda: {"label": np.array(["c", "a", "b", "d"])},
+            lambda: {"label": pd.Series(["c", "a", "b", "d"])},
+            lambda: pd.DataFrame({"label": ["c", "a", "b", "d"], "val": [3, 1, 2, 4]}),
+        ],
+    )
+    def test_create_iset_out_of_order_same_sort_keeps_metadata(self, metadata_factory):
+        """
+        When starts and ends are unsorted in the same order (out-of-order valid
+        intervals), metadata is kept and reordered to match the sorted intervals.
+        """
+        start = np.array([16, 0, 5, 25])
+        end = np.array([20, 4, 10, 40])
+        with warnings.catch_warnings(record=True) as w:
+            ep = nap.IntervalSet(start=start, end=end, metadata=metadata_factory())
+        assert all("dropping metadata" not in str(warn.message) for warn in w)
+        np.testing.assert_array_almost_equal(ep.start, [0, 5, 16, 25])
+        np.testing.assert_array_almost_equal(ep.end, [4, 10, 20, 40])
+        np.testing.assert_array_equal(ep["label"].values, ["a", "b", "c", "d"])
+        if "val" in ep.metadata_columns:
+            np.testing.assert_array_equal(ep["val"].values, [1, 2, 3, 4])
+
+    def test_create_iset_out_of_order_with_nan_keeps_metadata(self):
+        """
+        NaN rows dropped before sorting still preserve aligned metadata when
+        remaining starts and ends sort in the same order.
+        """
+        start = np.array([16.0, np.nan, 0.0, 5.0])
+        end = np.array([20.0, 1.0, 4.0, 10.0])
+        metadata = {"label": ["c", "drop", "a", "b"]}
+        with warnings.catch_warnings(record=True) as w:
+            ep = nap.IntervalSet(start=start, end=end, metadata=metadata)
+        assert all("dropping metadata" not in str(warn.message) for warn in w)
+        np.testing.assert_array_almost_equal(ep.start, [0.0, 5.0, 16.0])
+        np.testing.assert_array_almost_equal(ep.end, [4.0, 10.0, 20.0])
+        np.testing.assert_array_equal(ep["label"].values, ["a", "b", "c"])
 
     def test_create_iset_from_df_with_metadata(self):
         """
