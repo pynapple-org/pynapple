@@ -12,7 +12,7 @@ git clone https://github.com/pynapple-org/pynapple.git
 cd pynapple
 
 # Create a new conda environment
-conda create --name pynapple pip python=3.8
+conda create --name pynapple pip python=3.10
 conda activate pynapple
 
 # Install in editable mode with dev dependencies
@@ -22,7 +22,7 @@ pip install -e ".[dev,doc]"
 Alternatively, [uv](https://docs.astral.sh/uv/) creates the virtual environment and installs pynapple in editable mode in a single step:
 
 ```bash
-uv sync --extra dev --extra doc --python=3.8
+uv sync --extra dev --extra doc --python=3.10
 source .venv/bin/activate
 ```
 
